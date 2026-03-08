@@ -10,6 +10,8 @@
   "scripts": {
     "docs:list": "find docs -maxdepth 1 -type f | sort",
     "dev:web": "npm --workspace @churchos/web run dev",
-    "build:web": "npm --workspace @churchos/web run build"
+    "build:web": "npm --workspace @churchos/web run build",
+    "dev:api": "npm --workspace @churchos/api run dev",
+    "build:api": "npm --workspace @churchos/api run build"
   }
 }
