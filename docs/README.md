@@ -1,0 +1,14 @@
+# churchOS Docs
+
+This folder holds the initial product and validation docs for `churchOS`.
+
+## Reading Order
+
+1. `CHURCHOS-V0.md`
+2. `CHURCHOS-LANDING-PAGE.md`
+3. `CHURCHOS-VALIDATION-PLAN.md`
+
+## Intent
+
+The purpose of these docs is to keep `churchOS` narrow, useful, and testable.
+If the product starts turning into a vague church super-app, the docs need to push back.
