@@ -1,0 +1,48 @@
+# churchOS Web Routes
+
+## Purpose
+
+Define the first route map for the `churchOS` operator portal.
+
+## v0 Route Map
+
+- `/signin`
+- `/app`
+- `/app/calendar`
+- `/app/events/:eventId`
+- `/app/serving/:eventId`
+- `/app/tasks`
+- `/app/activity`
+
+## Route Intent
+
+### `/app`
+
+The dashboard.
+This is the command-center page and should be the default post-login destination.
+
+### `/app/calendar`
+
+Weekly and monthly views for events and staffing needs.
+
+### `/app/events/:eventId`
+
+Event detail, notes, ownership, and staffing context.
+
+### `/app/serving/:eventId`
+
+Serving-plan view for role assignments, confirmations, and gaps.
+
+### `/app/tasks`
+
+Follow-up queue across ministries and events.
+
+### `/app/activity`
+
+Recent updates and notifications tied to work objects.
+
+## Route Principles
+
+- keep navigation task-oriented
+- avoid route sprawl early
+- optimize for operators who revisit the same core screens weekly

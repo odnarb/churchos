@@ -1,0 +1,95 @@
+# churchOS API Contract
+
+## Purpose
+
+Define the first API surface that matches the v0 product wedge.
+
+## Conventions
+
+- all tenant-scoped resources are nested under `/churches/:churchId`
+- responses should be shaped for operator workflows, not generic CRUD for its own sake
+- auth and permission checks must enforce church boundaries
+
+## Initial Endpoints
+
+### Events
+
+- `GET /churches/:churchId/events`
+- `POST /churches/:churchId/events`
+- `GET /churches/:churchId/events/:eventId`
+- `PATCH /churches/:churchId/events/:eventId`
+
+### Serving Assignments
+
+- `GET /churches/:churchId/events/:eventId/assignments`
+- `POST /churches/:churchId/events/:eventId/assignments`
+- `PATCH /churches/:churchId/events/:eventId/assignments/:assignmentId`
+
+### Tasks
+
+- `GET /churches/:churchId/tasks`
+- `POST /churches/:churchId/tasks`
+- `PATCH /churches/:churchId/tasks/:taskId`
+
+### Teams
+
+- `GET /churches/:churchId/teams`
+- `POST /churches/:churchId/teams`
+
+### Activity
+
+- `GET /churches/:churchId/activity`
+
+## First Resource Shapes
+
+Event:
+
+- `id`
+- `churchId`
+- `teamId`
+- `title`
+- `startsAt`
+- `endsAt`
+- `location`
+- `notes`
+- `ownerUserId`
+
+Assignment:
+
+- `id`
+- `churchId`
+- `eventId`
+- `roleName`
+- `assigneeUserId`
+- `status`
+
+Task:
+
+- `id`
+- `churchId`
+- `teamId`
+- `eventId`
+- `title`
+- `description`
+- `ownerUserId`
+- `dueAt`
+- `status`
+
+## Status Enums
+
+Assignment status:
+
+- `pending`
+- `confirmed`
+- `unfilled`
+
+Task status:
+
+- `open`
+- `blocked`
+- `done`
+
+## Recommendation
+
+Keep the first API explicit and boring.
+The fastest way to lose clarity is to abstract before the first workflows work.
