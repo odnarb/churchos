@@ -8,6 +8,8 @@
     "packages/*"
   ],
   "scripts": {
-    "docs:list": "find docs -maxdepth 1 -type f | sort"
+    "docs:list": "find docs -maxdepth 1 -type f | sort",
+    "dev:web": "npm --workspace @churchos/web run dev",
+    "build:web": "npm --workspace @churchos/web run build"
   }
 }
