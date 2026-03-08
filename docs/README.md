@@ -7,6 +7,10 @@ This folder holds the initial product and validation docs for `churchOS`.
 1. `CHURCHOS-V0.md`
 2. `CHURCHOS-LANDING-PAGE.md`
 3. `CHURCHOS-VALIDATION-PLAN.md`
+4. `CHURCHOS-INTERVIEW-GUIDE.md`
+5. `CHURCHOS-OUTREACH.md`
+6. `CHURCHOS-MVP-FLOWS.md`
+7. `CHURCHOS-BACKLOG.md`
 
 ## Intent
 
