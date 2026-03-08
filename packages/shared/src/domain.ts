@@ -1,0 +1,86 @@
+export const membershipRoles = [
+  "owner",
+  "admin",
+  "leader",
+  "coordinator",
+] as const;
+
+export type MembershipRole = (typeof membershipRoles)[number];
+
+export const assignmentStatuses = [
+  "pending",
+  "confirmed",
+  "unfilled",
+] as const;
+
+export type AssignmentStatus = (typeof assignmentStatuses)[number];
+
+export const taskStatuses = [
+  "open",
+  "blocked",
+  "done",
+] as const;
+
+export type TaskStatus = (typeof taskStatuses)[number];
+
+export interface Church {
+  id: string;
+  name: string;
+  slug: string;
+  createdAt: string;
+}
+
+export interface ChurchMembership {
+  id: string;
+  churchId: string;
+  userId: string;
+  role: MembershipRole;
+  createdAt: string;
+}
+
+export interface Team {
+  id: string;
+  churchId: string;
+  name: string;
+  slug: string;
+  createdAt: string;
+}
+
+export interface Event {
+  id: string;
+  churchId: string;
+  teamId: string;
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  location: string;
+  notes: string;
+  ownerUserId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Assignment {
+  id: string;
+  churchId: string;
+  eventId: string;
+  roleName: string;
+  assigneeUserId: string | null;
+  status: AssignmentStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Task {
+  id: string;
+  churchId: string;
+  teamId: string | null;
+  eventId: string | null;
+  title: string;
+  description: string;
+  ownerUserId: string;
+  dueAt: string | null;
+  status: TaskStatus;
+  createdAt: string;
+  updatedAt: string;
+}
