@@ -84,3 +84,18 @@ export interface Task {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface EarlyAccessLeadInput {
+  name: string;
+  churchName: string;
+  role: string;
+  email: string;
+  churchSizeRange: string;
+  biggestPain: string;
+}
+
+export interface EarlyAccessLead extends EarlyAccessLeadInput {
+  id: string;
+  createdAt: string;
+  source: "landing-page";
+}

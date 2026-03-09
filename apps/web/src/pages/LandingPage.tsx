@@ -1,4 +1,9 @@
+import { useState, type FormEvent } from "react";
+
+import type { EarlyAccessLeadInput } from "../../../../packages/shared/src/domain.js";
+
 import { AppLink } from "../components/AppLink";
+import { submitEarlyAccessLead } from "../lib/api";
 
 const audience = [
   "Church admins",
@@ -53,12 +58,27 @@ const objections = [
   },
 ];
 
-const fields = [
-  { label: "Name", type: "text", placeholder: "Your name" },
-  { label: "Church Name", type: "text", placeholder: "Grace Community Church" },
-  { label: "Role", type: "text", placeholder: "Executive Pastor" },
-  { label: "Email", type: "email", placeholder: "you@church.org" },
-  { label: "Church Size Range", type: "text", placeholder: "100-300 attendees" },
+const fields: Array<{
+  key: keyof EarlyAccessLeadInput;
+  label: string;
+  type: string;
+  placeholder: string;
+}> = [
+  { key: "name", label: "Name", type: "text", placeholder: "Your name" },
+  {
+    key: "churchName",
+    label: "Church Name",
+    type: "text",
+    placeholder: "Grace Community Church",
+  },
+  { key: "role", label: "Role", type: "text", placeholder: "Executive Pastor" },
+  { key: "email", label: "Email", type: "email", placeholder: "you@church.org" },
+  {
+    key: "churchSizeRange",
+    label: "Church Size Range",
+    type: "text",
+    placeholder: "100-300 attendees",
+  },
 ];
 
 interface LandingPageProps {
@@ -66,6 +86,74 @@ interface LandingPageProps {
 }
 
 export function LandingPage({ navigate }: LandingPageProps) {
+  const [form, setForm] = useState<EarlyAccessLeadInput>({
+    name: "",
+    churchName: "",
+    role: "",
+    email: "",
+    churchSizeRange: "",
+    biggestPain: "",
+  });
+  const [submitState, setSubmitState] = useState<
+    | { status: "idle" }
+    | { status: "submitting" }
+    | { status: "success"; source: "mock-api" | "local-fallback" }
+    | { status: "error"; message: string }
+  >({ status: "idle" });
+
+  const updateField = (key: keyof EarlyAccessLeadInput, value: string) => {
+    setForm((current) => ({
+      ...current,
+      [key]: value,
+    }));
+  };
+
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const values = Object.values(form).map((value) => value.trim());
+    const hasEmptyField = values.some((value) => value.length === 0);
+
+    if (hasEmptyField) {
+      setSubmitState({
+        status: "error",
+        message: "Fill out all fields before joining early access.",
+      });
+      return;
+    }
+
+    setSubmitState({ status: "submitting" });
+
+    try {
+      const result = await submitEarlyAccessLead({
+        name: form.name.trim(),
+        churchName: form.churchName.trim(),
+        role: form.role.trim(),
+        email: form.email.trim(),
+        churchSizeRange: form.churchSizeRange.trim(),
+        biggestPain: form.biggestPain.trim(),
+      });
+
+      setSubmitState({
+        status: "success",
+        source: result.source,
+      });
+      setForm({
+        name: "",
+        churchName: "",
+        role: "",
+        email: "",
+        churchSizeRange: "",
+        biggestPain: "",
+      });
+    } catch {
+      setSubmitState({
+        status: "error",
+        message: "Something went wrong while saving your interest.",
+      });
+    }
+  };
+
   return (
     <div className="page-shell">
       <div className="page-grid" />
@@ -245,11 +333,16 @@ export function LandingPage({ navigate }: LandingPageProps) {
           </div>
 
           <div className="signup-shell">
-            <form className="signup-form">
+            <form className="signup-form" onSubmit={onSubmit}>
               {fields.map((field) => (
                 <label className="field" key={field.label}>
                   <span>{field.label}</span>
-                  <input type={field.type} placeholder={field.placeholder} />
+                  <input
+                    type={field.type}
+                    placeholder={field.placeholder}
+                    value={form[field.key]}
+                    onChange={(event) => updateField(field.key, event.target.value)}
+                  />
                 </label>
               ))}
 
@@ -258,14 +351,26 @@ export function LandingPage({ navigate }: LandingPageProps) {
                 <textarea
                   placeholder="What falls through the cracks most often?"
                   rows={5}
+                  value={form.biggestPain}
+                  onChange={(event) => updateField("biggestPain", event.target.value)}
                 />
               </label>
 
               <div className="form-actions">
-                <button className="primary-button" type="button">
-                  Join the early access list
+                <button className="primary-button" type="submit">
+                  {submitState.status === "submitting"
+                    ? "Saving your spot..."
+                    : "Join the early access list"}
                 </button>
-                <p>This form is currently a UI prototype. Submission wiring comes next.</p>
+                <p>
+                  {submitState.status === "success" &&
+                    `Saved successfully via ${
+                      submitState.source === "mock-api" ? "mock API" : "local fallback"
+                    }.`}
+                  {submitState.status === "error" && submitState.message}
+                  {submitState.status === "idle" &&
+                    "This saves to the mock API when it is running and falls back locally when it is not."}
+                </p>
               </div>
             </form>
 

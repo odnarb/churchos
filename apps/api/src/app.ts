@@ -1,6 +1,7 @@
 import express from "express";
 
 import { churchesRouter } from "./routes/churches.js";
+import { earlyAccessRouter } from "./routes/earlyAccess.js";
 
 export function createApp() {
   const app = express();
@@ -27,6 +28,7 @@ export function createApp() {
     });
   });
 
+  app.use("/early-access", earlyAccessRouter);
   app.use("/churches/:churchId", churchesRouter);
 
   app.use((_req, res) => {

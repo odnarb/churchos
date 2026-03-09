@@ -12,6 +12,11 @@ Define the first API surface that matches the v0 product wedge.
 
 ## Initial Endpoints
 
+### Early Access
+
+- `POST /early-access`
+- `GET /early-access`
+
 ### Events
 
 - `GET /churches/:churchId/events`
@@ -41,6 +46,18 @@ Define the first API surface that matches the v0 product wedge.
 - `GET /churches/:churchId/activity`
 
 ## First Resource Shapes
+
+Early access lead:
+
+- `id`
+- `name`
+- `churchName`
+- `role`
+- `email`
+- `churchSizeRange`
+- `biggestPain`
+- `createdAt`
+- `source`
 
 Event:
 

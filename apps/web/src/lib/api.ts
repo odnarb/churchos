@@ -1,5 +1,7 @@
 import type {
   Assignment,
+  EarlyAccessLead,
+  EarlyAccessLeadInput,
   Event,
   Task,
   Team,
@@ -52,5 +54,40 @@ export async function loadDashboardData(): Promise<DashboardData> {
     };
   } catch {
     return demoDashboardData;
+  }
+}
+
+export async function submitEarlyAccessLead(
+  payload: EarlyAccessLeadInput,
+): Promise<{ source: "mock-api" | "local-fallback"; lead: EarlyAccessLead }> {
+  try {
+    const response = await fetch(`${apiBaseUrl}/early-access`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Request failed with ${response.status}`);
+    }
+
+    const result = (await response.json()) as { data: EarlyAccessLead };
+
+    return {
+      source: "mock-api",
+      lead: result.data,
+    };
+  } catch {
+    return {
+      source: "local-fallback",
+      lead: {
+        id: "local-fallback",
+        createdAt: new Date().toISOString(),
+        source: "landing-page",
+        ...payload,
+      },
+    };
   }
 }
