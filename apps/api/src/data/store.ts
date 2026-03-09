@@ -35,6 +35,32 @@ const databaseFilePath = resolve(process.cwd(), "data/runtime/mock-db.json");
 let databasePromise: Promise<MockDatabase> | null = null;
 let writeChain: Promise<void> = Promise.resolve();
 
+function normalizeNotificationDraftRecord(
+  record: NotificationDraft,
+): NotificationDraft {
+  return {
+    ...record,
+    messageSubject: record.messageSubject ?? null,
+    messageBody:
+      typeof record.messageBody === "string" && record.messageBody.trim().length > 0
+        ? record.messageBody
+        : record.summary,
+  };
+}
+
+function normalizeNotificationExecutionRecord(
+  record: NotificationExecution,
+): NotificationExecution {
+  return {
+    ...record,
+    messageSubject: record.messageSubject ?? null,
+    messageBody:
+      typeof record.messageBody === "string" && record.messageBody.trim().length > 0
+        ? record.messageBody
+        : record.summary,
+  };
+}
+
 function ensureDatabaseShape(database: Partial<MockDatabase>): MockDatabase {
   const initial = createInitialDatabase();
 
@@ -47,8 +73,10 @@ function ensureDatabaseShape(database: Partial<MockDatabase>): MockDatabase {
     assignmentResponses: database.assignmentResponses ?? initial.assignmentResponses,
     tasks: database.tasks ?? initial.tasks,
     activity: database.activity ?? initial.activity,
-    notificationDrafts: database.notificationDrafts ?? initial.notificationDrafts,
-    notificationExecutions: database.notificationExecutions ?? initial.notificationExecutions,
+    notificationDrafts: (database.notificationDrafts ?? initial.notificationDrafts)
+      .map((item) => normalizeNotificationDraftRecord(item)),
+    notificationExecutions: (database.notificationExecutions ?? initial.notificationExecutions)
+      .map((item) => normalizeNotificationExecutionRecord(item)),
     earlyAccessLeads: database.earlyAccessLeads ?? initial.earlyAccessLeads,
   };
 }
@@ -77,13 +105,18 @@ export async function getDatabase() {
     databasePromise = loadDatabaseFromDisk();
   }
 
-  return ensureDatabaseShape(await databasePromise);
+  const database = ensureDatabaseShape(await databasePromise);
+
+  databasePromise = Promise.resolve(database);
+
+  return database;
 }
 
 async function mutateDatabase<T>(updater: (database: MockDatabase) => T | Promise<T>) {
   const database = ensureDatabaseShape(await getDatabase());
   const result = await updater(database);
 
+  databasePromise = Promise.resolve(database);
   writeChain = writeChain.then(() => persistDatabase(database));
   await writeChain;
 
@@ -637,6 +670,8 @@ export async function createNotificationDraftRecord(input: NotificationDraftCrea
       channel: input.channel,
       audienceLabel: input.audienceLabel,
       summary: input.summary,
+      messageSubject: input.messageSubject,
+      messageBody: input.messageBody,
       actionLabel: input.actionLabel,
       actionUrl: input.actionUrl,
       status: "prepared",
@@ -677,6 +712,8 @@ export async function sendNotificationDraftRecord(
       channel: draft.channel,
       audienceLabel: draft.audienceLabel,
       summary: draft.summary,
+      messageSubject: draft.messageSubject,
+      messageBody: draft.messageBody,
       actionLabel: draft.actionLabel,
       actionUrl: draft.actionUrl,
       actorLabel: input.actorLabel,

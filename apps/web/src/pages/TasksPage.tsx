@@ -322,6 +322,11 @@ export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
                         task.status === "blocked"
                           ? `Reminder: ${task.title} is blocked and needs operator attention.`
                           : `Reminder: ${task.title} is still open and needs movement.`,
+                      messageSubject: `churchOS follow-up: ${task.title}`,
+                      messageBody:
+                        task.status === "blocked"
+                          ? `${task.title} is currently blocked.${task.description ? ` Context: ${task.description}` : ""} Please review the blocker and move the task forward.`
+                          : `${task.title} is still open in churchOS.${task.description ? ` Context: ${task.description}` : ""} Please take the next action and update the queue.`,
                       actionLabel: null,
                       actionUrl: null,
                     });

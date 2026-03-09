@@ -291,6 +291,10 @@ function parseNotificationDraftCreate(body: unknown): NotificationDraftCreateInp
   const audienceLabel =
     typeof candidate.audienceLabel === "string" ? candidate.audienceLabel.trim() : "";
   const summary = typeof candidate.summary === "string" ? candidate.summary.trim() : "";
+  const messageSubject =
+    typeof candidate.messageSubject === "string" ? candidate.messageSubject.trim() : null;
+  const messageBody =
+    typeof candidate.messageBody === "string" ? candidate.messageBody.trim() : "";
   const actionLabel = candidate.actionLabel;
   const actionUrl = candidate.actionUrl;
 
@@ -300,6 +304,7 @@ function parseNotificationDraftCreate(body: unknown): NotificationDraftCreateInp
     (channel !== "sms" && channel !== "email") ||
     audienceLabel.length === 0 ||
     summary.length === 0 ||
+    messageBody.length === 0 ||
     (actionLabel !== null && actionLabel !== undefined && typeof actionLabel !== "string") ||
     (actionUrl !== null && actionUrl !== undefined && typeof actionUrl !== "string")
   ) {
@@ -312,6 +317,8 @@ function parseNotificationDraftCreate(body: unknown): NotificationDraftCreateInp
     channel,
     audienceLabel,
     summary,
+    messageSubject,
+    messageBody,
     actionLabel: typeof actionLabel === "string" && actionLabel.trim().length > 0
       ? actionLabel.trim()
       : null,

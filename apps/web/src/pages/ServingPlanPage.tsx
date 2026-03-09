@@ -363,6 +363,11 @@ export function ServingPlanPage({
                         assignment.status === "pending"
                           ? `Reminder: ${assignment.roleName} is still pending for ${data.event!.title}.`
                           : `Reminder: ${assignment.roleName} is still unfilled for ${data.event!.title}.`,
+                      messageSubject: null,
+                      messageBody:
+                        assignment.status === "pending"
+                          ? `${assignment.roleName} for ${data.event!.title} is still waiting on confirmation. Please open the response page and confirm or decline this role.`
+                          : `${assignment.roleName} for ${data.event!.title} is still unfilled. Open the response page to review coverage and lock in a volunteer before event day.`,
                       actionLabel: "Open response page",
                       actionUrl: `/respond/assignments/${assignment.id}`,
                     });

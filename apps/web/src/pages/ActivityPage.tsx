@@ -167,6 +167,18 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
     );
   };
 
+  const renderNotificationMessage = (
+    summary: string,
+    messageSubject: string | null,
+    messageBody: string,
+  ) => (
+    <>
+      <h3>{summary}</h3>
+      {messageSubject ? <p>Subject: {messageSubject}</p> : null}
+      <p>{messageBody}</p>
+    </>
+  );
+
   return (
     <div className="app-shell">
       <div className="app-grid" />
@@ -212,7 +224,11 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
                 preparedDrafts.map((item) => (
                   <article className="activity-row" key={item.id}>
                     <div>
-                      <h3>{item.summary}</h3>
+                      {renderNotificationMessage(
+                        item.summary,
+                        item.messageSubject,
+                        item.messageBody,
+                      )}
                       <p>
                         {item.channel.toUpperCase()} to {item.audienceLabel}
                       </p>
@@ -288,7 +304,11 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
                 data.notificationExecutions.map((item) => (
                   <article className="activity-row" key={item.id}>
                     <div>
-                      <h3>{item.summary}</h3>
+                      {renderNotificationMessage(
+                        item.summary,
+                        item.messageSubject,
+                        item.messageBody,
+                      )}
                       <p>
                         {item.channel.toUpperCase()} to {item.audienceLabel} by {item.actorLabel}
                       </p>

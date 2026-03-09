@@ -202,6 +202,9 @@ export function createInitialDatabase(): MockDatabase {
         channel: "sms",
         audienceLabel: "Hospitality team leads",
         summary: "Reminder: Lobby Host is still unfilled for Sunday 9 AM Service.",
+        messageSubject: null,
+        messageBody:
+          "Lobby Host is still unfilled for Sunday 9 AM Service. Review the response page and lock coverage before Sunday morning.",
         actionLabel: "Review serving response",
         actionUrl: "/respond/assignments/assignment-lobby-host-1",
         status: "prepared",

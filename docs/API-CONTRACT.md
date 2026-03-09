@@ -149,6 +149,8 @@ Post body:
 - `channel`
 - `audienceLabel`
 - `summary`
+- `messageSubject`
+- `messageBody`
 - `actionLabel`
 - `actionUrl`
 
@@ -232,6 +234,8 @@ Notification execution:
 - `channel`
 - `audienceLabel`
 - `summary`
+- `messageSubject`
+- `messageBody`
 - `actionLabel`
 - `actionUrl`
 - `actorLabel`
