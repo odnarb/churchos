@@ -12,3 +12,6 @@ logs/
 # Build
 dist/
 coverage/
+
+# Runtime state
+data/runtime/

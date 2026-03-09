@@ -6,14 +6,16 @@ import type {
 } from "../../../../packages/shared/src/domain.js";
 
 import {
-  addActivity,
-  activity,
-  assignments,
-  churchId as demoChurchId,
-  events,
-  tasks,
-  teams,
-} from "../data/mock.js";
+  findEvent,
+  getChurchId,
+  listActivity,
+  listAssignmentsForEvent,
+  listEvents,
+  listTasks,
+  listTeams,
+  updateAssignmentRecord,
+  updateTaskRecord,
+} from "../data/store.js";
 
 export const churchesRouter = Router({ mergeParams: true });
 
@@ -54,8 +56,8 @@ function parseTaskUpdate(body: unknown): TaskUpdateInput | null {
   return { status };
 }
 
-churchesRouter.use((req, res, next) => {
-  if (req.params.churchId !== demoChurchId) {
+churchesRouter.use(async (req, res, next) => {
+  if (req.params.churchId !== (await getChurchId())) {
     res.status(404).json({
       error: "church_not_found",
       message: `No mock church found for ${req.params.churchId}.`,
@@ -66,16 +68,16 @@ churchesRouter.use((req, res, next) => {
   next();
 });
 
-churchesRouter.get("/events", (_req, res) => {
-  res.json({ data: events });
+churchesRouter.get("/events", async (_req, res) => {
+  res.json({ data: await listEvents() });
 });
 
 churchesRouter.post("/events", (_req, res) => {
   res.status(501).json({ error: "not_implemented" });
 });
 
-churchesRouter.get("/events/:eventId", (req, res) => {
-  const event = events.find((item) => item.id === req.params.eventId);
+churchesRouter.get("/events/:eventId", async (req, res) => {
+  const event = await findEvent(req.params.eventId);
 
   if (!event) {
     res.status(404).json({ error: "event_not_found" });
@@ -89,9 +91,9 @@ churchesRouter.patch("/events/:eventId", (_req, res) => {
   res.status(501).json({ error: "not_implemented" });
 });
 
-churchesRouter.get("/events/:eventId/assignments", (req, res) => {
+churchesRouter.get("/events/:eventId/assignments", async (req, res) => {
   res.json({
-    data: assignments.filter((item) => item.eventId === req.params.eventId),
+    data: await listAssignmentsForEvent(req.params.eventId),
   });
 });
 
@@ -99,10 +101,18 @@ churchesRouter.post("/events/:eventId/assignments", (_req, res) => {
   res.status(501).json({ error: "not_implemented" });
 });
 
-churchesRouter.patch("/events/:eventId/assignments/:assignmentId", (_req, res) => {
-  const assignment = assignments.find(
-    (item) =>
-      item.eventId === _req.params.eventId && item.id === _req.params.assignmentId,
+churchesRouter.patch("/events/:eventId/assignments/:assignmentId", async (req, res) => {
+  const update = parseAssignmentUpdate(req.body);
+
+  if (!update) {
+    res.status(400).json({ error: "invalid_assignment_update" });
+    return;
+  }
+
+  const assignment = await updateAssignmentRecord(
+    req.params.eventId,
+    req.params.assignmentId,
+    update,
   );
 
   if (!assignment) {
@@ -110,41 +120,18 @@ churchesRouter.patch("/events/:eventId/assignments/:assignmentId", (_req, res) =
     return;
   }
 
-  const update = parseAssignmentUpdate(_req.body);
-
-  if (!update) {
-    res.status(400).json({ error: "invalid_assignment_update" });
-    return;
-  }
-
-  assignment.status = update.status;
-  assignment.assigneeUserId = update.assigneeUserId;
-  assignment.updatedAt = new Date().toISOString();
-
-  addActivity(
-    `${assignment.roleName} updated to ${assignment.status} for ${assignment.eventId}.`,
-    "assignment.updated",
-  );
-
   res.json({ data: assignment });
 });
 
-churchesRouter.get("/tasks", (_req, res) => {
-  res.json({ data: tasks });
+churchesRouter.get("/tasks", async (_req, res) => {
+  res.json({ data: await listTasks() });
 });
 
 churchesRouter.post("/tasks", (_req, res) => {
   res.status(501).json({ error: "not_implemented" });
 });
 
-churchesRouter.patch("/tasks/:taskId", (req, res) => {
-  const task = tasks.find((item) => item.id === req.params.taskId);
-
-  if (!task) {
-    res.status(404).json({ error: "task_not_found" });
-    return;
-  }
-
+churchesRouter.patch("/tasks/:taskId", async (req, res) => {
   const update = parseTaskUpdate(req.body);
 
   if (!update) {
@@ -152,22 +139,24 @@ churchesRouter.patch("/tasks/:taskId", (req, res) => {
     return;
   }
 
-  task.status = update.status;
-  task.updatedAt = new Date().toISOString();
+  const task = await updateTaskRecord(req.params.taskId, update);
 
-  addActivity(`${task.title} marked ${task.status}.`, "task.updated");
+  if (!task) {
+    res.status(404).json({ error: "task_not_found" });
+    return;
+  }
 
   res.json({ data: task });
 });
 
-churchesRouter.get("/teams", (_req, res) => {
-  res.json({ data: teams });
+churchesRouter.get("/teams", async (_req, res) => {
+  res.json({ data: await listTeams() });
 });
 
 churchesRouter.post("/teams", (_req, res) => {
   res.status(501).json({ error: "not_implemented" });
 });
 
-churchesRouter.get("/activity", (_req, res) => {
-  res.json({ data: activity });
+churchesRouter.get("/activity", async (_req, res) => {
+  res.json({ data: await listActivity() });
 });

@@ -60,6 +60,14 @@ export interface Event {
   updatedAt: string;
 }
 
+export interface ActivityItem {
+  id: string;
+  churchId: string;
+  type: string;
+  message: string;
+  createdAt: string;
+}
+
 export interface Assignment {
   id: string;
   churchId: string;

@@ -1,11 +1,13 @@
 import { Router } from "express";
 
 import type {
-  EarlyAccessLead,
   EarlyAccessLeadInput,
 } from "../../../../packages/shared/src/domain.js";
 
-const leads: EarlyAccessLead[] = [];
+import {
+  createEarlyAccessLeadRecord,
+  listEarlyAccessLeads,
+} from "../data/store.js";
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
@@ -41,7 +43,7 @@ function parseEarlyAccessLead(body: unknown): EarlyAccessLeadInput | null {
 
 export const earlyAccessRouter = Router();
 
-earlyAccessRouter.post("/", (req, res) => {
+earlyAccessRouter.post("/", async (req, res) => {
   const lead = parseEarlyAccessLead(req.body);
 
   if (!lead) {
@@ -52,22 +54,15 @@ earlyAccessRouter.post("/", (req, res) => {
     return;
   }
 
-  const createdLead: EarlyAccessLead = {
-    id: `lead-${leads.length + 1}`,
-    createdAt: new Date().toISOString(),
-    source: "landing-page",
-    ...lead,
-  };
-
-  leads.push(createdLead);
+  const createdLead = await createEarlyAccessLeadRecord(lead);
 
   res.status(201).json({
     data: createdLead,
   });
 });
 
-earlyAccessRouter.get("/", (_req, res) => {
+earlyAccessRouter.get("/", async (_req, res) => {
   res.json({
-    data: leads,
+    data: await listEarlyAccessLeads(),
   });
 });

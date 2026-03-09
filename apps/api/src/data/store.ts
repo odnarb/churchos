@@ -1,0 +1,179 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+
+import type {
+  ActivityItem,
+  Assignment,
+  AssignmentUpdateInput,
+  EarlyAccessLead,
+  EarlyAccessLeadInput,
+  Event,
+  Task,
+  TaskUpdateInput,
+  Team,
+} from "../../../../packages/shared/src/domain.js";
+
+import { createInitialDatabase, type MockDatabase } from "./mock.js";
+
+const databaseFilePath = resolve(process.cwd(), "data/runtime/mock-db.json");
+
+let databasePromise: Promise<MockDatabase> | null = null;
+let writeChain: Promise<void> = Promise.resolve();
+
+async function persistDatabase(database: MockDatabase) {
+  await mkdir(dirname(databaseFilePath), { recursive: true });
+  await writeFile(databaseFilePath, JSON.stringify(database, null, 2));
+}
+
+async function loadDatabaseFromDisk() {
+  try {
+    const raw = await readFile(databaseFilePath, "utf8");
+
+    return JSON.parse(raw) as MockDatabase;
+  } catch {
+    const initial = createInitialDatabase();
+    await persistDatabase(initial);
+
+    return initial;
+  }
+}
+
+export async function getDatabase() {
+  if (!databasePromise) {
+    databasePromise = loadDatabaseFromDisk();
+  }
+
+  return databasePromise;
+}
+
+async function mutateDatabase<T>(updater: (database: MockDatabase) => T | Promise<T>) {
+  const database = await getDatabase();
+  const result = await updater(database);
+
+  writeChain = writeChain.then(() => persistDatabase(database));
+  await writeChain;
+
+  return result;
+}
+
+function addActivity(database: MockDatabase, message: string, type: string) {
+  const activityItem: ActivityItem = {
+    id: `activity-${database.activity.length + 1}`,
+    churchId: database.churchId,
+    type,
+    message,
+    createdAt: new Date().toISOString(),
+  };
+
+  database.activity.unshift(activityItem);
+}
+
+export async function listEvents() {
+  const database = await getDatabase();
+
+  return database.events;
+}
+
+export async function findEvent(eventId: string) {
+  const database = await getDatabase();
+
+  return database.events.find((item) => item.id === eventId) ?? null;
+}
+
+export async function listAssignmentsForEvent(eventId: string) {
+  const database = await getDatabase();
+
+  return database.assignments.filter((item) => item.eventId === eventId);
+}
+
+export async function updateAssignmentRecord(
+  eventId: string,
+  assignmentId: string,
+  update: AssignmentUpdateInput,
+) {
+  return mutateDatabase((database) => {
+    const assignment = database.assignments.find(
+      (item) => item.eventId === eventId && item.id === assignmentId,
+    );
+
+    if (!assignment) {
+      return null;
+    }
+
+    assignment.status = update.status;
+    assignment.assigneeUserId = update.assigneeUserId;
+    assignment.updatedAt = new Date().toISOString();
+
+    addActivity(
+      database,
+      `${assignment.roleName} updated to ${assignment.status} for ${assignment.eventId}.`,
+      "assignment.updated",
+    );
+
+    return assignment;
+  });
+}
+
+export async function listTasks() {
+  const database = await getDatabase();
+
+  return database.tasks;
+}
+
+export async function updateTaskRecord(taskId: string, update: TaskUpdateInput) {
+  return mutateDatabase((database) => {
+    const task = database.tasks.find((item) => item.id === taskId);
+
+    if (!task) {
+      return null;
+    }
+
+    task.status = update.status;
+    task.updatedAt = new Date().toISOString();
+
+    addActivity(database, `${task.title} marked ${task.status}.`, "task.updated");
+
+    return task;
+  });
+}
+
+export async function listTeams() {
+  const database = await getDatabase();
+
+  return database.teams;
+}
+
+export async function listActivity() {
+  const database = await getDatabase();
+
+  return database.activity;
+}
+
+export async function listEarlyAccessLeads() {
+  const database = await getDatabase();
+
+  return database.earlyAccessLeads;
+}
+
+export async function createEarlyAccessLeadRecord(input: EarlyAccessLeadInput) {
+  return mutateDatabase((database) => {
+    const lead: EarlyAccessLead = {
+      id: `lead-${database.earlyAccessLeads.length + 1}`,
+      createdAt: new Date().toISOString(),
+      source: "landing-page",
+      ...input,
+    };
+
+    database.earlyAccessLeads.push(lead);
+
+    return lead;
+  });
+}
+
+export async function getChurchId() {
+  const database = await getDatabase();
+
+  return database.churchId;
+}
+
+export { databaseFilePath };
