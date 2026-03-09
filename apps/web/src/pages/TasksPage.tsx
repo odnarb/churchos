@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
-import type { Task } from "../../../../packages/shared/src/domain.js";
+import type { Task, TaskCreateInput } from "../../../../packages/shared/src/domain.js";
 
 import { AppLink } from "../components/AppLink";
 import { OperatorHeader } from "../components/OperatorHeader";
-import { loadDashboardData, updateTask } from "../lib/api";
+import { createTask, loadDashboardData, updateTask } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
 import type { OperatorSession } from "../lib/session";
 
@@ -25,6 +25,24 @@ function formatDate(value: string) {
 
 export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
   const [data, setData] = useState<DashboardData | null>(null);
+  const [createState, setCreateState] = useState<{
+    error: string | null;
+    status: "idle" | "saving";
+  }>({
+    status: "idle",
+    error: null,
+  });
+  const [draft, setDraft] = useState<{
+    description: string;
+    dueAt: string;
+    eventId: string;
+    title: string;
+  }>({
+    title: "",
+    description: "",
+    eventId: "",
+    dueAt: "",
+  });
   const [savingTaskId, setSavingTaskId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -59,6 +77,65 @@ export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
   }
 
   const activeTasks = data.tasks.filter((task) => task.status !== "done");
+  const blockedTaskCount = data.tasks.filter((task) => task.status === "blocked").length;
+
+  const onCreateTask = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const title = draft.title.trim();
+    const description = draft.description.trim();
+
+    if (title.length === 0 || description.length === 0) {
+      setCreateState({
+        status: "idle",
+        error: "Title and description are required before adding a task.",
+      });
+      return;
+    }
+
+    setCreateState({
+      status: "saving",
+      error: null,
+    });
+
+    const payload: TaskCreateInput = {
+      title,
+      description,
+      eventId: draft.eventId.trim().length > 0 ? draft.eventId : null,
+      dueAt: draft.dueAt.trim().length > 0 ? new Date(draft.dueAt).toISOString() : null,
+    };
+
+    try {
+      const result = await createTask(payload);
+
+      setData((current) => {
+        if (!current) {
+          return current;
+        }
+
+        return {
+          ...current,
+          tasks: [result.task, ...current.tasks],
+        };
+      });
+
+      setDraft({
+        title: "",
+        description: "",
+        eventId: "",
+        dueAt: "",
+      });
+      setCreateState({
+        status: "idle",
+        error: null,
+      });
+    } catch {
+      setCreateState({
+        status: "idle",
+        error: "Something went wrong while adding the task.",
+      });
+    }
+  };
 
   return (
     <div className="app-shell">
@@ -84,16 +161,126 @@ export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
 
           <div className="detail-stat-grid">
             <DetailStat label="Active tasks" value={String(activeTasks.length)} />
-            <DetailStat
-              label="Blocked tasks"
-              value={String(data.tasks.filter((task) => task.status === "blocked").length)}
-            />
+            <DetailStat label="Blocked tasks" value={String(blockedTaskCount)} />
             <DetailStat label="Events represented" value={String(data.events.length)} />
             <DetailStat label="Source" value={data.source === "mock-api" ? "Live mock" : "Demo"} />
           </div>
         </section>
 
         <section className="detail-grid">
+          <article className="detail-panel">
+            <div className="panel-head">
+              <div>
+                <p className="section-label">Create task</p>
+                <h2>Add a follow-up item without leaving the queue</h2>
+              </div>
+            </div>
+
+            <form className="detail-form" onSubmit={onCreateTask}>
+              <label className="field">
+                <span>Title</span>
+                <input
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      title: event.target.value,
+                    }))
+                  }
+                  placeholder="Call prayer request family"
+                  type="text"
+                  value={draft.title}
+                />
+              </label>
+
+              <label className="field field-full">
+                <span>Description</span>
+                <textarea
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      description: event.target.value,
+                    }))
+                  }
+                  placeholder="Clarify the next action and who should move it forward."
+                  rows={4}
+                  value={draft.description}
+                />
+              </label>
+
+              <label className="field">
+                <span>Related event</span>
+                <select
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      eventId: event.target.value,
+                    }))
+                  }
+                  value={draft.eventId}
+                >
+                  <option value="">No linked event</option>
+                  {data.events.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="field">
+                <span>Due at</span>
+                <input
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      dueAt: event.target.value,
+                    }))
+                  }
+                  type="datetime-local"
+                  value={draft.dueAt}
+                />
+              </label>
+
+              <div className="form-actions">
+                <button
+                  className="primary-button"
+                  disabled={createState.status === "saving"}
+                  type="submit"
+                >
+                  {createState.status === "saving" ? "Adding task..." : "Add follow-up task"}
+                </button>
+                <p>
+                  New tasks default to <strong>open</strong> and will persist when the mock API is
+                  running.
+                </p>
+              </div>
+
+              {createState.error ? (
+                <p className="form-error" role="alert">
+                  {createState.error}
+                </p>
+              ) : null}
+            </form>
+          </article>
+
+          <article className="detail-panel detail-panel-contrast">
+            <div className="panel-head">
+              <div>
+                <p className="section-label">Operator note</p>
+                <h2>Use the queue to stop handoff loss</h2>
+              </div>
+            </div>
+            <p className="detail-copy">
+              The important discipline here is turning fuzzy reminders into concrete work objects
+              while the context is still fresh.
+            </p>
+            <ul className="detail-list">
+              <li>Link a task to an event when it belongs to a specific gathering.</li>
+              <li>Leave the event blank when the work is broader church follow-up.</li>
+              <li>Use due dates sparingly so urgency still means something.</li>
+            </ul>
+          </article>
+
           <article className="detail-panel detail-panel-wide">
             <div className="panel-head">
               <div>
@@ -105,6 +292,7 @@ export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
             <div className="task-list">
               {activeTasks.map((task) => (
                 <TaskCard
+                  eventTitle={data.events.find((item) => item.id === task.eventId)?.title ?? null}
                   key={task.id}
                   navigate={navigate}
                   onChange={async (nextStatus) => {
@@ -151,11 +339,13 @@ function DetailStat({ label, value }: { label: string; value: string }) {
 }
 
 function TaskCard({
+  eventTitle,
   navigate,
   onChange,
   saving,
   task,
 }: {
+  eventTitle: string | null;
   navigate: (pathname: string) => void;
   onChange: (nextStatus: Task["status"]) => Promise<void>;
   saving: boolean;
@@ -166,7 +356,7 @@ function TaskCard({
       <div className="task-card-head">
         <div>
           <h3>{task.title}</h3>
-          <p>{task.eventId ?? "No event linked"}</p>
+          <p>{eventTitle ?? "No event linked"}</p>
         </div>
         <span className={`status-pill ${task.status === "blocked" ? "warm" : "neutral"}`}>
           {task.status}

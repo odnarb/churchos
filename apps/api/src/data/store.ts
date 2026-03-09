@@ -9,6 +9,7 @@ import type {
   EarlyAccessLeadInput,
   Event,
   Task,
+  TaskCreateInput,
   TaskUpdateInput,
   Team,
 } from "../../../../packages/shared/src/domain.js";
@@ -118,6 +119,39 @@ export async function listTasks() {
   const database = await getDatabase();
 
   return database.tasks;
+}
+
+export async function createTaskRecord(input: TaskCreateInput) {
+  return mutateDatabase((database) => {
+    const event = input.eventId
+      ? database.events.find((item) => item.id === input.eventId) ?? null
+      : null;
+
+    if (input.eventId && !event) {
+      return null;
+    }
+
+    const now = new Date().toISOString();
+    const task: Task = {
+      id: `task-${database.tasks.length + 1}`,
+      churchId: database.churchId,
+      teamId: event?.teamId ?? null,
+      eventId: input.eventId,
+      title: input.title,
+      description: input.description,
+      ownerUserId: "user-admin-1",
+      dueAt: input.dueAt,
+      status: "open",
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    database.tasks.unshift(task);
+
+    addActivity(database, `${task.title} added to the follow-up queue.`, "task.created");
+
+    return task;
+  });
 }
 
 export async function updateTaskRecord(taskId: string, update: TaskUpdateInput) {

@@ -2,10 +2,12 @@ import { Router } from "express";
 
 import type {
   AssignmentUpdateInput,
+  TaskCreateInput,
   TaskUpdateInput,
 } from "../../../../packages/shared/src/domain.js";
 
 import {
+  createTaskRecord,
   findEvent,
   getChurchId,
   listActivity,
@@ -54,6 +56,35 @@ function parseTaskUpdate(body: unknown): TaskUpdateInput | null {
   }
 
   return { status };
+}
+
+function parseTaskCreate(body: unknown): TaskCreateInput | null {
+  if (!body || typeof body !== "object") {
+    return null;
+  }
+
+  const candidate = body as Record<string, unknown>;
+  const title = typeof candidate.title === "string" ? candidate.title.trim() : "";
+  const description =
+    typeof candidate.description === "string" ? candidate.description.trim() : "";
+  const eventId = candidate.eventId;
+  const dueAt = candidate.dueAt;
+
+  if (
+    title.length === 0 ||
+    description.length === 0 ||
+    (eventId !== undefined && eventId !== null && typeof eventId !== "string") ||
+    (dueAt !== undefined && dueAt !== null && typeof dueAt !== "string")
+  ) {
+    return null;
+  }
+
+  return {
+    title,
+    description,
+    eventId: typeof eventId === "string" && eventId.trim().length > 0 ? eventId.trim() : null,
+    dueAt: typeof dueAt === "string" && dueAt.trim().length > 0 ? dueAt.trim() : null,
+  };
 }
 
 churchesRouter.use(async (req, res, next) => {
@@ -127,8 +158,22 @@ churchesRouter.get("/tasks", async (_req, res) => {
   res.json({ data: await listTasks() });
 });
 
-churchesRouter.post("/tasks", (_req, res) => {
-  res.status(501).json({ error: "not_implemented" });
+churchesRouter.post("/tasks", async (req, res) => {
+  const input = parseTaskCreate(req.body);
+
+  if (!input) {
+    res.status(400).json({ error: "invalid_task_create" });
+    return;
+  }
+
+  const task = await createTaskRecord(input);
+
+  if (!task) {
+    res.status(400).json({ error: "invalid_event_reference" });
+    return;
+  }
+
+  res.status(201).json({ data: task });
 });
 
 churchesRouter.patch("/tasks/:taskId", async (req, res) => {

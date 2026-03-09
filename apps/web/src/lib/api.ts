@@ -5,6 +5,7 @@ import type {
   EarlyAccessLeadInput,
   Event,
   Task,
+  TaskCreateInput,
   TaskUpdateInput,
   Team,
 } from "../../../../packages/shared/src/domain.js";
@@ -209,6 +210,53 @@ export async function updateTask(
         }),
         ...payload,
         updatedAt: new Date().toISOString(),
+      },
+    };
+  }
+}
+
+export async function createTask(
+  payload: TaskCreateInput,
+): Promise<{ source: "mock-api" | "local-fallback"; task: Task }> {
+  try {
+    const response = await fetch(`${apiBaseUrl}/churches/${demoChurchId}/tasks`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Request failed with ${response.status}`);
+    }
+
+    const result = (await response.json()) as { data: Task };
+
+    return {
+      source: "mock-api",
+      task: result.data,
+    };
+  } catch {
+    const relatedEvent = payload.eventId
+      ? demoDashboardData.events.find((item) => item.id === payload.eventId) ?? null
+      : null;
+    const now = new Date().toISOString();
+
+    return {
+      source: "local-fallback",
+      task: {
+        id: `local-task-${Date.now()}`,
+        churchId: demoChurchId,
+        teamId: relatedEvent?.teamId ?? null,
+        eventId: payload.eventId,
+        title: payload.title,
+        description: payload.description,
+        ownerUserId: "user-local",
+        dueAt: payload.dueAt,
+        status: "open",
+        createdAt: now,
+        updatedAt: now,
       },
     };
   }

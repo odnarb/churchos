@@ -41,6 +41,13 @@ Patch body:
 - `POST /churches/:churchId/tasks`
 - `PATCH /churches/:churchId/tasks/:taskId`
 
+Post body:
+
+- `title`
+- `description`
+- `eventId`
+- `dueAt`
+
 Patch body:
 
 - `status`

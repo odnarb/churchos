@@ -45,6 +45,7 @@ a {
 
 button,
 input,
+select,
 textarea {
   font: inherit;
 }
@@ -956,6 +957,7 @@ h3 {
 }
 
 .field input,
+.field select,
 .field textarea {
   width: 100%;
   border: 1px solid rgba(31, 46, 41, 0.14);
@@ -968,6 +970,18 @@ h3 {
 .field-full,
 .form-actions {
   grid-column: 1 / -1;
+}
+
+.detail-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.form-error {
+  margin: 0;
+  color: var(--accent-deep);
+  font-weight: 700;
 }
 
 .signup-note {

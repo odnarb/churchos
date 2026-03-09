@@ -98,6 +98,13 @@ export interface Task {
   updatedAt: string;
 }
 
+export interface TaskCreateInput {
+  description: string;
+  dueAt: string | null;
+  eventId: string | null;
+  title: string;
+}
+
 export interface TaskUpdateInput {
   status: TaskStatus;
 }
