@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
-import type { Event, Task } from "../../../../packages/shared/src/domain.js";
+import type { Event, EventUpdateInput, Task } from "../../../../packages/shared/src/domain.js";
 
 import { AppLink } from "../components/AppLink";
 import { OperatorHeader } from "../components/OperatorHeader";
-import { loadEventWorkspace, type EventWorkspaceData } from "../lib/api";
+import { loadEventWorkspace, type EventWorkspaceData, updateEvent } from "../lib/api";
 import type { OperatorSession } from "../lib/session";
 
 interface EventPageProps {
@@ -23,8 +23,31 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
+function toDateTimeLocalValue(value: string) {
+  const date = new Date(value);
+  const offset = date.getTimezoneOffset();
+  const local = new Date(date.getTime() - offset * 60_000);
+
+  return local.toISOString().slice(0, 16);
+}
+
 export function EventPage({ eventId, navigate, onSignOut, session }: EventPageProps) {
   const [data, setData] = useState<EventWorkspaceData | null>(null);
+  const [createState, setCreateState] = useState<{
+    error: string | null;
+    status: "idle" | "saving";
+  }>({
+    status: "idle",
+    error: null,
+  });
+  const [draft, setDraft] = useState({
+    title: "",
+    teamId: "",
+    startsAt: "",
+    endsAt: "",
+    location: "",
+    notes: "",
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -32,6 +55,16 @@ export function EventPage({ eventId, navigate, onSignOut, session }: EventPagePr
     void loadEventWorkspace(eventId).then((nextData) => {
       if (!cancelled) {
         setData(nextData);
+        if (nextData.event) {
+          setDraft({
+            title: nextData.event.title,
+            teamId: nextData.event.teamId,
+            startsAt: toDateTimeLocalValue(nextData.event.startsAt),
+            endsAt: toDateTimeLocalValue(nextData.event.endsAt),
+            location: nextData.event.location,
+            notes: nextData.event.notes,
+          });
+        }
       }
     });
 
@@ -58,6 +91,98 @@ export function EventPage({ eventId, navigate, onSignOut, session }: EventPagePr
     item.message.toLowerCase().includes(data.event!.title.toLowerCase()) ||
     item.message.toLowerCase().includes(data.event!.location.toLowerCase()),
   );
+
+  const onSaveEvent = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const title = draft.title.trim();
+    const teamId = draft.teamId.trim();
+    const startsAt = draft.startsAt.trim();
+    const endsAt = draft.endsAt.trim();
+    const location = draft.location.trim();
+    const notes = draft.notes.trim();
+
+    if (
+      title.length === 0 ||
+      teamId.length === 0 ||
+      startsAt.length === 0 ||
+      endsAt.length === 0 ||
+      location.length === 0 ||
+      notes.length === 0
+    ) {
+      setCreateState({
+        status: "idle",
+        error: "Fill out all event fields before saving changes.",
+      });
+      return;
+    }
+
+    const startDate = new Date(startsAt);
+    const endDate = new Date(endsAt);
+
+    if (
+      Number.isNaN(startDate.getTime()) ||
+      Number.isNaN(endDate.getTime()) ||
+      endDate.getTime() <= startDate.getTime()
+    ) {
+      setCreateState({
+        status: "idle",
+        error: "End time must be later than start time.",
+      });
+      return;
+    }
+
+    setCreateState({
+      status: "saving",
+      error: null,
+    });
+
+    const payload: EventUpdateInput = {
+      title,
+      teamId,
+      startsAt: startDate.toISOString(),
+      endsAt: endDate.toISOString(),
+      location,
+      notes,
+    };
+
+    try {
+      const result = await updateEvent(data.event.id, payload);
+
+      setData((current) => {
+        if (!current) {
+          return current;
+        }
+
+        return {
+          ...current,
+          event: result.event,
+          events: current.events.map((item) => (item.id === result.event.id ? result.event : item)),
+          team: current.teams.find((item) => item.id === result.event.teamId) ?? null,
+          activity: [
+            {
+              id: `local-activity-event-update-${result.event.id}-${result.event.updatedAt}`,
+              churchId: result.event.churchId,
+              type: "event.updated",
+              message: `${result.event.title} event details updated.`,
+              createdAt: result.event.updatedAt,
+            },
+            ...current.activity,
+          ],
+        };
+      });
+
+      setCreateState({
+        status: "idle",
+        error: null,
+      });
+    } catch {
+      setCreateState({
+        status: "idle",
+        error: "Something went wrong while saving the event.",
+      });
+    }
+  };
 
   return (
     <div className="app-shell">
@@ -102,12 +227,119 @@ export function EventPage({ eventId, navigate, onSignOut, session }: EventPagePr
           <article className="detail-panel">
             <div className="panel-head">
               <div>
-                <p className="section-label">Notes</p>
-                <h2>Event context</h2>
+                <p className="section-label">Edit event</p>
+                <h2>Event context and schedule</h2>
               </div>
             </div>
 
-            <p className="detail-copy">{data.event.notes}</p>
+            <form className="detail-form" onSubmit={onSaveEvent}>
+              <label className="field">
+                <span>Title</span>
+                <input
+                  onChange={(inputEvent) =>
+                    setDraft((current) => ({
+                      ...current,
+                      title: inputEvent.target.value,
+                    }))
+                  }
+                  type="text"
+                  value={draft.title}
+                />
+              </label>
+
+              <label className="field">
+                <span>Team</span>
+                <select
+                  onChange={(inputEvent) =>
+                    setDraft((current) => ({
+                      ...current,
+                      teamId: inputEvent.target.value,
+                    }))
+                  }
+                  value={draft.teamId}
+                >
+                  {data.teams.map((team) => (
+                    <option key={team.id} value={team.id}>
+                      {team.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="field">
+                <span>Starts at</span>
+                <input
+                  onChange={(inputEvent) =>
+                    setDraft((current) => ({
+                      ...current,
+                      startsAt: inputEvent.target.value,
+                    }))
+                  }
+                  type="datetime-local"
+                  value={draft.startsAt}
+                />
+              </label>
+
+              <label className="field">
+                <span>Ends at</span>
+                <input
+                  onChange={(inputEvent) =>
+                    setDraft((current) => ({
+                      ...current,
+                      endsAt: inputEvent.target.value,
+                    }))
+                  }
+                  type="datetime-local"
+                  value={draft.endsAt}
+                />
+              </label>
+
+              <label className="field">
+                <span>Location</span>
+                <input
+                  onChange={(inputEvent) =>
+                    setDraft((current) => ({
+                      ...current,
+                      location: inputEvent.target.value,
+                    }))
+                  }
+                  type="text"
+                  value={draft.location}
+                />
+              </label>
+
+              <label className="field field-full">
+                <span>Notes</span>
+                <textarea
+                  onChange={(inputEvent) =>
+                    setDraft((current) => ({
+                      ...current,
+                      notes: inputEvent.target.value,
+                    }))
+                  }
+                  rows={5}
+                  value={draft.notes}
+                />
+              </label>
+
+              <div className="form-actions">
+                <button
+                  className="primary-button"
+                  disabled={createState.status === "saving"}
+                  type="submit"
+                >
+                  {createState.status === "saving" ? "Saving changes..." : "Save event changes"}
+                </button>
+                <p>Keep times, room, and notes accurate here so staffing and follow-up stay anchored.</p>
+              </div>
+
+              {createState.error ? (
+                <p className="form-error" role="alert">
+                  {createState.error}
+                </p>
+              ) : null}
+            </form>
+
             <dl className="detail-keylist">
               <div>
                 <dt>Owner</dt>
@@ -169,21 +401,19 @@ export function EventPage({ eventId, navigate, onSignOut, session }: EventPagePr
           <article className="detail-panel detail-panel-contrast">
             <div className="panel-head">
               <div>
-                <p className="section-label">Next Action</p>
-                <h2>Serving plan workflow</h2>
+                <p className="section-label">Operator note</p>
+                <h2>Edit the source object before chasing downstream confusion</h2>
               </div>
             </div>
             <p className="detail-copy">
-              The next operator move for this event is staffing clarity: which roles are filled,
-              which are pending, and which still need attention.
+              If the event details are wrong, everything downstream gets noisier: staffing, room
+              readiness, and follow-up all start from the calendar object.
             </p>
-            <AppLink
-              className="primary-button"
-              href={`/app/serving/${data.event.id}`}
-              navigate={navigate}
-            >
-              Open serving plan
-            </AppLink>
+            <ul className="detail-list">
+              <li>Update the room and times before you reshuffle volunteers.</li>
+              <li>Use notes for operator context that others will actually reference.</li>
+              <li>Move into the serving plan once the event spine is correct.</li>
+            </ul>
           </article>
         </section>
       </main>

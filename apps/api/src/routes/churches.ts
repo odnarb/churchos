@@ -4,6 +4,7 @@ import type {
   AssignmentCreateInput,
   AssignmentUpdateInput,
   EventCreateInput,
+  EventUpdateInput,
   TaskCreateInput,
   TaskUpdateInput,
 } from "../../../../packages/shared/src/domain.js";
@@ -20,6 +21,7 @@ import {
   listTasks,
   listTeams,
   updateAssignmentRecord,
+  updateEventRecord,
   updateTaskRecord,
 } from "../data/store.js";
 
@@ -163,6 +165,10 @@ function parseEventCreate(body: unknown): EventCreateInput | null {
   };
 }
 
+function parseEventUpdate(body: unknown): EventUpdateInput | null {
+  return parseEventCreate(body);
+}
+
 churchesRouter.use(async (req, res, next) => {
   if (req.params.churchId !== (await getChurchId())) {
     res.status(404).json({
@@ -208,8 +214,22 @@ churchesRouter.get("/events/:eventId", async (req, res) => {
   res.json({ data: event });
 });
 
-churchesRouter.patch("/events/:eventId", (_req, res) => {
-  res.status(501).json({ error: "not_implemented" });
+churchesRouter.patch("/events/:eventId", async (req, res) => {
+  const input = parseEventUpdate(req.body);
+
+  if (!input) {
+    res.status(400).json({ error: "invalid_event_update" });
+    return;
+  }
+
+  const event = await updateEventRecord(req.params.eventId, input);
+
+  if (!event) {
+    res.status(404).json({ error: "event_not_found" });
+    return;
+  }
+
+  res.json({ data: event });
 });
 
 churchesRouter.get("/events/:eventId/assignments", async (req, res) => {

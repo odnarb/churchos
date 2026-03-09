@@ -69,6 +69,15 @@ export interface EventCreateInput {
   title: string;
 }
 
+export interface EventUpdateInput {
+  endsAt: string;
+  location: string;
+  notes: string;
+  startsAt: string;
+  teamId: string;
+  title: string;
+}
+
 export interface ActivityItem {
   id: string;
   churchId: string;

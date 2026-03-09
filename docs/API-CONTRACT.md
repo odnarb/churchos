@@ -33,6 +33,15 @@ Post body:
 - `location`
 - `notes`
 
+Patch body:
+
+- `title`
+- `teamId`
+- `startsAt`
+- `endsAt`
+- `location`
+- `notes`
+
 ### Serving Assignments
 
 - `GET /churches/:churchId/events/:eventId/assignments`
