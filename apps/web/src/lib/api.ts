@@ -7,6 +7,8 @@ import type {
   Event,
   EventCreateInput,
   EventUpdateInput,
+  NotificationDraft,
+  NotificationDraftCreateInput,
   Task,
   TaskCreateInput,
   TaskUpdateInput,
@@ -37,7 +39,10 @@ async function getJson<T>(path: string): Promise<T> {
 
 export async function loadDashboardData(): Promise<DashboardData> {
   try {
-    const [events, tasks, teams, activity] = await Promise.all([
+    const [notificationDrafts, events, tasks, teams, activity] = await Promise.all([
+      getJson<{ data: NotificationDraft[] }>(
+        `/churches/${demoChurchId}/notification-drafts`,
+      ),
       getJson<{ data: Event[] }>(`/churches/${demoChurchId}/events`),
       getJson<{ data: Task[] }>(`/churches/${demoChurchId}/tasks`),
       getJson<{ data: Team[] }>(`/churches/${demoChurchId}/teams`),
@@ -59,6 +64,7 @@ export async function loadDashboardData(): Promise<DashboardData> {
       tasks: tasks.data,
       teams: teams.data,
       activity: activity.data ?? demoActivity,
+      notificationDrafts: notificationDrafts.data,
     };
   } catch {
     return demoDashboardData;
@@ -483,6 +489,46 @@ export async function updateTeam(
         name: payload.name,
         slug,
       } as Team,
+    };
+  }
+}
+
+export async function createNotificationDraft(
+  payload: NotificationDraftCreateInput,
+): Promise<{ source: "mock-api" | "local-fallback"; draft: NotificationDraft }> {
+  try {
+    const response = await fetch(`${apiBaseUrl}/churches/${demoChurchId}/notification-drafts`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Request failed with ${response.status}`);
+    }
+
+    const result = (await response.json()) as { data: NotificationDraft };
+
+    return {
+      source: "mock-api",
+      draft: result.data,
+    };
+  } catch {
+    return {
+      source: "local-fallback",
+      draft: {
+        id: `local-notification-${Date.now()}`,
+        churchId: demoChurchId,
+        targetType: payload.targetType,
+        targetId: payload.targetId,
+        channel: payload.channel,
+        audienceLabel: payload.audienceLabel,
+        summary: payload.summary,
+        status: "prepared",
+        createdAt: new Date().toISOString(),
+      },
     };
   }
 }

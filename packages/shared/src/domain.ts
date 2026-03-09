@@ -94,6 +94,26 @@ export interface ActivityItem {
   createdAt: string;
 }
 
+export interface NotificationDraft {
+  id: string;
+  churchId: string;
+  targetType: "assignment" | "task";
+  targetId: string;
+  channel: "sms" | "email";
+  audienceLabel: string;
+  summary: string;
+  status: "prepared";
+  createdAt: string;
+}
+
+export interface NotificationDraftCreateInput {
+  targetType: "assignment" | "task";
+  targetId: string;
+  channel: "sms" | "email";
+  audienceLabel: string;
+  summary: string;
+}
+
 export interface Assignment {
   id: string;
   churchId: string;

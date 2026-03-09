@@ -98,6 +98,19 @@ Patch body:
 
 - `GET /churches/:churchId/activity`
 
+### Notification Drafts
+
+- `GET /churches/:churchId/notification-drafts`
+- `POST /churches/:churchId/notification-drafts`
+
+Post body:
+
+- `targetType`
+- `targetId`
+- `channel`
+- `audienceLabel`
+- `summary`
+
 ## First Resource Shapes
 
 Early access lead:

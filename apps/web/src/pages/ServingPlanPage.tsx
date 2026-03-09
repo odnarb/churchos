@@ -6,6 +6,7 @@ import { AppLink } from "../components/AppLink";
 import { OperatorHeader } from "../components/OperatorHeader";
 import {
   createAssignment,
+  createNotificationDraft,
   loadEventWorkspace,
   type EventWorkspaceData,
   updateAssignment,
@@ -48,6 +49,7 @@ export function ServingPlanPage({
     status: "unfilled" as Assignment["status"],
   });
   const [savingAssignmentId, setSavingAssignmentId] = useState<string | null>(null);
+  const [preparingNotificationAssignmentId, setPreparingNotificationAssignmentId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -338,6 +340,47 @@ export function ServingPlanPage({
 
                     setSavingAssignmentId(null);
                   }}
+                  onPrepareReminder={async () => {
+                    setPreparingNotificationAssignmentId(assignment.id);
+
+                    const result = await createNotificationDraft({
+                      targetType: "assignment",
+                      targetId: assignment.id,
+                      channel: "sms",
+                      audienceLabel:
+                        assignment.status === "pending" && assignment.assigneeUserId
+                          ? assignment.assigneeUserId
+                          : `${data.team?.name ?? "Serving"} coordinators`,
+                      summary:
+                        assignment.status === "pending"
+                          ? `Reminder: ${assignment.roleName} is still pending for ${data.event!.title}.`
+                          : `Reminder: ${assignment.roleName} is still unfilled for ${data.event!.title}.`,
+                    });
+
+                    setData((current) => {
+                      if (!current) {
+                        return current;
+                      }
+
+                      return {
+                        ...current,
+                        notificationDrafts: [result.draft, ...current.notificationDrafts],
+                        activity: [
+                          {
+                            id: `local-activity-notification-${result.draft.id}`,
+                            churchId: result.draft.churchId,
+                            type: "notification.prepared",
+                            message: `Notification draft prepared for ${result.draft.audienceLabel}.`,
+                            createdAt: result.draft.createdAt,
+                          },
+                          ...current.activity,
+                        ],
+                      };
+                    });
+
+                    setPreparingNotificationAssignmentId(null);
+                  }}
+                  preparingNotification={preparingNotificationAssignmentId === assignment.id}
                   saving={savingAssignmentId === assignment.id}
                 />
               ))}
@@ -386,6 +429,8 @@ export function ServingPlanPage({
 function AssignmentCard({
   assignment,
   onChange,
+  onPrepareReminder,
+  preparingNotification,
   saving,
 }: {
   assignment: Assignment;
@@ -393,6 +438,8 @@ function AssignmentCard({
     assigneeUserId: string | null;
     status: Assignment["status"];
   }) => Promise<void>;
+  onPrepareReminder: () => Promise<void>;
+  preparingNotification: boolean;
   saving: boolean;
 }) {
   const label =
@@ -446,6 +493,16 @@ function AssignmentCard({
         >
           Needs coverage
         </button>
+        {assignment.status !== "confirmed" ? (
+          <button
+            className="ghost-chip button-chip"
+            disabled={preparingNotification || saving}
+            onClick={() => void onPrepareReminder()}
+            type="button"
+          >
+            {preparingNotification ? "Preparing reminder..." : "Prepare reminder"}
+          </button>
+        ) : null}
       </div>
     </article>
   );

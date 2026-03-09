@@ -20,7 +20,7 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-type ActivityFilter = "all" | "events" | "assignments" | "tasks" | "teams";
+type ActivityFilter = "all" | "events" | "assignments" | "tasks" | "teams" | "notifications";
 
 function activityGroup(type: string): Exclude<ActivityFilter, "all"> {
   if (type.startsWith("event.")) {
@@ -33,6 +33,10 @@ function activityGroup(type: string): Exclude<ActivityFilter, "all"> {
 
   if (type.startsWith("task.")) {
     return "tasks";
+  }
+
+  if (type.startsWith("notification.")) {
+    return "notifications";
   }
 
   return "teams";
@@ -123,6 +127,7 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
     events: data.activity.filter((item) => activityGroup(item.type) === "events").length,
     assignments: data.activity.filter((item) => activityGroup(item.type) === "assignments").length,
     tasks: data.activity.filter((item) => activityGroup(item.type) === "tasks").length,
+    notifications: data.activity.filter((item) => activityGroup(item.type) === "notifications").length,
     teams: data.activity.filter((item) => activityGroup(item.type) === "teams").length,
   };
 
@@ -152,7 +157,7 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
             <DetailStat label="Updates" value={String(data.activity.length)} />
             <DetailStat label="Event changes" value={String(eventCounts.events)} />
             <DetailStat label="Assignment changes" value={String(eventCounts.assignments)} />
-            <DetailStat label="Source" value={data.source === "mock-api" ? "Live mock" : "Demo"} />
+            <DetailStat label="Prepared reminders" value={String(data.notificationDrafts.length)} />
           </div>
         </section>
 
@@ -160,7 +165,39 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
           <article className="detail-panel">
             <div className="panel-head">
               <div>
-                <p className="section-label">Notification prep</p>
+                <p className="section-label">Prepared reminders</p>
+                <h2>The queue before anything actually sends</h2>
+              </div>
+            </div>
+
+            <div className="activity-list">
+              {data.notificationDrafts.length > 0 ? (
+                data.notificationDrafts.map((item) => (
+                  <article className="activity-row" key={item.id}>
+                    <div>
+                      <h3>{item.summary}</h3>
+                      <p>
+                        {item.channel.toUpperCase()} to {item.audienceLabel}
+                      </p>
+                    </div>
+                    <div className="activity-row-meta">
+                      <span className="status-pill green">{item.targetType}</span>
+                      <small>{formatDate(item.createdAt)}</small>
+                    </div>
+                  </article>
+                ))
+              ) : (
+                <p className="empty-panel-message">
+                  No reminders are queued yet. Prepare them from the serving plan or task queue.
+                </p>
+              )}
+            </div>
+          </article>
+
+          <article className="detail-panel detail-panel-contrast">
+            <div className="panel-head">
+              <div>
+                <p className="section-label">Notification candidates</p>
                 <h2>What would deserve a ping next</h2>
               </div>
             </div>
@@ -178,7 +215,7 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
             </div>
           </article>
 
-          <article className="detail-panel detail-panel-contrast">
+          <article className="detail-panel">
             <div className="panel-head">
               <div>
                 <p className="section-label">Feed controls</p>
@@ -187,7 +224,7 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
             </div>
 
             <div className="card-link-row">
-              {(["all", "events", "assignments", "tasks", "teams"] as const).map((filter) => (
+              {(["all", "events", "assignments", "tasks", "teams", "notifications"] as const).map((filter) => (
                 <button
                   className={`ghost-chip button-chip ${
                     activeFilter === filter ? "activity-filter-active" : ""
@@ -218,6 +255,9 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
               </button>
               <p>{lastLoadedAt ? `Last loaded ${formatDate(lastLoadedAt)}` : "Not loaded yet"}</p>
             </div>
+            <p className="detail-copy">
+              Notification drafts stay internal here. This is staging, not outbound delivery.
+            </p>
           </article>
 
           <article className="detail-panel detail-panel-wide">

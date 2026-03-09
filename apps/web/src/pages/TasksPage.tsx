@@ -4,7 +4,7 @@ import type { Task, TaskCreateInput, TaskUpdateInput } from "../../../../package
 
 import { AppLink } from "../components/AppLink";
 import { OperatorHeader } from "../components/OperatorHeader";
-import { createTask, loadDashboardData, updateTask } from "../lib/api";
+import { createNotificationDraft, createTask, loadDashboardData, updateTask } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
 import type { OperatorSession } from "../lib/session";
 
@@ -56,6 +56,7 @@ export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
     dueAt: "",
   });
   const [savingTaskId, setSavingTaskId] = useState<string | null>(null);
+  const [preparingNotificationTaskId, setPreparingNotificationTaskId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -308,6 +309,43 @@ export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
                   eventTitle={data.events.find((item) => item.id === task.eventId)?.title ?? null}
                   key={task.id}
                   navigate={navigate}
+                  onPrepareReminder={async () => {
+                    setPreparingNotificationTaskId(task.id);
+
+                    const result = await createNotificationDraft({
+                      targetType: "task",
+                      targetId: task.id,
+                      channel: "email",
+                      audienceLabel: task.ownerUserId,
+                      summary:
+                        task.status === "blocked"
+                          ? `Reminder: ${task.title} is blocked and needs operator attention.`
+                          : `Reminder: ${task.title} is still open and needs movement.`,
+                    });
+
+                    setData((current) => {
+                      if (!current) {
+                        return current;
+                      }
+
+                      return {
+                        ...current,
+                        notificationDrafts: [result.draft, ...current.notificationDrafts],
+                        activity: [
+                          {
+                            id: `local-activity-notification-${result.draft.id}`,
+                            churchId: result.draft.churchId,
+                            type: "notification.prepared",
+                            message: `Notification draft prepared for ${result.draft.audienceLabel}.`,
+                            createdAt: result.draft.createdAt,
+                          },
+                          ...current.activity,
+                        ],
+                      };
+                    });
+
+                    setPreparingNotificationTaskId(null);
+                  }}
                   onChange={async (payload) => {
                     setSavingTaskId(task.id);
 
@@ -328,6 +366,7 @@ export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
 
                     setSavingTaskId(null);
                   }}
+                  preparingNotification={preparingNotificationTaskId === task.id}
                   saving={savingTaskId === task.id}
                   task={task}
                 />
@@ -354,6 +393,8 @@ function TaskCard({
   eventTitle,
   navigate,
   onChange,
+  onPrepareReminder,
+  preparingNotification,
   saving,
   task,
 }: {
@@ -361,6 +402,8 @@ function TaskCard({
   eventTitle: string | null;
   navigate: (pathname: string) => void;
   onChange: (payload: TaskUpdateInput) => Promise<void>;
+  onPrepareReminder: () => Promise<void>;
+  preparingNotification: boolean;
   saving: boolean;
   task: Task;
 }) {
@@ -537,6 +580,14 @@ function TaskCard({
           type="button"
         >
           {saving ? "Saving..." : task.status === "done" ? "Reopen" : "Mark done"}
+        </button>
+        <button
+          className="ghost-chip button-chip"
+          disabled={preparingNotification || saving}
+          onClick={() => void onPrepareReminder()}
+          type="button"
+        >
+          {preparingNotification ? "Preparing reminder..." : "Prepare reminder"}
         </button>
         <button
           className="ghost-chip button-chip"

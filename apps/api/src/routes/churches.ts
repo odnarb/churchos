@@ -5,6 +5,7 @@ import type {
   AssignmentUpdateInput,
   EventCreateInput,
   EventUpdateInput,
+  NotificationDraftCreateInput,
   TaskCreateInput,
   TaskUpdateInput,
   TeamCreateInput,
@@ -14,6 +15,7 @@ import type {
 import {
   createEventRecord,
   createAssignmentRecord,
+  createNotificationDraftRecord,
   createTaskRecord,
   createTeamRecord,
   findEvent,
@@ -21,6 +23,7 @@ import {
   listActivity,
   listAssignmentsForEvent,
   listEvents,
+  listNotificationDrafts,
   listTasks,
   listTeams,
   updateAssignmentRecord,
@@ -203,6 +206,38 @@ function parseTeamInput(body: unknown): TeamCreateInput | TeamUpdateInput | null
   }
 
   return { name };
+}
+
+function parseNotificationDraftCreate(body: unknown): NotificationDraftCreateInput | null {
+  if (!body || typeof body !== "object") {
+    return null;
+  }
+
+  const candidate = body as Record<string, unknown>;
+  const targetType = candidate.targetType;
+  const targetId = typeof candidate.targetId === "string" ? candidate.targetId.trim() : "";
+  const channel = candidate.channel;
+  const audienceLabel =
+    typeof candidate.audienceLabel === "string" ? candidate.audienceLabel.trim() : "";
+  const summary = typeof candidate.summary === "string" ? candidate.summary.trim() : "";
+
+  if (
+    (targetType !== "assignment" && targetType !== "task") ||
+    targetId.length === 0 ||
+    (channel !== "sms" && channel !== "email") ||
+    audienceLabel.length === 0 ||
+    summary.length === 0
+  ) {
+    return null;
+  }
+
+  return {
+    targetType,
+    targetId,
+    channel,
+    audienceLabel,
+    summary,
+  };
 }
 
 churchesRouter.use(async (req, res, next) => {
@@ -396,4 +431,26 @@ churchesRouter.patch("/teams/:teamId", async (req, res) => {
 
 churchesRouter.get("/activity", async (_req, res) => {
   res.json({ data: await listActivity() });
+});
+
+churchesRouter.get("/notification-drafts", async (_req, res) => {
+  res.json({ data: await listNotificationDrafts() });
+});
+
+churchesRouter.post("/notification-drafts", async (req, res) => {
+  const input = parseNotificationDraftCreate(req.body);
+
+  if (!input) {
+    res.status(400).json({ error: "invalid_notification_draft_create" });
+    return;
+  }
+
+  const draft = await createNotificationDraftRecord(input);
+
+  if (!draft) {
+    res.status(400).json({ error: "invalid_notification_target" });
+    return;
+  }
+
+  res.status(201).json({ data: draft });
 });

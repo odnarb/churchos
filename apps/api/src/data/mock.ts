@@ -3,6 +3,7 @@ import type {
   Assignment,
   EarlyAccessLead,
   Event,
+  NotificationDraft,
   Task,
   Team,
 } from "../../../../packages/shared/src/domain.js";
@@ -14,6 +15,7 @@ export interface MockDatabase {
   assignments: Assignment[];
   tasks: Task[];
   activity: ActivityItem[];
+  notificationDrafts: NotificationDraft[];
   earlyAccessLeads: EarlyAccessLead[];
 }
 
@@ -129,6 +131,19 @@ export function createInitialDatabase(): MockDatabase {
         churchId,
         type: "assignment.unfilled",
         message: "Sunday 9 AM Service still needs a Lobby Host.",
+        createdAt: "2026-03-08T00:00:00.000Z",
+      },
+    ],
+    notificationDrafts: [
+      {
+        id: "notification-1",
+        churchId,
+        targetType: "assignment",
+        targetId: "assignment-lobby-host-1",
+        channel: "sms",
+        audienceLabel: "Hospitality team leads",
+        summary: "Reminder: Lobby Host is still unfilled for Sunday 9 AM Service.",
+        status: "prepared",
         createdAt: "2026-03-08T00:00:00.000Z",
       },
     ],

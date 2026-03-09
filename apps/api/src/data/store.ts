@@ -11,6 +11,8 @@ import type {
   Event,
   EventCreateInput,
   EventUpdateInput,
+  NotificationDraft,
+  NotificationDraftCreateInput,
   Task,
   TaskCreateInput,
   TaskUpdateInput,
@@ -26,6 +28,21 @@ const databaseFilePath = resolve(process.cwd(), "data/runtime/mock-db.json");
 let databasePromise: Promise<MockDatabase> | null = null;
 let writeChain: Promise<void> = Promise.resolve();
 
+function ensureDatabaseShape(database: Partial<MockDatabase>): MockDatabase {
+  const initial = createInitialDatabase();
+
+  return {
+    churchId: database.churchId ?? initial.churchId,
+    teams: database.teams ?? initial.teams,
+    events: database.events ?? initial.events,
+    assignments: database.assignments ?? initial.assignments,
+    tasks: database.tasks ?? initial.tasks,
+    activity: database.activity ?? initial.activity,
+    notificationDrafts: database.notificationDrafts ?? initial.notificationDrafts,
+    earlyAccessLeads: database.earlyAccessLeads ?? initial.earlyAccessLeads,
+  };
+}
+
 async function persistDatabase(database: MockDatabase) {
   await mkdir(dirname(databaseFilePath), { recursive: true });
   await writeFile(databaseFilePath, JSON.stringify(database, null, 2));
@@ -34,8 +51,9 @@ async function persistDatabase(database: MockDatabase) {
 async function loadDatabaseFromDisk() {
   try {
     const raw = await readFile(databaseFilePath, "utf8");
+    const parsed = JSON.parse(raw) as Partial<MockDatabase>;
 
-    return JSON.parse(raw) as MockDatabase;
+    return ensureDatabaseShape(parsed);
   } catch {
     const initial = createInitialDatabase();
     await persistDatabase(initial);
@@ -49,11 +67,11 @@ export async function getDatabase() {
     databasePromise = loadDatabaseFromDisk();
   }
 
-  return databasePromise;
+  return ensureDatabaseShape(await databasePromise);
 }
 
 async function mutateDatabase<T>(updater: (database: MockDatabase) => T | Promise<T>) {
-  const database = await getDatabase();
+  const database = ensureDatabaseShape(await getDatabase());
   const result = await updater(database);
 
   writeChain = writeChain.then(() => persistDatabase(database));
@@ -347,6 +365,47 @@ export async function listActivity() {
   const database = await getDatabase();
 
   return database.activity;
+}
+
+export async function listNotificationDrafts() {
+  const database = await getDatabase();
+
+  return database.notificationDrafts;
+}
+
+export async function createNotificationDraftRecord(input: NotificationDraftCreateInput) {
+  return mutateDatabase((database) => {
+    const targetExists =
+      input.targetType === "assignment"
+        ? database.assignments.some((item) => item.id === input.targetId)
+        : database.tasks.some((item) => item.id === input.targetId);
+
+    if (!targetExists) {
+      return null;
+    }
+
+    const draft: NotificationDraft = {
+      id: `notification-${database.notificationDrafts.length + 1}`,
+      churchId: database.churchId,
+      targetType: input.targetType,
+      targetId: input.targetId,
+      channel: input.channel,
+      audienceLabel: input.audienceLabel,
+      summary: input.summary,
+      status: "prepared",
+      createdAt: new Date().toISOString(),
+    };
+
+    database.notificationDrafts.unshift(draft);
+
+    addActivity(
+      database,
+      `Notification draft prepared for ${draft.audienceLabel}.`,
+      "notification.prepared",
+    );
+
+    return draft;
+  });
 }
 
 export async function listEarlyAccessLeads() {

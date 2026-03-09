@@ -486,6 +486,11 @@ h3 {
   color: #36503d;
 }
 
+.status-pill.green {
+  background: rgba(66, 124, 82, 0.16);
+  color: #2f5d3a;
+}
+
 .ghost-chip {
   background: rgba(255, 255, 255, 0.5);
   border: 1px solid var(--line);

@@ -1,6 +1,7 @@
 import type {
   Assignment,
   Event,
+  NotificationDraft,
   Task,
   Team,
 } from "../../../../packages/shared/src/domain.js";
@@ -20,6 +21,7 @@ export interface DashboardData {
   assignments: Assignment[];
   tasks: Task[];
   activity: ActivityItem[];
+  notificationDrafts: NotificationDraft[];
 }
 
 export const demoChurchId = "grace-community";
@@ -139,6 +141,20 @@ export const demoActivity: ActivityItem[] = [
   },
 ];
 
+export const demoNotificationDrafts: NotificationDraft[] = [
+  {
+    id: "notification-1",
+    churchId: demoChurchId,
+    targetType: "assignment",
+    targetId: "assignment-lobby-host-1",
+    channel: "sms",
+    audienceLabel: "Hospitality team leads",
+    summary: "Reminder: Lobby Host is still unfilled for Sunday 9 AM Service.",
+    status: "prepared",
+    createdAt: "2026-03-08T00:00:00.000Z",
+  },
+];
+
 export const demoDashboardData: DashboardData = {
   source: "demo",
   teams: demoTeams,
@@ -146,4 +162,5 @@ export const demoDashboardData: DashboardData = {
   assignments: demoAssignments,
   tasks: demoTasks,
   activity: demoActivity,
+  notificationDrafts: demoNotificationDrafts,
 };
