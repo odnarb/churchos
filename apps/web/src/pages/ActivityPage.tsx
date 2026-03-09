@@ -168,14 +168,18 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
   };
 
   const renderNotificationMessage = (
-    summary: string,
-    messageSubject: string | null,
-    messageBody: string,
+    item: DashboardData["notificationDrafts"][number] | DashboardData["notificationExecutions"][number],
   ) => (
     <>
-      <h3>{summary}</h3>
-      {messageSubject ? <p>Subject: {messageSubject}</p> : null}
-      <p>{messageBody}</p>
+      <h3>{item.summary}</h3>
+      {item.channel === "email" ? (
+        <>
+          {item.emailSubject ? <p>Subject: {item.emailSubject}</p> : null}
+          {item.emailBody ? <p>{item.emailBody}</p> : null}
+        </>
+      ) : item.smsText ? (
+        <p>SMS: {item.smsText}</p>
+      ) : null}
     </>
   );
 
@@ -224,11 +228,7 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
                 preparedDrafts.map((item) => (
                   <article className="activity-row" key={item.id}>
                     <div>
-                      {renderNotificationMessage(
-                        item.summary,
-                        item.messageSubject,
-                        item.messageBody,
-                      )}
+                      {renderNotificationMessage(item)}
                       <p>
                         {item.channel.toUpperCase()} to {item.audienceLabel}
                       </p>
@@ -304,14 +304,14 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
                 data.notificationExecutions.map((item) => (
                   <article className="activity-row" key={item.id}>
                     <div>
-                      {renderNotificationMessage(
-                        item.summary,
-                        item.messageSubject,
-                        item.messageBody,
-                      )}
+                      {renderNotificationMessage(item)}
                       <p>
                         {item.channel.toUpperCase()} to {item.audienceLabel} by {item.actorLabel}
                       </p>
+                      <p>
+                        Delivered via {item.provider} to {item.deliveryTarget}
+                      </p>
+                      <p>Provider ref: {item.providerReference}</p>
                       {renderNotificationAction(item.actionLabel, item.actionUrl, item.id)}
                     </div>
                     <div className="activity-row-meta">

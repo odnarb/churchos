@@ -291,12 +291,19 @@ function parseNotificationDraftCreate(body: unknown): NotificationDraftCreateInp
   const audienceLabel =
     typeof candidate.audienceLabel === "string" ? candidate.audienceLabel.trim() : "";
   const summary = typeof candidate.summary === "string" ? candidate.summary.trim() : "";
-  const messageSubject =
-    typeof candidate.messageSubject === "string" ? candidate.messageSubject.trim() : null;
-  const messageBody =
-    typeof candidate.messageBody === "string" ? candidate.messageBody.trim() : "";
+  const emailSubject =
+    typeof candidate.emailSubject === "string" ? candidate.emailSubject.trim() : null;
+  const emailBody =
+    typeof candidate.emailBody === "string" ? candidate.emailBody.trim() : null;
+  const smsText = typeof candidate.smsText === "string" ? candidate.smsText.trim() : null;
   const actionLabel = candidate.actionLabel;
   const actionUrl = candidate.actionUrl;
+  const channelHasContent =
+    channel === "email"
+      ? Boolean(emailSubject && emailBody)
+      : channel === "sms"
+        ? Boolean(smsText)
+        : false;
 
   if (
     (targetType !== "assignment" && targetType !== "task") ||
@@ -304,7 +311,7 @@ function parseNotificationDraftCreate(body: unknown): NotificationDraftCreateInp
     (channel !== "sms" && channel !== "email") ||
     audienceLabel.length === 0 ||
     summary.length === 0 ||
-    messageBody.length === 0 ||
+    !channelHasContent ||
     (actionLabel !== null && actionLabel !== undefined && typeof actionLabel !== "string") ||
     (actionUrl !== null && actionUrl !== undefined && typeof actionUrl !== "string")
   ) {
@@ -317,8 +324,9 @@ function parseNotificationDraftCreate(body: unknown): NotificationDraftCreateInp
     channel,
     audienceLabel,
     summary,
-    messageSubject,
-    messageBody,
+    emailSubject: channel === "email" ? emailSubject : null,
+    emailBody: channel === "email" ? emailBody : null,
+    smsText: channel === "sms" ? smsText : null,
     actionLabel: typeof actionLabel === "string" && actionLabel.trim().length > 0
       ? actionLabel.trim()
       : null,

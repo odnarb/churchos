@@ -35,29 +35,91 @@ const databaseFilePath = resolve(process.cwd(), "data/runtime/mock-db.json");
 let databasePromise: Promise<MockDatabase> | null = null;
 let writeChain: Promise<void> = Promise.resolve();
 
+type LegacyNotificationDraftRecord = NotificationDraft & {
+  emailSubject?: string | null;
+  emailBody?: string | null;
+  smsText?: string | null;
+  messageSubject?: string | null;
+  messageBody?: string | null;
+};
+
+type LegacyNotificationExecutionRecord = NotificationExecution & {
+  emailSubject?: string | null;
+  emailBody?: string | null;
+  smsText?: string | null;
+  messageSubject?: string | null;
+  messageBody?: string | null;
+  deliveryTarget?: string | null;
+  providerReference?: string | null;
+};
+
 function normalizeNotificationDraftRecord(
-  record: NotificationDraft,
+  record: LegacyNotificationDraftRecord,
 ): NotificationDraft {
+  const legacyBody =
+    typeof record.messageBody === "string" && record.messageBody.trim().length > 0
+      ? record.messageBody
+      : record.summary;
+
   return {
     ...record,
-    messageSubject: record.messageSubject ?? null,
-    messageBody:
-      typeof record.messageBody === "string" && record.messageBody.trim().length > 0
-        ? record.messageBody
-        : record.summary,
+    emailSubject:
+      typeof record.emailSubject === "string"
+        ? record.emailSubject
+        : record.channel === "email"
+          ? record.messageSubject ?? null
+          : null,
+    emailBody:
+      typeof record.emailBody === "string" && record.emailBody.trim().length > 0
+        ? record.emailBody
+        : record.channel === "email"
+          ? legacyBody
+          : null,
+    smsText:
+      typeof record.smsText === "string" && record.smsText.trim().length > 0
+        ? record.smsText
+        : record.channel === "sms"
+          ? legacyBody
+          : null,
   };
 }
 
 function normalizeNotificationExecutionRecord(
-  record: NotificationExecution,
+  record: LegacyNotificationExecutionRecord,
 ): NotificationExecution {
+  const legacyBody =
+    typeof record.messageBody === "string" && record.messageBody.trim().length > 0
+      ? record.messageBody
+      : record.summary;
+
   return {
     ...record,
-    messageSubject: record.messageSubject ?? null,
-    messageBody:
-      typeof record.messageBody === "string" && record.messageBody.trim().length > 0
-        ? record.messageBody
-        : record.summary,
+    emailSubject:
+      typeof record.emailSubject === "string"
+        ? record.emailSubject
+        : record.channel === "email"
+          ? record.messageSubject ?? null
+          : null,
+    emailBody:
+      typeof record.emailBody === "string" && record.emailBody.trim().length > 0
+        ? record.emailBody
+        : record.channel === "email"
+          ? legacyBody
+          : null,
+    smsText:
+      typeof record.smsText === "string" && record.smsText.trim().length > 0
+        ? record.smsText
+        : record.channel === "sms"
+          ? legacyBody
+          : null,
+    deliveryTarget:
+      typeof record.deliveryTarget === "string" && record.deliveryTarget.trim().length > 0
+        ? record.deliveryTarget
+        : record.audienceLabel,
+    providerReference:
+      typeof record.providerReference === "string" && record.providerReference.trim().length > 0
+        ? record.providerReference
+        : `mock-${record.channel}-${record.id}`,
   };
 }
 
@@ -184,6 +246,36 @@ function findLatestAssignmentResponseRecord(
   return (
     database.assignmentResponses.find((item) => item.assignmentId === assignmentId) ?? null
   );
+}
+
+function findNotificationPersonId(database: MockDatabase, draft: NotificationDraft) {
+  if (draft.targetType === "assignment") {
+    const assignment = database.assignments.find((item) => item.id === draft.targetId) ?? null;
+
+    return assignment?.assigneeUserId ?? null;
+  }
+
+  const task = database.tasks.find((item) => item.id === draft.targetId) ?? null;
+
+  return task?.ownerUserId ?? null;
+}
+
+function resolveNotificationDeliveryTarget(
+  database: MockDatabase,
+  draft: NotificationDraft,
+) {
+  const personId = findNotificationPersonId(database, draft);
+  const person = personId
+    ? database.people.find((item) => item.id === personId) ?? null
+    : null;
+
+  if (!person) {
+    return draft.audienceLabel;
+  }
+
+  return draft.channel === "email"
+    ? `${person.name} <${person.email}>`
+    : `${person.name} ${person.phone}`;
 }
 
 export async function listPeople() {
@@ -670,8 +762,9 @@ export async function createNotificationDraftRecord(input: NotificationDraftCrea
       channel: input.channel,
       audienceLabel: input.audienceLabel,
       summary: input.summary,
-      messageSubject: input.messageSubject,
-      messageBody: input.messageBody,
+      emailSubject: input.emailSubject,
+      emailBody: input.emailBody,
+      smsText: input.smsText,
       actionLabel: input.actionLabel,
       actionUrl: input.actionUrl,
       status: "prepared",
@@ -702,6 +795,7 @@ export async function sendNotificationDraftRecord(
     }
 
     draft.status = "sent";
+    const deliveryTarget = resolveNotificationDeliveryTarget(database, draft);
 
     const execution: NotificationExecution = {
       id: `notification-execution-${database.notificationExecutions.length + 1}`,
@@ -712,13 +806,16 @@ export async function sendNotificationDraftRecord(
       channel: draft.channel,
       audienceLabel: draft.audienceLabel,
       summary: draft.summary,
-      messageSubject: draft.messageSubject,
-      messageBody: draft.messageBody,
+      emailSubject: draft.emailSubject,
+      emailBody: draft.emailBody,
+      smsText: draft.smsText,
       actionLabel: draft.actionLabel,
       actionUrl: draft.actionUrl,
       actorLabel: input.actorLabel,
+      deliveryTarget,
       status: "sent",
       provider: "mock",
+      providerReference: `mock-${draft.channel}-${Date.now()}`,
       sentAt: new Date().toISOString(),
     };
 

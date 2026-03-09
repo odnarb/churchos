@@ -127,8 +127,9 @@ export interface NotificationDraft {
   channel: "sms" | "email";
   audienceLabel: string;
   summary: string;
-  messageSubject: string | null;
-  messageBody: string;
+  emailSubject: string | null;
+  emailBody: string | null;
+  smsText: string | null;
   actionLabel: string | null;
   actionUrl: string | null;
   status: "prepared" | "sent";
@@ -141,8 +142,9 @@ export interface NotificationDraftCreateInput {
   channel: "sms" | "email";
   audienceLabel: string;
   summary: string;
-  messageSubject: string | null;
-  messageBody: string;
+  emailSubject: string | null;
+  emailBody: string | null;
+  smsText: string | null;
   actionLabel: string | null;
   actionUrl: string | null;
 }
@@ -160,13 +162,16 @@ export interface NotificationExecution {
   channel: "sms" | "email";
   audienceLabel: string;
   summary: string;
-  messageSubject: string | null;
-  messageBody: string;
+  emailSubject: string | null;
+  emailBody: string | null;
+  smsText: string | null;
   actionLabel: string | null;
   actionUrl: string | null;
   actorLabel: string;
+  deliveryTarget: string;
   status: "sent";
   provider: "mock";
+  providerReference: string;
   sentAt: string;
 }
 

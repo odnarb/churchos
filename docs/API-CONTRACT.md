@@ -149,8 +149,9 @@ Post body:
 - `channel`
 - `audienceLabel`
 - `summary`
-- `messageSubject`
-- `messageBody`
+- `emailSubject`
+- `emailBody`
+- `smsText`
 - `actionLabel`
 - `actionUrl`
 
@@ -234,13 +235,16 @@ Notification execution:
 - `channel`
 - `audienceLabel`
 - `summary`
-- `messageSubject`
-- `messageBody`
+- `emailSubject`
+- `emailBody`
+- `smsText`
 - `actionLabel`
 - `actionUrl`
 - `actorLabel`
+- `deliveryTarget`
 - `status`
 - `provider`
+- `providerReference`
 - `sentAt`
 
 ## Status Enums
