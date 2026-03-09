@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 
 import { DashboardPage } from "./pages/DashboardPage";
+import { EventPage } from "./pages/EventPage";
 import { LandingPage } from "./pages/LandingPage";
+import { ServingPlanPage } from "./pages/ServingPlanPage";
+import { parseAppRoute } from "./lib/routes";
 
 function getPathname() {
   return window.location.pathname;
@@ -9,6 +12,7 @@ function getPathname() {
 
 export function App() {
   const [pathname, setPathname] = useState(getPathname);
+  const route = parseAppRoute(pathname);
 
   useEffect(() => {
     const onPopState = () => {
@@ -32,8 +36,16 @@ export function App() {
     window.scrollTo({ top: 0, behavior: "auto" });
   };
 
-  if (pathname.startsWith("/app")) {
+  if (route.kind === "dashboard") {
     return <DashboardPage navigate={navigate} />;
+  }
+
+  if (route.kind === "event") {
+    return <EventPage eventId={route.eventId} navigate={navigate} />;
+  }
+
+  if (route.kind === "serving") {
+    return <ServingPlanPage eventId={route.eventId} navigate={navigate} />;
   }
 
   return <LandingPage navigate={navigate} />;

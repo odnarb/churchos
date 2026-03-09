@@ -558,8 +558,146 @@ h3 {
   color: var(--ink);
 }
 
+.event-card-meta,
+.detail-copy,
+.empty-panel-message {
+  margin: 0;
+  color: var(--ink-soft);
+  line-height: 1.65;
+}
+
+.card-link-row,
+.assignment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.inline-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid var(--line);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
 .task-card small,
 .activity-row small {
+  color: var(--ink-soft);
+}
+
+.detail-hero,
+.detail-panel {
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  border-radius: var(--radius-xl);
+  background: rgba(255, 249, 240, 0.8);
+  backdrop-filter: blur(14px);
+}
+
+.detail-hero {
+  padding: 32px;
+  display: grid;
+  gap: 24px;
+}
+
+.detail-heading {
+  display: grid;
+  gap: 12px;
+  max-width: 760px;
+}
+
+.detail-stat-grid,
+.detail-grid,
+.serving-grid {
+  display: grid;
+  gap: 18px;
+}
+
+.detail-stat-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.detail-stat {
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
+}
+
+.detail-stat strong {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.45rem;
+}
+
+.detail-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.detail-panel {
+  padding: 26px;
+  display: grid;
+  gap: 18px;
+}
+
+.detail-panel-wide {
+  grid-column: 1 / -1;
+}
+
+.detail-panel-contrast {
+  background: rgba(205, 103, 47, 0.12);
+}
+
+.detail-keylist {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+
+.detail-keylist dt {
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.detail-keylist dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.serving-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.assignment-card {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.74);
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+}
+
+.assignment-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.assignment-card p {
+  margin: 0;
   color: var(--ink-soft);
 }
 
@@ -733,7 +871,11 @@ h3 {
   .pain-grid,
   .audience-list,
   .dashboard-grid,
-  .metric-grid {
+  .metric-grid,
+  .detail-grid,
+  .detail-stat-grid,
+  .serving-grid,
+  .detail-keylist {
     grid-template-columns: 1fr;
   }
 

@@ -57,6 +57,31 @@ export async function loadDashboardData(): Promise<DashboardData> {
   }
 }
 
+export interface EventWorkspaceData extends DashboardData {
+  event: Event | null;
+  assignmentsForEvent: Assignment[];
+  tasksForEvent: Task[];
+  team: Team | null;
+}
+
+export async function loadEventWorkspace(eventId: string): Promise<EventWorkspaceData> {
+  const dashboard = await loadDashboardData();
+  const event = dashboard.events.find((item) => item.id === eventId) ?? null;
+  const assignmentsForEvent = dashboard.assignments.filter((item) => item.eventId === eventId);
+  const tasksForEvent = dashboard.tasks.filter((item) => item.eventId === eventId);
+  const team = event
+    ? dashboard.teams.find((item) => item.id === event.teamId) ?? null
+    : null;
+
+  return {
+    ...dashboard,
+    event,
+    assignmentsForEvent,
+    tasksForEvent,
+    team,
+  };
+}
+
 export async function submitEarlyAccessLead(
   payload: EarlyAccessLeadInput,
 ): Promise<{ source: "mock-api" | "local-fallback"; lead: EarlyAccessLead }> {

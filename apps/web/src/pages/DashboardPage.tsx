@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import type { Assignment, Event, Task } from "../../../../packages/shared/src/domain.js";
+import type { Assignment, Event, Task, Team } from "../../../../packages/shared/src/domain.js";
 
 import { AppLink } from "../components/AppLink";
 import { loadDashboardData } from "../lib/api";
@@ -135,12 +135,20 @@ export function DashboardPage({ navigate }: DashboardPageProps) {
                 <p className="section-label">Calendar Snapshot</p>
                 <h2>Upcoming events</h2>
               </div>
-              <span className="ghost-chip">{nextEvent ? formatDate(nextEvent.startsAt) : "No events"}</span>
+              <span className="ghost-chip">
+                {nextEvent ? formatDate(nextEvent.startsAt) : "No events"}
+              </span>
             </div>
 
             <div className="event-stack">
               {data.events.map((event) => (
-                <EventCard key={event.id} event={event} assignments={data.assignments} />
+                <EventCard
+                  key={event.id}
+                  assignments={data.assignments}
+                  event={event}
+                  navigate={navigate}
+                  team={data.teams.find((item) => item.id === event.teamId) ?? null}
+                />
               ))}
             </div>
           </article>
@@ -216,11 +224,15 @@ function MetricCard({
 }
 
 function EventCard({
-  event,
   assignments,
+  event,
+  navigate,
+  team,
 }: {
-  event: Event;
   assignments: Assignment[];
+  event: Event;
+  navigate: (pathname: string) => void;
+  team: Team | null;
 }) {
   const gapCount = eventGapCount(event.id, assignments);
 
@@ -235,8 +247,17 @@ function EventCard({
           {gapCount > 0 ? `${gapCount} gap${gapCount === 1 ? "" : "s"}` : "Covered"}
         </span>
       </div>
+      <p className="event-card-meta">{team ? `${team.name} team` : "General coordination"}</p>
       <p className="event-card-location">{event.location}</p>
       <p className="event-card-notes">{event.notes}</p>
+      <div className="card-link-row">
+        <AppLink className="inline-link" href={`/app/events/${event.id}`} navigate={navigate}>
+          Open event detail
+        </AppLink>
+        <AppLink className="inline-link" href={`/app/serving/${event.id}`} navigate={navigate}>
+          Open serving plan
+        </AppLink>
+      </div>
     </article>
   );
 }
