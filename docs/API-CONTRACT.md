@@ -17,6 +17,17 @@ Define the first API surface that matches the v0 product wedge.
 - `POST /early-access`
 - `GET /early-access`
 
+### Auth
+
+- `GET /auth/session`
+- `POST /auth/sign-in`
+- `POST /auth/sign-out`
+
+Sign-in body:
+
+- `email`
+- `password`
+
 ### Public Assignment Response
 
 - `GET /public/assignments/:assignmentId`

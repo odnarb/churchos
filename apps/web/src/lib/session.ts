@@ -1,4 +1,5 @@
 import type { MembershipRole } from "../../../../packages/shared/src/domain.js";
+import { apiBaseUrl } from "./api";
 import type { AppRoute } from "./routes";
 
 export interface OperatorSession {
@@ -20,7 +21,15 @@ export interface DemoOperatorAccount {
   role: MembershipRole;
 }
 
-const operatorSessionStorageKey = "churchos.operator-session";
+export class AuthRequestError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "AuthRequestError";
+    this.status = status;
+  }
+}
 
 export const demoOperatorAccounts: DemoOperatorAccount[] = [
   {
@@ -52,37 +61,61 @@ export const demoOperatorAccounts: DemoOperatorAccount[] = [
   },
 ];
 
-function normalizeEmail(email: string) {
-  return email.trim().toLowerCase();
-}
-
-export function findDemoOperatorAccount(email: string) {
-  const normalizedEmail = normalizeEmail(email);
-
-  return demoOperatorAccounts.find((account) => account.email === normalizedEmail) ?? null;
-}
-
-export function createOperatorSession(email: string): OperatorSession {
-  const account = findDemoOperatorAccount(email);
-
-  if (!account) {
-    throw new Error("Unknown demo operator account.");
-  }
-
+function createAuthHeaders() {
   return {
-    churchName: account.churchName,
-    displayName: account.displayName,
-    email: account.email,
-    personId: account.personId,
-    role: account.role,
-    signedInAt: new Date().toISOString(),
+    "Content-Type": "application/json",
   };
 }
 
-export function isDemoOperatorLogin(email: string, password: string) {
-  const account = findDemoOperatorAccount(email);
+async function getAuthJson<T>(path: string, init?: RequestInit) {
+  const response = await fetch(`${apiBaseUrl}${path}`, {
+    credentials: "include",
+    ...init,
+    headers: {
+      ...createAuthHeaders(),
+      ...(init?.headers ?? {}),
+    },
+  });
 
-  return account ? account.password === password : false;
+  if (!response.ok) {
+    throw new AuthRequestError(`Request failed with ${response.status}`, response.status);
+  }
+
+  return response.json() as Promise<T>;
+}
+
+export async function loadOperatorSession() {
+  try {
+    const result = await getAuthJson<{ data: OperatorSession }>("/auth/session", {
+      method: "GET",
+    });
+
+    return result.data;
+  } catch (error) {
+    if (error instanceof AuthRequestError && error.status === 401) {
+      return null;
+    }
+
+    throw error;
+  }
+}
+
+export async function signInOperator(email: string, password: string) {
+  const result = await getAuthJson<{ data: OperatorSession }>("/auth/sign-in", {
+    method: "POST",
+    body: JSON.stringify({
+      email: email.trim().toLowerCase(),
+      password,
+    }),
+  });
+
+  return result.data;
+}
+
+export async function signOutOperator() {
+  await getAuthJson<{ data: { status: string } }>("/auth/sign-out", {
+    method: "POST",
+  });
 }
 
 export function roleLabel(role: MembershipRole) {
@@ -119,59 +152,3 @@ export function defaultRouteForRole(role: MembershipRole) {
 
   return "/app/calendar";
 }
-
-export function loadOperatorSession() {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
-  try {
-    const raw = window.localStorage.getItem(operatorSessionStorageKey);
-
-    if (!raw) {
-      return null;
-    }
-
-    const parsed = JSON.parse(raw) as Partial<OperatorSession>;
-
-    if (
-      typeof parsed.email !== "string" ||
-      typeof parsed.displayName !== "string" ||
-      typeof parsed.churchName !== "string" ||
-      typeof parsed.signedInAt !== "string"
-    ) {
-      return null;
-    }
-
-    if (typeof parsed.role === "string" && typeof parsed.personId === "string") {
-      return parsed as OperatorSession;
-    }
-
-    const account = findDemoOperatorAccount(parsed.email);
-
-    if (!account) {
-      return null;
-    }
-
-    return {
-      churchName: parsed.churchName,
-      displayName: parsed.displayName,
-      email: parsed.email,
-      personId: account.personId,
-      role: account.role,
-      signedInAt: parsed.signedInAt,
-    };
-  } catch {
-    return null;
-  }
-}
-
-export function persistOperatorSession(session: OperatorSession) {
-  window.localStorage.setItem(operatorSessionStorageKey, JSON.stringify(session));
-}
-
-export function clearOperatorSession() {
-  window.localStorage.removeItem(operatorSessionStorageKey);
-}
-
-export { operatorSessionStorageKey };

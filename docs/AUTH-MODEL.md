@@ -6,10 +6,11 @@ Define the current prototype auth and authorization posture.
 
 ## Current State
 
-- auth is frontend-local only
-- sessions are stored in browser local storage
+- auth is backend-session-based for operator routes
+- operator sessions are issued by the API and stored in an HTTP-only cookie
 - operator access is seeded through demo accounts
-- route gating is role-aware even though the backend is still mock-oriented
+- route gating is role-aware in the web app
+- `/churches/:churchId/*` now requires a valid operator session
 
 ## Seeded Demo Roles
 
@@ -30,9 +31,9 @@ Define the current prototype auth and authorization posture.
 
 ## Intent
 
-This is not production auth.
-It is a prototype control layer so the operator portal behaves like a real multi-role product instead of a single unrestricted demo.
+This is still not production auth.
+It is a backend-backed prototype control layer so the operator portal behaves more like a real multi-role product instead of a single unrestricted demo with browser-local trust.
 
 ## Next Step
 
-Move identity and authorization out of local storage and into a backend-backed session model once the mock workflows stabilize enough to justify it.
+Replace the seeded demo accounts and in-memory session store with a durable identity provider and backend role enforcement that survives API restarts.

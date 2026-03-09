@@ -1,17 +1,18 @@
 import { useState } from "react";
 
 import { AppLink } from "../components/AppLink";
-import { demoOperatorAccounts, isDemoOperatorLogin, roleLabel } from "../lib/session";
+import { AuthRequestError, demoOperatorAccounts, roleLabel } from "../lib/session";
 
 interface SignInPageProps {
   navigate: (pathname: string) => void;
-  onSignIn: (email: string, redirectPath: string) => void;
+  onSignIn: (email: string, password: string, redirectPath: string) => Promise<void>;
   redirectPath: string;
 }
 
 export function SignInPage({ navigate, onSignIn, redirectPath }: SignInPageProps) {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [password, setPassword] = useState("");
 
   const disabled = email.trim().length === 0 || password.trim().length === 0;
@@ -41,20 +42,26 @@ export function SignInPage({ navigate, onSignIn, redirectPath }: SignInPageProps
 
           <form
             className="signin-form"
-            onSubmit={(event) => {
+            onSubmit={async (event) => {
               event.preventDefault();
 
-              if (disabled) {
+              if (disabled || isSubmitting) {
                 return;
               }
 
-              if (!isDemoOperatorLogin(email, password)) {
-                setError("Use one of the seeded demo operator accounts shown below.");
-                return;
+              try {
+                setIsSubmitting(true);
+                await onSignIn(email, password, redirectPath);
+                setError(null);
+              } catch (signInError) {
+                if (signInError instanceof AuthRequestError && signInError.status === 401) {
+                  setError("Use one of the seeded demo operator accounts shown below.");
+                } else {
+                  setError("Sign-in failed. Make sure the API is running and try again.");
+                }
+              } finally {
+                setIsSubmitting(false);
               }
-
-              setError(null);
-              onSignIn(email, redirectPath);
             }}
           >
             <label className="field">
@@ -124,10 +131,14 @@ export function SignInPage({ navigate, onSignIn, redirectPath }: SignInPageProps
             <div className="signin-actions">
               <button
                 className="primary-button"
-                disabled={disabled}
+                disabled={disabled || isSubmitting}
                 type="submit"
               >
-                {isRouteGuard ? "Continue to workspace" : "Continue to dashboard demo"}
+                {isSubmitting
+                  ? "Signing in..."
+                  : isRouteGuard
+                    ? "Continue to workspace"
+                    : "Continue to dashboard demo"}
               </button>
               <AppLink className="secondary-button" href="/" navigate={navigate}>
                 Back to landing page

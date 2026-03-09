@@ -13,13 +13,13 @@ import { TeamsPage } from "./pages/TeamsPage";
 import { AssignmentResponsePage } from "./pages/AssignmentResponsePage";
 import { parseAppRoute } from "./lib/routes";
 import {
+  type OperatorSession,
+  AuthRequestError,
   canAccessRouteKind,
-  clearOperatorSession,
-  createOperatorSession,
   defaultRouteForRole,
   loadOperatorSession,
-  operatorSessionStorageKey,
-  persistOperatorSession,
+  signInOperator,
+  signOutOperator,
 } from "./lib/session";
 
 function getPathname() {
@@ -32,9 +32,10 @@ function isOperatorRoute(kind: ReturnType<typeof parseAppRoute>["kind"]) {
 
 export function App() {
   const [pathname, setPathname] = useState(getPathname);
-  const [session, setSession] = useState(loadOperatorSession);
+  const [session, setSession] = useState<OperatorSession | null | undefined>(undefined);
   const route = parseAppRoute(pathname);
-  const shouldShowSignIn = !session && isOperatorRoute(route.kind);
+  const isBootstrappingSession = session === undefined;
+  const shouldShowSignIn = session === null && isOperatorRoute(route.kind);
   const isAuthorized = session ? canAccessRouteKind(session.role, route.kind) : true;
 
   useEffect(() => {
@@ -42,18 +43,30 @@ export function App() {
       setPathname(getPathname());
     };
 
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === operatorSessionStorageKey) {
-        setSession(loadOperatorSession());
-      }
-    };
-
     window.addEventListener("popstate", onPopState);
-    window.addEventListener("storage", onStorage);
 
     return () => {
       window.removeEventListener("popstate", onPopState);
-      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void loadOperatorSession()
+      .then((nextSession) => {
+        if (!cancelled) {
+          setSession(nextSession);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSession(null);
+        }
+      });
+
+    return () => {
+      cancelled = true;
     };
   }, []);
 
@@ -74,24 +87,47 @@ export function App() {
     window.scrollTo({ top: 0, behavior: "auto" });
   };
 
-  const onSignIn = (email: string, redirectPath: string) => {
-    const nextSession = createOperatorSession(email);
+  const onSignIn = async (email: string, password: string, redirectPath: string) => {
+    const nextSession = await signInOperator(email, password);
     const requestedRoute = parseAppRoute(redirectPath);
     const nextPath =
       redirectPath.startsWith("/app") && canAccessRouteKind(nextSession.role, requestedRoute.kind)
         ? redirectPath
         : defaultRouteForRole(nextSession.role);
 
-    persistOperatorSession(nextSession);
     setSession(nextSession);
     navigate(nextPath);
   };
 
-  const onSignOut = () => {
-    clearOperatorSession();
+  const onSignOut = async () => {
+    try {
+      await signOutOperator();
+    } catch (error) {
+      if (!(error instanceof AuthRequestError && error.status === 401)) {
+        throw error;
+      }
+    }
+
     setSession(null);
     navigate("/signin");
   };
+
+  if (isBootstrappingSession && isOperatorRoute(route.kind)) {
+    return (
+      <div className="app-shell">
+        <div className="app-grid" />
+        <header className="app-topbar">
+          <div className="brand-block">
+            <span className="brand-mark">CO</span>
+            <div>
+              <p className="eyebrow">churchOS</p>
+              <p className="brand-caption">Checking operator session…</p>
+            </div>
+          </div>
+        </header>
+      </div>
+    );
+  }
 
   if (route.kind === "dashboard") {
     if (shouldShowSignIn) {
@@ -219,7 +255,7 @@ function AccessDeniedPage({
   session,
 }: {
   navigate: (pathname: string) => void;
-  session: NonNullable<ReturnType<typeof loadOperatorSession>>;
+  session: OperatorSession;
 }) {
   return (
     <div className="app-shell">

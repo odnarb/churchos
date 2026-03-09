@@ -34,9 +34,17 @@ import {
 } from "./demoData";
 
 const apiBaseUrl = "http://localhost:4000";
+export { apiBaseUrl };
+
+async function apiFetch(path: string, init?: RequestInit) {
+  return fetch(`${apiBaseUrl}${path}`, {
+    credentials: "include",
+    ...init,
+  });
+}
 
 async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(`${apiBaseUrl}${path}`);
+  const response = await apiFetch(path);
 
   if (!response.ok) {
     throw new Error(`Request failed with ${response.status}`);
@@ -131,7 +139,7 @@ export async function submitEarlyAccessLead(
   payload: EarlyAccessLeadInput,
 ): Promise<{ source: "mock-api" | "local-fallback"; lead: EarlyAccessLead }> {
   try {
-    const response = await fetch(`${apiBaseUrl}/early-access`, {
+    const response = await apiFetch("/early-access", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -168,8 +176,8 @@ export async function updateAssignment(
   payload: AssignmentUpdateInput,
 ): Promise<{ source: "mock-api" | "local-fallback"; assignment: Assignment }> {
   try {
-    const response = await fetch(
-      `${apiBaseUrl}/churches/${demoChurchId}/events/${eventId}/assignments/${assignmentId}`,
+    const response = await apiFetch(
+      `/churches/${demoChurchId}/events/${eventId}/assignments/${assignmentId}`,
       {
         method: "PATCH",
         headers: {
@@ -215,8 +223,8 @@ export async function createAssignment(
   payload: AssignmentCreateInput,
 ): Promise<{ source: "mock-api" | "local-fallback"; assignment: Assignment }> {
   try {
-    const response = await fetch(
-      `${apiBaseUrl}/churches/${demoChurchId}/events/${eventId}/assignments`,
+    const response = await apiFetch(
+      `/churches/${demoChurchId}/events/${eventId}/assignments`,
       {
         method: "POST",
         headers: {
@@ -265,8 +273,8 @@ export async function respondToAssignment(
   response: AssignmentResponse;
 }> {
   try {
-    const response = await fetch(
-      `${apiBaseUrl}/churches/${demoChurchId}/events/${eventId}/assignments/${assignmentId}/respond`,
+    const response = await apiFetch(
+      `/churches/${demoChurchId}/events/${eventId}/assignments/${assignmentId}/respond`,
       {
         method: "POST",
         headers: {
@@ -367,7 +375,7 @@ export async function respondToAssignmentPublic(
   response: AssignmentResponse;
 }> {
   try {
-    const response = await fetch(`${apiBaseUrl}/public/assignments/${assignmentId}/respond`, {
+    const response = await apiFetch(`/public/assignments/${assignmentId}/respond`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -426,7 +434,7 @@ export async function updateTask(
   payload: TaskUpdateInput,
 ): Promise<{ source: "mock-api" | "local-fallback"; task: Task }> {
   try {
-    const response = await fetch(`${apiBaseUrl}/churches/${demoChurchId}/tasks/${taskId}`, {
+    const response = await apiFetch(`/churches/${demoChurchId}/tasks/${taskId}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -475,7 +483,7 @@ export async function createTask(
   payload: TaskCreateInput,
 ): Promise<{ source: "mock-api" | "local-fallback"; task: Task }> {
   try {
-    const response = await fetch(`${apiBaseUrl}/churches/${demoChurchId}/tasks`, {
+    const response = await apiFetch(`/churches/${demoChurchId}/tasks`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -522,7 +530,7 @@ export async function createEvent(
   payload: EventCreateInput,
 ): Promise<{ source: "mock-api" | "local-fallback"; event: Event }> {
   try {
-    const response = await fetch(`${apiBaseUrl}/churches/${demoChurchId}/events`, {
+    const response = await apiFetch(`/churches/${demoChurchId}/events`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -567,7 +575,7 @@ export async function updateEvent(
   payload: EventUpdateInput,
 ): Promise<{ source: "mock-api" | "local-fallback"; event: Event }> {
   try {
-    const response = await fetch(`${apiBaseUrl}/churches/${demoChurchId}/events/${eventId}`, {
+    const response = await apiFetch(`/churches/${demoChurchId}/events/${eventId}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -607,7 +615,7 @@ export async function createTeam(
   payload: TeamCreateInput,
 ): Promise<{ source: "mock-api" | "local-fallback"; team: Team }> {
   try {
-    const response = await fetch(`${apiBaseUrl}/churches/${demoChurchId}/teams`, {
+    const response = await apiFetch(`/churches/${demoChurchId}/teams`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -650,7 +658,7 @@ export async function updateTeam(
   payload: TeamUpdateInput,
 ): Promise<{ source: "mock-api" | "local-fallback"; team: Team }> {
   try {
-    const response = await fetch(`${apiBaseUrl}/churches/${demoChurchId}/teams/${teamId}`, {
+    const response = await apiFetch(`/churches/${demoChurchId}/teams/${teamId}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -694,7 +702,7 @@ export async function createPerson(
   payload: PersonCreateInput,
 ): Promise<{ source: "mock-api" | "local-fallback"; person: Person }> {
   try {
-    const response = await fetch(`${apiBaseUrl}/churches/${demoChurchId}/people`, {
+    const response = await apiFetch(`/churches/${demoChurchId}/people`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -736,7 +744,7 @@ export async function updatePerson(
   payload: PersonUpdateInput,
 ): Promise<{ source: "mock-api" | "local-fallback"; person: Person }> {
   try {
-    const response = await fetch(`${apiBaseUrl}/churches/${demoChurchId}/people/${personId}`, {
+    const response = await apiFetch(`/churches/${demoChurchId}/people/${personId}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -778,7 +786,7 @@ export async function createNotificationDraft(
   payload: NotificationDraftCreateInput,
 ): Promise<{ source: "mock-api" | "local-fallback"; draft: NotificationDraft }> {
   try {
-    const response = await fetch(`${apiBaseUrl}/churches/${demoChurchId}/notification-drafts`, {
+    const response = await apiFetch(`/churches/${demoChurchId}/notification-drafts`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -824,8 +832,8 @@ export async function updateNotificationDraft(
   payload: NotificationDraftUpdateInput,
 ): Promise<{ source: "mock-api" | "local-fallback"; draft: NotificationDraft }> {
   try {
-    const response = await fetch(
-      `${apiBaseUrl}/churches/${demoChurchId}/notification-drafts/${draftId}`,
+    const response = await apiFetch(
+      `/churches/${demoChurchId}/notification-drafts/${draftId}`,
       {
         method: "PATCH",
         headers: {
@@ -878,8 +886,8 @@ export async function sendNotificationDraft(
   execution: NotificationExecution;
 }> {
   try {
-    const response = await fetch(
-      `${apiBaseUrl}/churches/${demoChurchId}/notification-drafts/${draftId}/send`,
+    const response = await apiFetch(
+      `/churches/${demoChurchId}/notification-drafts/${draftId}/send`,
       {
         method: "POST",
         headers: {
