@@ -3,9 +3,12 @@ import { useEffect, useState } from "react";
 import { OperatorHeader } from "../components/OperatorHeader";
 import { loadDashboardData } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
+import type { OperatorSession } from "../lib/session";
 
 interface ActivityPageProps {
   navigate: (pathname: string) => void;
+  onSignOut: () => void;
+  session: OperatorSession;
 }
 
 function formatDate(value: string) {
@@ -17,7 +20,7 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-export function ActivityPage({ navigate }: ActivityPageProps) {
+export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps) {
   const [data, setData] = useState<DashboardData | null>(null);
 
   useEffect(() => {
@@ -58,6 +61,8 @@ export function ActivityPage({ navigate }: ActivityPageProps) {
         caption={data.source === "mock-api" ? "Connected to mock API" : "Using local demo data"}
         eyebrow="Activity Stream"
         navigate={navigate}
+        onSignOut={onSignOut}
+        session={session}
       />
 
       <main className="app-layout">

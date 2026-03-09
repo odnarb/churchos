@@ -4,13 +4,16 @@ import { AppLink } from "../components/AppLink";
 
 interface SignInPageProps {
   navigate: (pathname: string) => void;
+  onSignIn: (email: string, redirectPath: string) => void;
+  redirectPath: string;
 }
 
-export function SignInPage({ navigate }: SignInPageProps) {
+export function SignInPage({ navigate, onSignIn, redirectPath }: SignInPageProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
   const disabled = email.trim().length === 0 || password.trim().length === 0;
+  const isRouteGuard = redirectPath !== "/app";
 
   return (
     <div className="signin-shell">
@@ -28,12 +31,24 @@ export function SignInPage({ navigate }: SignInPageProps) {
           <div className="signin-copy">
             <h1>Church operations, without the scramble.</h1>
             <p className="hero-text">
-              This is the staff-side sign-in surface. For now it is a prototype shell that leads
-              into the dashboard demo.
+              {isRouteGuard
+                ? "Sign in to continue to the requested operator workspace. This is still a prototype session flow, but the route gate is now real."
+                : "This is the staff-side sign-in surface. For now it creates a local operator session and carries you into the dashboard demo."}
             </p>
           </div>
 
-          <form className="signin-form">
+          <form
+            className="signin-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+
+              if (disabled) {
+                return;
+              }
+
+              onSignIn(email, redirectPath);
+            }}
+          >
             <label className="field">
               <span>Email</span>
               <input
@@ -58,13 +73,9 @@ export function SignInPage({ navigate }: SignInPageProps) {
               <button
                 className="primary-button"
                 disabled={disabled}
-                onClick={(event) => {
-                  event.preventDefault();
-                  navigate("/app");
-                }}
-                type="button"
+                type="submit"
               >
-                Continue to dashboard demo
+                {isRouteGuard ? "Continue to workspace" : "Continue to dashboard demo"}
               </button>
               <AppLink className="secondary-button" href="/" navigate={navigate}>
                 Back to landing page

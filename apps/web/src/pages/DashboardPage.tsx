@@ -6,9 +6,12 @@ import { AppLink } from "../components/AppLink";
 import { OperatorHeader } from "../components/OperatorHeader";
 import { loadDashboardData } from "../lib/api";
 import type { ActivityItem, DashboardData } from "../lib/demoData";
+import type { OperatorSession } from "../lib/session";
 
 interface DashboardPageProps {
   navigate: (pathname: string) => void;
+  onSignOut: () => void;
+  session: OperatorSession;
 }
 
 function formatDate(value: string) {
@@ -38,7 +41,7 @@ function coverageGapCount(assignments: Assignment[]) {
   return assignments.filter((item) => item.status === "unfilled").length;
 }
 
-export function DashboardPage({ navigate }: DashboardPageProps) {
+export function DashboardPage({ navigate, onSignOut, session }: DashboardPageProps) {
   const [data, setData] = useState<DashboardData | null>(null);
 
   useEffect(() => {
@@ -83,14 +86,13 @@ export function DashboardPage({ navigate }: DashboardPageProps) {
         caption={data.source === "mock-api" ? "Connected to mock API" : "Using local demo data"}
         eyebrow="churchOS Operator Portal"
         navigate={navigate}
+        onSignOut={onSignOut}
         rightSlot={
-          <>
-            <AppLink className="ghost-link" href="/" navigate={navigate}>
-              Back to landing page
-            </AppLink>
-            <span className="status-pill">Grace Community Church</span>
-          </>
+          <AppLink className="ghost-link" href="/" navigate={navigate}>
+            Public landing
+          </AppLink>
         }
+        session={session}
       />
 
       <main className="app-layout">

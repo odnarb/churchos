@@ -3,11 +3,15 @@ import { useEffect, useMemo, useState } from "react";
 import type { Event, Team } from "../../../../packages/shared/src/domain.js";
 
 import { AppLink } from "../components/AppLink";
+import { OperatorHeader } from "../components/OperatorHeader";
 import { loadDashboardData } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
+import type { OperatorSession } from "../lib/session";
 
 interface CalendarPageProps {
   navigate: (pathname: string) => void;
+  onSignOut: () => void;
+  session: OperatorSession;
 }
 
 function formatDay(value: string) {
@@ -29,7 +33,7 @@ function getDayKey(value: string) {
   return new Date(value).toISOString().slice(0, 10);
 }
 
-export function CalendarPage({ navigate }: CalendarPageProps) {
+export function CalendarPage({ navigate, onSignOut, session }: CalendarPageProps) {
   const [data, setData] = useState<DashboardData | null>(null);
 
   useEffect(() => {
@@ -89,29 +93,13 @@ export function CalendarPage({ navigate }: CalendarPageProps) {
   return (
     <div className="app-shell">
       <div className="app-grid" />
-      <header className="app-topbar">
-        <div className="brand-block">
-          <span className="brand-mark">CO</span>
-          <div>
-            <p className="eyebrow">Calendar</p>
-            <p className="brand-caption">
-              {data.source === "mock-api" ? "Connected to mock API" : "Using local demo data"}
-            </p>
-          </div>
-        </div>
-
-        <div className="topbar-actions">
-          <AppLink className="ghost-link" href="/app" navigate={navigate}>
-            Dashboard
-          </AppLink>
-          <AppLink className="ghost-link" href="/app/tasks" navigate={navigate}>
-            Tasks
-          </AppLink>
-          <AppLink className="ghost-link" href="/app/activity" navigate={navigate}>
-            Activity
-          </AppLink>
-        </div>
-      </header>
+      <OperatorHeader
+        caption={data.source === "mock-api" ? "Connected to mock API" : "Using local demo data"}
+        eyebrow="Calendar"
+        navigate={navigate}
+        onSignOut={onSignOut}
+        session={session}
+      />
 
       <main className="app-layout">
         <section className="detail-hero">

@@ -5,10 +5,13 @@ import type { Event, Task } from "../../../../packages/shared/src/domain.js";
 import { AppLink } from "../components/AppLink";
 import { OperatorHeader } from "../components/OperatorHeader";
 import { loadEventWorkspace, type EventWorkspaceData } from "../lib/api";
+import type { OperatorSession } from "../lib/session";
 
 interface EventPageProps {
   eventId: string;
   navigate: (pathname: string) => void;
+  onSignOut: () => void;
+  session: OperatorSession;
 }
 
 function formatDate(value: string) {
@@ -20,7 +23,7 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-export function EventPage({ eventId, navigate }: EventPageProps) {
+export function EventPage({ eventId, navigate, onSignOut, session }: EventPageProps) {
   const [data, setData] = useState<EventWorkspaceData | null>(null);
 
   useEffect(() => {
@@ -63,6 +66,7 @@ export function EventPage({ eventId, navigate }: EventPageProps) {
         caption={data.source === "mock-api" ? "Connected to mock API" : "Using local demo data"}
         eyebrow="Event Detail"
         navigate={navigate}
+        onSignOut={onSignOut}
         rightSlot={
           <AppLink
             className="ghost-link"
@@ -72,6 +76,7 @@ export function EventPage({ eventId, navigate }: EventPageProps) {
             Open serving plan
           </AppLink>
         }
+        session={session}
       />
 
       <main className="app-layout">

@@ -6,9 +6,12 @@ import { AppLink } from "../components/AppLink";
 import { OperatorHeader } from "../components/OperatorHeader";
 import { loadDashboardData, updateTask } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
+import type { OperatorSession } from "../lib/session";
 
 interface TasksPageProps {
   navigate: (pathname: string) => void;
+  onSignOut: () => void;
+  session: OperatorSession;
 }
 
 function formatDate(value: string) {
@@ -20,7 +23,7 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-export function TasksPage({ navigate }: TasksPageProps) {
+export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
   const [data, setData] = useState<DashboardData | null>(null);
   const [savingTaskId, setSavingTaskId] = useState<string | null>(null);
 
@@ -64,6 +67,8 @@ export function TasksPage({ navigate }: TasksPageProps) {
         caption={data.source === "mock-api" ? "Connected to mock API" : "Using local demo data"}
         eyebrow="Task Queue"
         navigate={navigate}
+        onSignOut={onSignOut}
+        session={session}
       />
 
       <main className="app-layout">

@@ -9,10 +9,13 @@ import {
   type EventWorkspaceData,
   updateAssignment,
 } from "../lib/api";
+import type { OperatorSession } from "../lib/session";
 
 interface ServingPlanPageProps {
   eventId: string;
   navigate: (pathname: string) => void;
+  onSignOut: () => void;
+  session: OperatorSession;
 }
 
 function formatDate(value: string) {
@@ -24,7 +27,12 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-export function ServingPlanPage({ eventId, navigate }: ServingPlanPageProps) {
+export function ServingPlanPage({
+  eventId,
+  navigate,
+  onSignOut,
+  session,
+}: ServingPlanPageProps) {
   const [data, setData] = useState<EventWorkspaceData | null>(null);
   const [savingAssignmentId, setSavingAssignmentId] = useState<string | null>(null);
 
@@ -92,6 +100,7 @@ export function ServingPlanPage({ eventId, navigate }: ServingPlanPageProps) {
         caption={data.source === "mock-api" ? "Connected to mock API" : "Using local demo data"}
         eyebrow="Serving Plan"
         navigate={navigate}
+        onSignOut={onSignOut}
         rightSlot={
           <AppLink
             className="ghost-link"
@@ -101,6 +110,7 @@ export function ServingPlanPage({ eventId, navigate }: ServingPlanPageProps) {
             Open event detail
           </AppLink>
         }
+        session={session}
       />
 
       <main className="app-layout">

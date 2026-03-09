@@ -1,19 +1,25 @@
 import type { PropsWithChildren, ReactNode } from "react";
 
+import type { OperatorSession } from "../lib/session";
+
 import { AppLink } from "./AppLink";
 
 interface OperatorHeaderProps extends PropsWithChildren {
   caption: string;
   eyebrow: string;
   navigate: (pathname: string) => void;
+  onSignOut: () => void;
   rightSlot?: ReactNode;
+  session: OperatorSession;
 }
 
 export function OperatorHeader({
   caption,
   eyebrow,
   navigate,
+  onSignOut,
   rightSlot,
+  session,
 }: OperatorHeaderProps) {
   return (
     <header className="app-topbar">
@@ -39,6 +45,11 @@ export function OperatorHeader({
           Activity
         </AppLink>
         {rightSlot}
+        <span className="status-pill">{session.churchName}</span>
+        <span className="ghost-chip">{session.displayName}</span>
+        <button className="ghost-link" onClick={onSignOut} type="button">
+          Sign out
+        </button>
       </div>
     </header>
   );

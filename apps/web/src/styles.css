@@ -141,6 +141,7 @@ button {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
+  align-items: center;
   gap: 12px;
 }
 
@@ -200,6 +201,14 @@ button {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.35);
   backdrop-filter: blur(8px);
+}
+
+.ghost-link:disabled,
+.primary-button:disabled,
+.secondary-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+  transform: none;
 }
 
 .hero-panel {
