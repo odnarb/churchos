@@ -7,6 +7,7 @@ import { ServingPlanPage } from "./pages/ServingPlanPage";
 import { TasksPage } from "./pages/TasksPage";
 import { ActivityPage } from "./pages/ActivityPage";
 import { CalendarPage } from "./pages/CalendarPage";
+import { SignInPage } from "./pages/SignInPage";
 import { parseAppRoute } from "./lib/routes";
 
 function getPathname() {
@@ -41,6 +42,10 @@ export function App() {
 
   if (route.kind === "dashboard") {
     return <DashboardPage navigate={navigate} />;
+  }
+
+  if (route.kind === "signin") {
+    return <SignInPage navigate={navigate} />;
   }
 
   if (route.kind === "calendar") {

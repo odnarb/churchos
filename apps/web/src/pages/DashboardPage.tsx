@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { Assignment, Event, Task, Team } from "../../../../packages/shared/src/domain.js";
 
 import { AppLink } from "../components/AppLink";
+import { OperatorHeader } from "../components/OperatorHeader";
 import { loadDashboardData } from "../lib/api";
 import type { ActivityItem, DashboardData } from "../lib/demoData";
 
@@ -78,33 +79,19 @@ export function DashboardPage({ navigate }: DashboardPageProps) {
   return (
     <div className="app-shell">
       <div className="app-grid" />
-      <header className="app-topbar">
-        <div className="brand-block">
-          <span className="brand-mark">CO</span>
-          <div>
-            <p className="eyebrow">churchOS Operator Portal</p>
-            <p className="brand-caption">
-              {data.source === "mock-api" ? "Connected to mock API" : "Using local demo data"}
-            </p>
-          </div>
-        </div>
-
-        <div className="topbar-actions">
-          <AppLink className="ghost-link" href="/app/calendar" navigate={navigate}>
-            Calendar
-          </AppLink>
-          <AppLink className="ghost-link" href="/app/tasks" navigate={navigate}>
-            Tasks
-          </AppLink>
-          <AppLink className="ghost-link" href="/app/activity" navigate={navigate}>
-            Activity
-          </AppLink>
-          <AppLink className="ghost-link" href="/" navigate={navigate}>
-            Back to landing page
-          </AppLink>
-          <span className="status-pill">Grace Community Church</span>
-        </div>
-      </header>
+      <OperatorHeader
+        caption={data.source === "mock-api" ? "Connected to mock API" : "Using local demo data"}
+        eyebrow="churchOS Operator Portal"
+        navigate={navigate}
+        rightSlot={
+          <>
+            <AppLink className="ghost-link" href="/" navigate={navigate}>
+              Back to landing page
+            </AppLink>
+            <span className="status-pill">Grace Community Church</span>
+          </>
+        }
+      />
 
       <main className="app-layout">
         <section className="dashboard-hero">

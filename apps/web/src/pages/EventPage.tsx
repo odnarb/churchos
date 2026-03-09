@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { Event, Task } from "../../../../packages/shared/src/domain.js";
 
 import { AppLink } from "../components/AppLink";
+import { OperatorHeader } from "../components/OperatorHeader";
 import { loadEventWorkspace, type EventWorkspaceData } from "../lib/api";
 
 interface EventPageProps {
@@ -58,27 +59,11 @@ export function EventPage({ eventId, navigate }: EventPageProps) {
   return (
     <div className="app-shell">
       <div className="app-grid" />
-      <header className="app-topbar">
-        <div className="brand-block">
-          <span className="brand-mark">CO</span>
-          <div>
-            <p className="eyebrow">Event Detail</p>
-            <p className="brand-caption">
-              {data.source === "mock-api" ? "Connected to mock API" : "Using local demo data"}
-            </p>
-          </div>
-        </div>
-
-        <div className="topbar-actions">
-          <AppLink className="ghost-link" href="/app" navigate={navigate}>
-            Back to dashboard
-          </AppLink>
-          <AppLink className="ghost-link" href="/app/calendar" navigate={navigate}>
-            Calendar
-          </AppLink>
-          <AppLink className="ghost-link" href="/app/tasks" navigate={navigate}>
-            Tasks
-          </AppLink>
+      <OperatorHeader
+        caption={data.source === "mock-api" ? "Connected to mock API" : "Using local demo data"}
+        eyebrow="Event Detail"
+        navigate={navigate}
+        rightSlot={
           <AppLink
             className="ghost-link"
             href={`/app/serving/${data.event.id}`}
@@ -86,8 +71,8 @@ export function EventPage({ eventId, navigate }: EventPageProps) {
           >
             Open serving plan
           </AppLink>
-        </div>
-      </header>
+        }
+      />
 
       <main className="app-layout">
         <section className="detail-hero">

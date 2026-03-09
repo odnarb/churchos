@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { Task } from "../../../../packages/shared/src/domain.js";
 
 import { AppLink } from "../components/AppLink";
+import { OperatorHeader } from "../components/OperatorHeader";
 import { loadDashboardData } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
 
@@ -58,29 +59,11 @@ export function TasksPage({ navigate }: TasksPageProps) {
   return (
     <div className="app-shell">
       <div className="app-grid" />
-      <header className="app-topbar">
-        <div className="brand-block">
-          <span className="brand-mark">CO</span>
-          <div>
-            <p className="eyebrow">Task Queue</p>
-            <p className="brand-caption">
-              {data.source === "mock-api" ? "Connected to mock API" : "Using local demo data"}
-            </p>
-          </div>
-        </div>
-
-        <div className="topbar-actions">
-          <AppLink className="ghost-link" href="/app" navigate={navigate}>
-            Dashboard
-          </AppLink>
-          <AppLink className="ghost-link" href="/app/calendar" navigate={navigate}>
-            Calendar
-          </AppLink>
-          <AppLink className="ghost-link" href="/app/activity" navigate={navigate}>
-            Activity
-          </AppLink>
-        </div>
-      </header>
+      <OperatorHeader
+        caption={data.source === "mock-api" ? "Connected to mock API" : "Using local demo data"}
+        eyebrow="Task Queue"
+        navigate={navigate}
+      />
 
       <main className="app-layout">
         <section className="detail-hero">

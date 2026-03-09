@@ -16,6 +16,10 @@ Define the first route map for the `churchOS` operator portal.
 
 ## Route Intent
 
+### `/signin`
+
+Staff-facing sign-in shell for entering the operator portal.
+
 ### `/app`
 
 The dashboard.
