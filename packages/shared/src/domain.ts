@@ -60,6 +60,15 @@ export interface Event {
   updatedAt: string;
 }
 
+export interface EventCreateInput {
+  endsAt: string;
+  location: string;
+  notes: string;
+  startsAt: string;
+  teamId: string;
+  title: string;
+}
+
 export interface ActivityItem {
   id: string;
   churchId: string;

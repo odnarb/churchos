@@ -4,6 +4,7 @@ import type {
   EarlyAccessLead,
   EarlyAccessLeadInput,
   Event,
+  EventCreateInput,
   Task,
   TaskCreateInput,
   TaskUpdateInput,
@@ -255,6 +256,50 @@ export async function createTask(
         ownerUserId: "user-local",
         dueAt: payload.dueAt,
         status: "open",
+        createdAt: now,
+        updatedAt: now,
+      },
+    };
+  }
+}
+
+export async function createEvent(
+  payload: EventCreateInput,
+): Promise<{ source: "mock-api" | "local-fallback"; event: Event }> {
+  try {
+    const response = await fetch(`${apiBaseUrl}/churches/${demoChurchId}/events`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Request failed with ${response.status}`);
+    }
+
+    const result = (await response.json()) as { data: Event };
+
+    return {
+      source: "mock-api",
+      event: result.data,
+    };
+  } catch {
+    const now = new Date().toISOString();
+
+    return {
+      source: "local-fallback",
+      event: {
+        id: `local-event-${Date.now()}`,
+        churchId: demoChurchId,
+        teamId: payload.teamId,
+        title: payload.title,
+        startsAt: payload.startsAt,
+        endsAt: payload.endsAt,
+        location: payload.location,
+        notes: payload.notes,
+        ownerUserId: "user-local",
         createdAt: now,
         updatedAt: now,
       },

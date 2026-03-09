@@ -2,11 +2,13 @@ import { Router } from "express";
 
 import type {
   AssignmentUpdateInput,
+  EventCreateInput,
   TaskCreateInput,
   TaskUpdateInput,
 } from "../../../../packages/shared/src/domain.js";
 
 import {
+  createEventRecord,
   createTaskRecord,
   findEvent,
   getChurchId,
@@ -87,6 +89,51 @@ function parseTaskCreate(body: unknown): TaskCreateInput | null {
   };
 }
 
+function parseEventCreate(body: unknown): EventCreateInput | null {
+  if (!body || typeof body !== "object") {
+    return null;
+  }
+
+  const candidate = body as Record<string, unknown>;
+  const title = typeof candidate.title === "string" ? candidate.title.trim() : "";
+  const teamId = typeof candidate.teamId === "string" ? candidate.teamId.trim() : "";
+  const startsAt = typeof candidate.startsAt === "string" ? candidate.startsAt.trim() : "";
+  const endsAt = typeof candidate.endsAt === "string" ? candidate.endsAt.trim() : "";
+  const location = typeof candidate.location === "string" ? candidate.location.trim() : "";
+  const notes = typeof candidate.notes === "string" ? candidate.notes.trim() : "";
+
+  if (
+    title.length === 0 ||
+    teamId.length === 0 ||
+    startsAt.length === 0 ||
+    endsAt.length === 0 ||
+    location.length === 0 ||
+    notes.length === 0
+  ) {
+    return null;
+  }
+
+  const startDate = new Date(startsAt);
+  const endDate = new Date(endsAt);
+
+  if (
+    Number.isNaN(startDate.getTime()) ||
+    Number.isNaN(endDate.getTime()) ||
+    endDate.getTime() <= startDate.getTime()
+  ) {
+    return null;
+  }
+
+  return {
+    title,
+    teamId,
+    startsAt: startDate.toISOString(),
+    endsAt: endDate.toISOString(),
+    location,
+    notes,
+  };
+}
+
 churchesRouter.use(async (req, res, next) => {
   if (req.params.churchId !== (await getChurchId())) {
     res.status(404).json({
@@ -103,8 +150,22 @@ churchesRouter.get("/events", async (_req, res) => {
   res.json({ data: await listEvents() });
 });
 
-churchesRouter.post("/events", (_req, res) => {
-  res.status(501).json({ error: "not_implemented" });
+churchesRouter.post("/events", async (req, res) => {
+  const input = parseEventCreate(req.body);
+
+  if (!input) {
+    res.status(400).json({ error: "invalid_event_create" });
+    return;
+  }
+
+  const event = await createEventRecord(input);
+
+  if (!event) {
+    res.status(400).json({ error: "invalid_team_reference" });
+    return;
+  }
+
+  res.status(201).json({ data: event });
 });
 
 churchesRouter.get("/events/:eventId", async (req, res) => {

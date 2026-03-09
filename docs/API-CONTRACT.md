@@ -24,6 +24,15 @@ Define the first API surface that matches the v0 product wedge.
 - `GET /churches/:churchId/events/:eventId`
 - `PATCH /churches/:churchId/events/:eventId`
 
+Post body:
+
+- `title`
+- `teamId`
+- `startsAt`
+- `endsAt`
+- `location`
+- `notes`
+
 ### Serving Assignments
 
 - `GET /churches/:churchId/events/:eventId/assignments`

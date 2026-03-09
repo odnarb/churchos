@@ -8,6 +8,7 @@ import type {
   EarlyAccessLead,
   EarlyAccessLeadInput,
   Event,
+  EventCreateInput,
   Task,
   TaskCreateInput,
   TaskUpdateInput,
@@ -73,6 +74,37 @@ export async function listEvents() {
   const database = await getDatabase();
 
   return database.events;
+}
+
+export async function createEventRecord(input: EventCreateInput) {
+  return mutateDatabase((database) => {
+    const team = database.teams.find((item) => item.id === input.teamId) ?? null;
+
+    if (!team) {
+      return null;
+    }
+
+    const now = new Date().toISOString();
+    const event: Event = {
+      id: `event-${database.events.length + 1}`,
+      churchId: database.churchId,
+      teamId: input.teamId,
+      title: input.title,
+      startsAt: input.startsAt,
+      endsAt: input.endsAt,
+      location: input.location,
+      notes: input.notes,
+      ownerUserId: "user-admin-1",
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    database.events.push(event);
+
+    addActivity(database, `${event.title} added to the calendar.`, "event.created");
+
+    return event;
+  });
 }
 
 export async function findEvent(eventId: string) {
