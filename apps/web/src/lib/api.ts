@@ -96,6 +96,14 @@ export interface EventWorkspaceData extends DashboardData {
   team: Team | null;
 }
 
+export interface PublicAssignmentResponseWorkspace {
+  assignment: Assignment;
+  assignee: Person | null;
+  event: Event;
+  latestResponse: AssignmentResponse | null;
+  team: Team | null;
+}
+
 export async function loadEventWorkspace(eventId: string): Promise<EventWorkspaceData> {
   const dashboard = await loadDashboardData();
   const event = dashboard.events.find((item) => item.id === eventId) ?? null;
@@ -305,6 +313,105 @@ export async function respondToAssignment(
         churchId: assignment.churchId,
         eventId,
         assignmentId,
+        response: payload.response,
+        responderLabel: payload.responderLabel,
+        respondedAt,
+      },
+    };
+  }
+}
+
+export async function loadPublicAssignmentResponseWorkspace(
+  assignmentId: string,
+): Promise<PublicAssignmentResponseWorkspace | null> {
+  try {
+    const result = await getJson<{ data: PublicAssignmentResponseWorkspace }>(
+      `/public/assignments/${assignmentId}`,
+    );
+
+    return result.data;
+  } catch {
+    const assignment = demoDashboardData.assignments.find((item) => item.id === assignmentId) ?? null;
+
+    if (!assignment) {
+      return null;
+    }
+
+    const event = demoDashboardData.events.find((item) => item.id === assignment.eventId) ?? null;
+
+    if (!event) {
+      return null;
+    }
+
+    return {
+      assignment,
+      assignee: assignment.assigneeUserId
+        ? demoDashboardData.people.find((item) => item.id === assignment.assigneeUserId) ?? null
+        : null,
+      event,
+      latestResponse:
+        demoDashboardData.assignmentResponses.find((item) => item.assignmentId === assignmentId) ??
+        null,
+      team: demoDashboardData.teams.find((item) => item.id === event.teamId) ?? null,
+    };
+  }
+}
+
+export async function respondToAssignmentPublic(
+  assignmentId: string,
+  payload: AssignmentRespondInput,
+): Promise<{
+  source: "mock-api" | "local-fallback";
+  assignment: Assignment;
+  response: AssignmentResponse;
+}> {
+  try {
+    const response = await fetch(`${apiBaseUrl}/public/assignments/${assignmentId}/respond`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Request failed with ${response.status}`);
+    }
+
+    const result = (await response.json()) as {
+      data: { assignment: Assignment; response: AssignmentResponse };
+    };
+
+    return {
+      source: "mock-api",
+      assignment: result.data.assignment,
+      response: result.data.response,
+    };
+  } catch {
+    const currentAssignment =
+      demoDashboardData.assignments.find((item) => item.id === assignmentId) ?? null;
+
+    if (!currentAssignment) {
+      throw new Error("Assignment not found.");
+    }
+
+    const respondedAt = new Date().toISOString();
+    const assignment: Assignment = {
+      ...currentAssignment,
+      assigneeUserId:
+        payload.response === "confirmed" ? currentAssignment.assigneeUserId : null,
+      status: payload.response === "confirmed" ? "confirmed" : "unfilled",
+      updatedAt: respondedAt,
+    };
+
+    return {
+      source: "local-fallback",
+      assignment,
+      response: {
+        id: `local-public-assignment-response-${Date.now()}`,
+        churchId: assignment.churchId,
+        eventId: assignment.eventId,
+        assignmentId: assignment.id,
         response: payload.response,
         responderLabel: payload.responderLabel,
         respondedAt,

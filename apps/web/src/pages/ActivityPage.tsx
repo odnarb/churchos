@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { AppLink } from "../components/AppLink";
 import { OperatorHeader } from "../components/OperatorHeader";
 import { loadDashboardData, sendNotificationDraft } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
@@ -257,6 +258,17 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
                       <p>
                         {item.channel.toUpperCase()} to {item.audienceLabel} by {item.actorLabel}
                       </p>
+                      {item.targetType === "assignment" ? (
+                        <div className="card-link-row">
+                          <AppLink
+                            className="inline-link"
+                            href={`/respond/assignments/${item.targetId}`}
+                            navigate={navigate}
+                          >
+                            Open response link
+                          </AppLink>
+                        </div>
+                      ) : null}
                     </div>
                     <div className="activity-row-meta">
                       <span className="status-pill cool">{item.status}</span>

@@ -10,6 +10,7 @@ import { CalendarPage } from "./pages/CalendarPage";
 import { SignInPage } from "./pages/SignInPage";
 import { PeoplePage } from "./pages/PeoplePage";
 import { TeamsPage } from "./pages/TeamsPage";
+import { AssignmentResponsePage } from "./pages/AssignmentResponsePage";
 import { parseAppRoute } from "./lib/routes";
 import {
   canAccessRouteKind,
@@ -26,7 +27,7 @@ function getPathname() {
 }
 
 function isOperatorRoute(kind: ReturnType<typeof parseAppRoute>["kind"]) {
-  return kind !== "landing" && kind !== "signin";
+  return kind !== "landing" && kind !== "signin" && kind !== "assignmentResponse";
 }
 
 export function App() {
@@ -106,6 +107,10 @@ export function App() {
 
   if (route.kind === "signin") {
     return <SignInPage navigate={navigate} onSignIn={onSignIn} redirectPath="/app" />;
+  }
+
+  if (route.kind === "assignmentResponse") {
+    return <AssignmentResponsePage assignmentId={route.assignmentId} navigate={navigate} />;
   }
 
   if (route.kind === "calendar") {

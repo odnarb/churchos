@@ -1,6 +1,7 @@
 export type AppRoute =
   | { kind: "landing" }
   | { kind: "signin" }
+  | { kind: "assignmentResponse"; assignmentId: string }
   | { kind: "dashboard" }
   | { kind: "calendar" }
   | { kind: "people" }
@@ -19,6 +20,13 @@ export function parseAppRoute(pathname: string): AppRoute {
 
   if (normalized === "/signin") {
     return { kind: "signin" };
+  }
+
+  if (normalized.startsWith("/respond/assignments/")) {
+    return {
+      kind: "assignmentResponse",
+      assignmentId: normalized.slice("/respond/assignments/".length),
+    };
   }
 
   if (normalized === "/app/calendar") {

@@ -144,6 +144,15 @@ function personExists(database: MockDatabase, personId: string | null) {
   return database.people.some((item) => item.id === personId);
 }
 
+function findLatestAssignmentResponseRecord(
+  database: MockDatabase,
+  assignmentId: string,
+) {
+  return (
+    database.assignmentResponses.find((item) => item.assignmentId === assignmentId) ?? null
+  );
+}
+
 export async function listPeople() {
   const database = await getDatabase();
 
@@ -281,10 +290,45 @@ export async function listAssignmentsForEvent(eventId: string) {
   return database.assignments.filter((item) => item.eventId === eventId);
 }
 
+export async function findAssignment(assignmentId: string) {
+  const database = await getDatabase();
+
+  return database.assignments.find((item) => item.id === assignmentId) ?? null;
+}
+
 export async function listAssignmentResponses() {
   const database = await getDatabase();
 
   return database.assignmentResponses;
+}
+
+export async function getPublicAssignmentResponseWorkspace(assignmentId: string) {
+  const database = await getDatabase();
+  const assignment = database.assignments.find((item) => item.id === assignmentId) ?? null;
+
+  if (!assignment) {
+    return null;
+  }
+
+  const event = database.events.find((item) => item.id === assignment.eventId) ?? null;
+
+  if (!event) {
+    return null;
+  }
+
+  const team = database.teams.find((item) => item.id === event.teamId) ?? null;
+  const assignee = assignment.assigneeUserId
+    ? database.people.find((item) => item.id === assignment.assigneeUserId) ?? null
+    : null;
+  const latestResponse = findLatestAssignmentResponseRecord(database, assignment.id);
+
+  return {
+    assignment,
+    assignee,
+    event,
+    latestResponse,
+    team,
+  };
 }
 
 export async function createAssignmentRecord(eventId: string, input: AssignmentCreateInput) {
@@ -372,6 +416,56 @@ export async function respondToAssignmentRecord(
       churchId: database.churchId,
       eventId,
       assignmentId,
+      response: input.response,
+      responderLabel: input.responderLabel,
+      respondedAt,
+    };
+
+    assignment.status = input.response === "confirmed" ? "confirmed" : "unfilled";
+    assignment.assigneeUserId = input.response === "confirmed" ? assignment.assigneeUserId : null;
+    assignment.updatedAt = respondedAt;
+
+    database.assignmentResponses.unshift(response);
+
+    addActivity(
+      database,
+      input.response === "confirmed"
+        ? `${assignment.roleName} confirmed for ${event.title} by ${input.responderLabel}.`
+        : `${assignment.roleName} declined for ${event.title} by ${input.responderLabel}.`,
+      input.response === "confirmed" ? "assignment.confirmed" : "assignment.declined",
+    );
+
+    return {
+      assignment,
+      response,
+    };
+  });
+}
+
+export async function respondToAssignmentById(
+  assignmentId: string,
+  input: AssignmentRespondInput,
+) {
+  return mutateDatabase((database) => {
+    const assignment = database.assignments.find((item) => item.id === assignmentId) ?? null;
+    const event = assignment
+      ? database.events.find((item) => item.id === assignment.eventId) ?? null
+      : null;
+
+    if (!assignment || !event) {
+      return null;
+    }
+
+    if (input.response === "confirmed" && !assignment.assigneeUserId) {
+      return null;
+    }
+
+    const respondedAt = new Date().toISOString();
+    const response: AssignmentResponse = {
+      id: `assignment-response-${database.assignmentResponses.length + 1}`,
+      churchId: database.churchId,
+      eventId: assignment.eventId,
+      assignmentId: assignment.id,
       response: input.response,
       responderLabel: input.responderLabel,
       respondedAt,

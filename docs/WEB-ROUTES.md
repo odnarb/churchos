@@ -7,6 +7,7 @@ Define the first route map for the `churchOS` operator portal.
 ## v0 Route Map
 
 - `/signin`
+- `/respond/assignments/:assignmentId`
 - `/app`
 - `/app/calendar`
 - `/app/people`
@@ -21,6 +22,10 @@ Define the first route map for the `churchOS` operator portal.
 ### `/signin`
 
 Staff-facing sign-in shell for entering the operator portal.
+
+### `/respond/assignments/:assignmentId`
+
+Public volunteer-facing response page for a specific assignment reminder.
 
 ### `/app`
 

@@ -17,6 +17,16 @@ Define the first API surface that matches the v0 product wedge.
 - `POST /early-access`
 - `GET /early-access`
 
+### Public Assignment Response
+
+- `GET /public/assignments/:assignmentId`
+- `POST /public/assignments/:assignmentId/respond`
+
+Respond body:
+
+- `response`
+- `responderLabel`
+
 ### Events
 
 - `GET /churches/:churchId/events`
