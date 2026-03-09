@@ -4,6 +4,7 @@ import type {
   EarlyAccessLead,
   Event,
   NotificationDraft,
+  NotificationExecution,
   Person,
   Task,
   Team,
@@ -18,6 +19,7 @@ export interface MockDatabase {
   tasks: Task[];
   activity: ActivityItem[];
   notificationDrafts: NotificationDraft[];
+  notificationExecutions: NotificationExecution[];
   earlyAccessLeads: EarlyAccessLead[];
 }
 
@@ -201,6 +203,7 @@ export function createInitialDatabase(): MockDatabase {
         createdAt: "2026-03-08T00:00:00.000Z",
       },
     ],
+    notificationExecutions: [],
     earlyAccessLeads: [],
   };
 }

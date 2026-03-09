@@ -2,6 +2,7 @@ import type {
   Assignment,
   Event,
   NotificationDraft,
+  NotificationExecution,
   Person,
   Task,
   Team,
@@ -24,6 +25,7 @@ export interface DashboardData {
   tasks: Task[];
   activity: ActivityItem[];
   notificationDrafts: NotificationDraft[];
+  notificationExecutions: NotificationExecution[];
 }
 
 export const demoChurchId = "grace-community";
@@ -219,4 +221,5 @@ export const demoDashboardData: DashboardData = {
   tasks: demoTasks,
   activity: demoActivity,
   notificationDrafts: demoNotificationDrafts,
+  notificationExecutions: [],
 };

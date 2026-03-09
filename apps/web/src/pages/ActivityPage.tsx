@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { OperatorHeader } from "../components/OperatorHeader";
-import { loadDashboardData } from "../lib/api";
+import { loadDashboardData, sendNotificationDraft } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
 import type { OperatorSession } from "../lib/session";
 
@@ -65,6 +65,7 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
   const [activeFilter, setActiveFilter] = useState<ActivityFilter>("all");
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastLoadedAt, setLastLoadedAt] = useState<string | null>(null);
+  const [sendingDraftId, setSendingDraftId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -101,6 +102,7 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
   const filteredActivity = data.activity.filter((item) =>
     activeFilter === "all" ? true : activityGroup(item.type) === activeFilter,
   );
+  const preparedDrafts = data.notificationDrafts.filter((item) => item.status === "prepared");
 
   const notificationPrep = [
     {
@@ -157,7 +159,8 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
             <DetailStat label="Updates" value={String(data.activity.length)} />
             <DetailStat label="Event changes" value={String(eventCounts.events)} />
             <DetailStat label="Assignment changes" value={String(eventCounts.assignments)} />
-            <DetailStat label="Prepared reminders" value={String(data.notificationDrafts.length)} />
+            <DetailStat label="Prepared reminders" value={String(preparedDrafts.length)} />
+            <DetailStat label="Sent reminders" value={String(data.notificationExecutions.length)} />
           </div>
         </section>
 
@@ -171,8 +174,8 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
             </div>
 
             <div className="activity-list">
-              {data.notificationDrafts.length > 0 ? (
-                data.notificationDrafts.map((item) => (
+              {preparedDrafts.length > 0 ? (
+                preparedDrafts.map((item) => (
                   <article className="activity-row" key={item.id}>
                     <div>
                       <h3>{item.summary}</h3>
@@ -182,6 +185,49 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
                     </div>
                     <div className="activity-row-meta">
                       <span className="status-pill green">{item.targetType}</span>
+                      <button
+                        className="ghost-chip button-chip"
+                        disabled={sendingDraftId === item.id}
+                        onClick={async () => {
+                          setSendingDraftId(item.id);
+
+                          const result = await sendNotificationDraft(item.id, {
+                            actorLabel: session.displayName,
+                          });
+
+                          setData((current) => {
+                            if (!current) {
+                              return current;
+                            }
+
+                            return {
+                              ...current,
+                              notificationDrafts: current.notificationDrafts.map((draft) =>
+                                draft.id === result.draft.id ? result.draft : draft,
+                              ),
+                              notificationExecutions: [
+                                result.execution,
+                                ...current.notificationExecutions,
+                              ],
+                              activity: [
+                                {
+                                  id: `local-activity-notification-send-${result.execution.id}`,
+                                  churchId: result.execution.churchId,
+                                  type: "notification.sent",
+                                  message: `Notification sent to ${result.execution.audienceLabel} by ${result.execution.actorLabel}.`,
+                                  createdAt: result.execution.sentAt,
+                                },
+                                ...current.activity,
+                              ],
+                            };
+                          });
+
+                          setSendingDraftId(null);
+                        }}
+                        type="button"
+                      >
+                        {sendingDraftId === item.id ? "Sending..." : "Send now"}
+                      </button>
                       <small>{formatDate(item.createdAt)}</small>
                     </div>
                   </article>
@@ -189,6 +235,38 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
               ) : (
                 <p className="empty-panel-message">
                   No reminders are queued yet. Prepare them from the serving plan or task queue.
+                </p>
+              )}
+            </div>
+          </article>
+
+          <article className="detail-panel">
+            <div className="panel-head">
+              <div>
+                <p className="section-label">Execution log</p>
+                <h2>What the operator already pushed out</h2>
+              </div>
+            </div>
+
+            <div className="activity-list">
+              {data.notificationExecutions.length > 0 ? (
+                data.notificationExecutions.map((item) => (
+                  <article className="activity-row" key={item.id}>
+                    <div>
+                      <h3>{item.summary}</h3>
+                      <p>
+                        {item.channel.toUpperCase()} to {item.audienceLabel} by {item.actorLabel}
+                      </p>
+                    </div>
+                    <div className="activity-row-meta">
+                      <span className="status-pill cool">{item.status}</span>
+                      <small>{formatDate(item.sentAt)}</small>
+                    </div>
+                  </article>
+                ))
+              ) : (
+                <p className="empty-panel-message">
+                  Nothing has been sent yet. Execute a prepared draft to populate the log.
                 </p>
               )}
             </div>
@@ -256,7 +334,7 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
               <p>{lastLoadedAt ? `Last loaded ${formatDate(lastLoadedAt)}` : "Not loaded yet"}</p>
             </div>
             <p className="detail-copy">
-              Notification drafts stay internal here. This is staging, not outbound delivery.
+              This still uses a mock delivery adapter, but operators can now execute and audit the reminder flow here.
             </p>
           </article>
 

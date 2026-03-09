@@ -121,7 +121,9 @@ Patch body:
 ### Notification Drafts
 
 - `GET /churches/:churchId/notification-drafts`
+- `GET /churches/:churchId/notification-executions`
 - `POST /churches/:churchId/notification-drafts`
+- `POST /churches/:churchId/notification-drafts/:draftId/send`
 
 Post body:
 
@@ -130,6 +132,10 @@ Post body:
 - `channel`
 - `audienceLabel`
 - `summary`
+
+Send body:
+
+- `actorLabel`
 
 ## First Resource Shapes
 
@@ -186,6 +192,21 @@ Person:
 - `email`
 - `phone`
 - `teamIds`
+
+Notification execution:
+
+- `id`
+- `churchId`
+- `draftId`
+- `targetType`
+- `targetId`
+- `channel`
+- `audienceLabel`
+- `summary`
+- `actorLabel`
+- `status`
+- `provider`
+- `sentAt`
 
 ## Status Enums
 

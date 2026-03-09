@@ -13,6 +13,8 @@ import type {
   EventUpdateInput,
   NotificationDraft,
   NotificationDraftCreateInput,
+  NotificationDraftSendInput,
+  NotificationExecution,
   Person,
   PersonCreateInput,
   PersonUpdateInput,
@@ -43,6 +45,7 @@ function ensureDatabaseShape(database: Partial<MockDatabase>): MockDatabase {
     tasks: database.tasks ?? initial.tasks,
     activity: database.activity ?? initial.activity,
     notificationDrafts: database.notificationDrafts ?? initial.notificationDrafts,
+    notificationExecutions: database.notificationExecutions ?? initial.notificationExecutions,
     earlyAccessLeads: database.earlyAccessLeads ?? initial.earlyAccessLeads,
   };
 }
@@ -455,6 +458,12 @@ export async function listNotificationDrafts() {
   return database.notificationDrafts;
 }
 
+export async function listNotificationExecutions() {
+  const database = await getDatabase();
+
+  return database.notificationExecutions;
+}
+
 export async function createNotificationDraftRecord(input: NotificationDraftCreateInput) {
   return mutateDatabase((database) => {
     const targetExists =
@@ -487,6 +496,49 @@ export async function createNotificationDraftRecord(input: NotificationDraftCrea
     );
 
     return draft;
+  });
+}
+
+export async function sendNotificationDraftRecord(
+  draftId: string,
+  input: NotificationDraftSendInput,
+) {
+  return mutateDatabase((database) => {
+    const draft = database.notificationDrafts.find((item) => item.id === draftId) ?? null;
+
+    if (!draft || draft.status !== "prepared") {
+      return null;
+    }
+
+    draft.status = "sent";
+
+    const execution: NotificationExecution = {
+      id: `notification-execution-${database.notificationExecutions.length + 1}`,
+      churchId: database.churchId,
+      draftId: draft.id,
+      targetType: draft.targetType,
+      targetId: draft.targetId,
+      channel: draft.channel,
+      audienceLabel: draft.audienceLabel,
+      summary: draft.summary,
+      actorLabel: input.actorLabel,
+      status: "sent",
+      provider: "mock",
+      sentAt: new Date().toISOString(),
+    };
+
+    database.notificationExecutions.unshift(execution);
+
+    addActivity(
+      database,
+      `Notification sent to ${draft.audienceLabel} by ${input.actorLabel}.`,
+      "notification.sent",
+    );
+
+    return {
+      draft,
+      execution,
+    };
   });
 }
 

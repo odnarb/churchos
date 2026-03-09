@@ -6,6 +6,7 @@ import type {
   EventCreateInput,
   EventUpdateInput,
   NotificationDraftCreateInput,
+  NotificationDraftSendInput,
   PersonCreateInput,
   PersonUpdateInput,
   TaskCreateInput,
@@ -18,6 +19,7 @@ import {
   createEventRecord,
   createAssignmentRecord,
   createNotificationDraftRecord,
+  sendNotificationDraftRecord,
   createPersonRecord,
   createTaskRecord,
   createTeamRecord,
@@ -27,6 +29,7 @@ import {
   listAssignmentsForEvent,
   listEvents,
   listNotificationDrafts,
+  listNotificationExecutions,
   listPeople,
   listTasks,
   listTeams,
@@ -280,6 +283,21 @@ function parseNotificationDraftCreate(body: unknown): NotificationDraftCreateInp
     audienceLabel,
     summary,
   };
+}
+
+function parseNotificationDraftSend(body: unknown): NotificationDraftSendInput | null {
+  if (!body || typeof body !== "object") {
+    return null;
+  }
+
+  const candidate = body as Record<string, unknown>;
+  const actorLabel = typeof candidate.actorLabel === "string" ? candidate.actorLabel.trim() : "";
+
+  if (actorLabel.length === 0) {
+    return null;
+  }
+
+  return { actorLabel };
 }
 
 churchesRouter.use(async (req, res, next) => {
@@ -547,6 +565,10 @@ churchesRouter.get("/notification-drafts", async (_req, res) => {
   res.json({ data: await listNotificationDrafts() });
 });
 
+churchesRouter.get("/notification-executions", async (_req, res) => {
+  res.json({ data: await listNotificationExecutions() });
+});
+
 churchesRouter.post("/notification-drafts", async (req, res) => {
   const input = parseNotificationDraftCreate(req.body);
 
@@ -563,4 +585,22 @@ churchesRouter.post("/notification-drafts", async (req, res) => {
   }
 
   res.status(201).json({ data: draft });
+});
+
+churchesRouter.post("/notification-drafts/:draftId/send", async (req, res) => {
+  const input = parseNotificationDraftSend(req.body);
+
+  if (!input) {
+    res.status(400).json({ error: "invalid_notification_send" });
+    return;
+  }
+
+  const result = await sendNotificationDraftRecord(req.params.draftId, input);
+
+  if (!result) {
+    res.status(404).json({ error: "notification_draft_not_found_or_not_sendable" });
+    return;
+  }
+
+  res.status(201).json({ data: result });
 });

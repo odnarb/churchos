@@ -9,6 +9,8 @@ import type {
   EventUpdateInput,
   NotificationDraft,
   NotificationDraftCreateInput,
+  NotificationDraftSendInput,
+  NotificationExecution,
   Person,
   PersonCreateInput,
   PersonUpdateInput,
@@ -42,9 +44,12 @@ async function getJson<T>(path: string): Promise<T> {
 
 export async function loadDashboardData(): Promise<DashboardData> {
   try {
-    const [notificationDrafts, events, tasks, teams, people, activity] = await Promise.all([
+    const [notificationDrafts, notificationExecutions, events, tasks, teams, people, activity] = await Promise.all([
       getJson<{ data: NotificationDraft[] }>(
         `/churches/${demoChurchId}/notification-drafts`,
+      ),
+      getJson<{ data: NotificationExecution[] }>(
+        `/churches/${demoChurchId}/notification-executions`,
       ),
       getJson<{ data: Event[] }>(`/churches/${demoChurchId}/events`),
       getJson<{ data: Task[] }>(`/churches/${demoChurchId}/tasks`),
@@ -70,6 +75,7 @@ export async function loadDashboardData(): Promise<DashboardData> {
       people: people.data,
       activity: activity.data ?? demoActivity,
       notificationDrafts: notificationDrafts.data,
+      notificationExecutions: notificationExecutions.data,
     };
   } catch {
     return demoDashboardData;
@@ -617,6 +623,73 @@ export async function createNotificationDraft(
         summary: payload.summary,
         status: "prepared",
         createdAt: new Date().toISOString(),
+      },
+    };
+  }
+}
+
+export async function sendNotificationDraft(
+  draftId: string,
+  payload: NotificationDraftSendInput,
+): Promise<{
+  source: "mock-api" | "local-fallback";
+  draft: NotificationDraft;
+  execution: NotificationExecution;
+}> {
+  try {
+    const response = await fetch(
+      `${apiBaseUrl}/churches/${demoChurchId}/notification-drafts/${draftId}/send`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      },
+    );
+
+    if (!response.ok) {
+      throw new Error(`Request failed with ${response.status}`);
+    }
+
+    const result = (await response.json()) as {
+      data: { draft: NotificationDraft; execution: NotificationExecution };
+    };
+
+    return {
+      source: "mock-api",
+      draft: result.data.draft,
+      execution: result.data.execution,
+    };
+  } catch {
+    const currentDraft =
+      demoDashboardData.notificationDrafts.find((item) => item.id === draftId) ?? null;
+
+    if (!currentDraft) {
+      throw new Error("Notification draft not found.");
+    }
+
+    const draft: NotificationDraft = {
+      ...currentDraft,
+      status: "sent",
+    };
+
+    return {
+      source: "local-fallback",
+      draft,
+      execution: {
+        id: `local-notification-execution-${Date.now()}`,
+        churchId: demoChurchId,
+        draftId: draft.id,
+        targetType: draft.targetType,
+        targetId: draft.targetId,
+        channel: draft.channel,
+        audienceLabel: draft.audienceLabel,
+        summary: draft.summary,
+        actorLabel: payload.actorLabel,
+        status: "sent",
+        provider: "mock",
+        sentAt: new Date().toISOString(),
       },
     };
   }

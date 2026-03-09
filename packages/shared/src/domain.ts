@@ -127,7 +127,7 @@ export interface NotificationDraft {
   channel: "sms" | "email";
   audienceLabel: string;
   summary: string;
-  status: "prepared";
+  status: "prepared" | "sent";
   createdAt: string;
 }
 
@@ -137,6 +137,25 @@ export interface NotificationDraftCreateInput {
   channel: "sms" | "email";
   audienceLabel: string;
   summary: string;
+}
+
+export interface NotificationDraftSendInput {
+  actorLabel: string;
+}
+
+export interface NotificationExecution {
+  id: string;
+  churchId: string;
+  draftId: string;
+  targetType: "assignment" | "task";
+  targetId: string;
+  channel: "sms" | "email";
+  audienceLabel: string;
+  summary: string;
+  actorLabel: string;
+  status: "sent";
+  provider: "mock";
+  sentAt: string;
 }
 
 export interface Assignment {
