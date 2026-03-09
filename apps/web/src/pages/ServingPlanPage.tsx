@@ -4,7 +4,11 @@ import type { Assignment } from "../../../../packages/shared/src/domain.js";
 
 import { AppLink } from "../components/AppLink";
 import { OperatorHeader } from "../components/OperatorHeader";
-import { loadEventWorkspace, type EventWorkspaceData } from "../lib/api";
+import {
+  loadEventWorkspace,
+  type EventWorkspaceData,
+  updateAssignment,
+} from "../lib/api";
 
 interface ServingPlanPageProps {
   eventId: string;
@@ -22,6 +26,7 @@ function formatDate(value: string) {
 
 export function ServingPlanPage({ eventId, navigate }: ServingPlanPageProps) {
   const [data, setData] = useState<EventWorkspaceData | null>(null);
+  const [savingAssignmentId, setSavingAssignmentId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -131,7 +136,34 @@ export function ServingPlanPage({ eventId, navigate }: ServingPlanPageProps) {
 
             <div className="serving-grid">
               {data.assignmentsForEvent.map((assignment) => (
-                <AssignmentCard key={assignment.id} assignment={assignment} />
+                <AssignmentCard
+                  assignment={assignment}
+                  key={assignment.id}
+                  onChange={async (nextAssignment) => {
+                    setSavingAssignmentId(assignment.id);
+
+                    const result = await updateAssignment(data.event!.id, assignment.id, nextAssignment);
+
+                    setData((current) => {
+                      if (!current) {
+                        return current;
+                      }
+
+                      return {
+                        ...current,
+                        assignments: current.assignments.map((item) =>
+                          item.id === result.assignment.id ? result.assignment : item,
+                        ),
+                        assignmentsForEvent: current.assignmentsForEvent.map((item) =>
+                          item.id === result.assignment.id ? result.assignment : item,
+                        ),
+                      };
+                    });
+
+                    setSavingAssignmentId(null);
+                  }}
+                  saving={savingAssignmentId === assignment.id}
+                />
               ))}
             </div>
           </article>
@@ -170,7 +202,18 @@ export function ServingPlanPage({ eventId, navigate }: ServingPlanPageProps) {
   );
 }
 
-function AssignmentCard({ assignment }: { assignment: Assignment }) {
+function AssignmentCard({
+  assignment,
+  onChange,
+  saving,
+}: {
+  assignment: Assignment;
+  onChange: (nextAssignment: {
+    assigneeUserId: string | null;
+    status: Assignment["status"];
+  }) => Promise<void>;
+  saving: boolean;
+}) {
   const label =
     assignment.status === "confirmed"
       ? "Confirmed"
@@ -196,8 +239,32 @@ function AssignmentCard({ assignment }: { assignment: Assignment }) {
       </div>
       <p>{assignment.assigneeUserId ?? "No assignee yet"}</p>
       <div className="assignment-actions">
-        <span className="ghost-chip">Reassign</span>
-        <span className="ghost-chip">Notify</span>
+        <button
+          className="ghost-chip button-chip"
+          disabled={saving}
+          onClick={() =>
+            onChange({
+              assigneeUserId: "user-demo-volunteer",
+              status: "confirmed",
+            })
+          }
+          type="button"
+        >
+          {saving ? "Saving..." : "Confirm"}
+        </button>
+        <button
+          className="ghost-chip button-chip"
+          disabled={saving}
+          onClick={() =>
+            onChange({
+              assigneeUserId: null,
+              status: "unfilled",
+            })
+          }
+          type="button"
+        >
+          Needs coverage
+        </button>
       </div>
     </article>
   );

@@ -30,11 +30,20 @@ Define the first API surface that matches the v0 product wedge.
 - `POST /churches/:churchId/events/:eventId/assignments`
 - `PATCH /churches/:churchId/events/:eventId/assignments/:assignmentId`
 
+Patch body:
+
+- `status`
+- `assigneeUserId`
+
 ### Tasks
 
 - `GET /churches/:churchId/tasks`
 - `POST /churches/:churchId/tasks`
 - `PATCH /churches/:churchId/tasks/:taskId`
+
+Patch body:
+
+- `status`
 
 ### Teams
 

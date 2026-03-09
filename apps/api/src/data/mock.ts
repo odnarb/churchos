@@ -121,3 +121,13 @@ export const activity = [
     createdAt: "2026-03-08T00:00:00.000Z",
   },
 ];
+
+export function addActivity(message: string, type: string) {
+  activity.unshift({
+    id: `activity-${activity.length + 1}`,
+    churchId,
+    type,
+    message,
+    createdAt: new Date().toISOString(),
+  });
+}

@@ -4,7 +4,7 @@ import type { Task } from "../../../../packages/shared/src/domain.js";
 
 import { AppLink } from "../components/AppLink";
 import { OperatorHeader } from "../components/OperatorHeader";
-import { loadDashboardData } from "../lib/api";
+import { loadDashboardData, updateTask } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
 
 interface TasksPageProps {
@@ -22,6 +22,7 @@ function formatDate(value: string) {
 
 export function TasksPage({ navigate }: TasksPageProps) {
   const [data, setData] = useState<DashboardData | null>(null);
+  const [savingTaskId, setSavingTaskId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -98,7 +99,34 @@ export function TasksPage({ navigate }: TasksPageProps) {
 
             <div className="task-list">
               {activeTasks.map((task) => (
-                <TaskCard key={task.id} task={task} navigate={navigate} />
+                <TaskCard
+                  key={task.id}
+                  navigate={navigate}
+                  onChange={async (nextStatus) => {
+                    setSavingTaskId(task.id);
+
+                    const result = await updateTask(task.id, {
+                      status: nextStatus,
+                    });
+
+                    setData((current) => {
+                      if (!current) {
+                        return current;
+                      }
+
+                      return {
+                        ...current,
+                        tasks: current.tasks.map((item) =>
+                          item.id === result.task.id ? result.task : item,
+                        ),
+                      };
+                    });
+
+                    setSavingTaskId(null);
+                  }}
+                  saving={savingTaskId === task.id}
+                  task={task}
+                />
               ))}
             </div>
           </article>
@@ -119,9 +147,13 @@ function DetailStat({ label, value }: { label: string; value: string }) {
 
 function TaskCard({
   navigate,
+  onChange,
+  saving,
   task,
 }: {
   navigate: (pathname: string) => void;
+  onChange: (nextStatus: Task["status"]) => Promise<void>;
+  saving: boolean;
   task: Task;
 }) {
   return (
@@ -142,6 +174,14 @@ function TaskCard({
             Open event
           </AppLink>
         ) : null}
+        <button
+          className="ghost-chip button-chip"
+          disabled={saving}
+          onClick={() => onChange(task.status === "done" ? "open" : "done")}
+          type="button"
+        >
+          {saving ? "Saving..." : task.status === "done" ? "Reopen" : "Mark done"}
+        </button>
         <span className="ghost-chip">{task.dueAt ? `Due ${formatDate(task.dueAt)}` : "No due date"}</span>
       </div>
     </article>

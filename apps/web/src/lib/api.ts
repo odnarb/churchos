@@ -1,9 +1,11 @@
 import type {
   Assignment,
+  AssignmentUpdateInput,
   EarlyAccessLead,
   EarlyAccessLeadInput,
   Event,
   Task,
+  TaskUpdateInput,
   Team,
 } from "../../../../packages/shared/src/domain.js";
 
@@ -112,6 +114,101 @@ export async function submitEarlyAccessLead(
         createdAt: new Date().toISOString(),
         source: "landing-page",
         ...payload,
+      },
+    };
+  }
+}
+
+export async function updateAssignment(
+  eventId: string,
+  assignmentId: string,
+  payload: AssignmentUpdateInput,
+): Promise<{ source: "mock-api" | "local-fallback"; assignment: Assignment }> {
+  try {
+    const response = await fetch(
+      `${apiBaseUrl}/churches/${demoChurchId}/events/${eventId}/assignments/${assignmentId}`,
+      {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      },
+    );
+
+    if (!response.ok) {
+      throw new Error(`Request failed with ${response.status}`);
+    }
+
+    const result = (await response.json()) as { data: Assignment };
+
+    return {
+      source: "mock-api",
+      assignment: result.data,
+    };
+  } catch {
+    return {
+      source: "local-fallback",
+      assignment: {
+        ...(demoDashboardData.assignments.find((item) => item.id === assignmentId) ?? {
+          id: assignmentId,
+          churchId: demoChurchId,
+          eventId,
+          roleName: "Role",
+          assigneeUserId: null,
+          status: payload.status,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        }),
+        ...payload,
+        updatedAt: new Date().toISOString(),
+      },
+    };
+  }
+}
+
+export async function updateTask(
+  taskId: string,
+  payload: TaskUpdateInput,
+): Promise<{ source: "mock-api" | "local-fallback"; task: Task }> {
+  try {
+    const response = await fetch(`${apiBaseUrl}/churches/${demoChurchId}/tasks/${taskId}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Request failed with ${response.status}`);
+    }
+
+    const result = (await response.json()) as { data: Task };
+
+    return {
+      source: "mock-api",
+      task: result.data,
+    };
+  } catch {
+    return {
+      source: "local-fallback",
+      task: {
+        ...(demoDashboardData.tasks.find((item) => item.id === taskId) ?? {
+          id: taskId,
+          churchId: demoChurchId,
+          teamId: null,
+          eventId: null,
+          title: "Task",
+          description: "",
+          ownerUserId: "user-local",
+          dueAt: null,
+          status: payload.status,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        }),
+        ...payload,
+        updatedAt: new Date().toISOString(),
       },
     };
   }

@@ -71,6 +71,11 @@ export interface Assignment {
   updatedAt: string;
 }
 
+export interface AssignmentUpdateInput {
+  assigneeUserId: string | null;
+  status: AssignmentStatus;
+}
+
 export interface Task {
   id: string;
   churchId: string;
@@ -83,6 +88,10 @@ export interface Task {
   status: TaskStatus;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface TaskUpdateInput {
+  status: TaskStatus;
 }
 
 export interface EarlyAccessLeadInput {
