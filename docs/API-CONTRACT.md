@@ -140,6 +140,7 @@ Patch body:
 - `GET /churches/:churchId/notification-drafts`
 - `GET /churches/:churchId/notification-executions`
 - `POST /churches/:churchId/notification-drafts`
+- `PATCH /churches/:churchId/notification-drafts/:draftId`
 - `POST /churches/:churchId/notification-drafts/:draftId/send`
 
 Post body:
@@ -147,6 +148,16 @@ Post body:
 - `targetType`
 - `targetId`
 - `channel`
+- `audienceLabel`
+- `summary`
+- `emailSubject`
+- `emailBody`
+- `smsText`
+- `actionLabel`
+- `actionUrl`
+
+Patch body:
+
 - `audienceLabel`
 - `summary`
 - `emailSubject`

@@ -8,6 +8,7 @@ import type {
   EventUpdateInput,
   NotificationDraftCreateInput,
   NotificationDraftSendInput,
+  NotificationDraftUpdateInput,
   PersonCreateInput,
   PersonUpdateInput,
   TaskCreateInput,
@@ -20,6 +21,7 @@ import {
   createEventRecord,
   createAssignmentRecord,
   createNotificationDraftRecord,
+  updateNotificationDraftRecord,
   sendNotificationDraftRecord,
   createPersonRecord,
   createTaskRecord,
@@ -351,6 +353,47 @@ function parseNotificationDraftSend(body: unknown): NotificationDraftSendInput |
   return { actorLabel };
 }
 
+function parseNotificationDraftUpdate(body: unknown): NotificationDraftUpdateInput | null {
+  if (!body || typeof body !== "object") {
+    return null;
+  }
+
+  const candidate = body as Record<string, unknown>;
+  const audienceLabel =
+    typeof candidate.audienceLabel === "string" ? candidate.audienceLabel.trim() : "";
+  const summary = typeof candidate.summary === "string" ? candidate.summary.trim() : "";
+  const emailSubject =
+    typeof candidate.emailSubject === "string" ? candidate.emailSubject.trim() : null;
+  const emailBody =
+    typeof candidate.emailBody === "string" ? candidate.emailBody.trim() : null;
+  const smsText = typeof candidate.smsText === "string" ? candidate.smsText.trim() : null;
+  const actionLabel = candidate.actionLabel;
+  const actionUrl = candidate.actionUrl;
+
+  if (
+    audienceLabel.length === 0 ||
+    summary.length === 0 ||
+    (actionLabel !== null && actionLabel !== undefined && typeof actionLabel !== "string") ||
+    (actionUrl !== null && actionUrl !== undefined && typeof actionUrl !== "string")
+  ) {
+    return null;
+  }
+
+  return {
+    audienceLabel,
+    summary,
+    emailSubject,
+    emailBody,
+    smsText,
+    actionLabel: typeof actionLabel === "string" && actionLabel.trim().length > 0
+      ? actionLabel.trim()
+      : null,
+    actionUrl: typeof actionUrl === "string" && actionUrl.trim().length > 0
+      ? actionUrl.trim()
+      : null,
+  };
+}
+
 churchesRouter.use(async (req, res, next) => {
   if (req.params.churchId !== (await getChurchId())) {
     res.status(404).json({
@@ -662,6 +705,24 @@ churchesRouter.post("/notification-drafts", async (req, res) => {
   }
 
   res.status(201).json({ data: draft });
+});
+
+churchesRouter.patch("/notification-drafts/:draftId", async (req, res) => {
+  const input = parseNotificationDraftUpdate(req.body);
+
+  if (!input) {
+    res.status(400).json({ error: "invalid_notification_draft_update" });
+    return;
+  }
+
+  const draft = await updateNotificationDraftRecord(req.params.draftId, input);
+
+  if (!draft) {
+    res.status(404).json({ error: "notification_draft_not_found" });
+    return;
+  }
+
+  res.json({ data: draft });
 });
 
 churchesRouter.post("/notification-drafts/:draftId/send", async (req, res) => {

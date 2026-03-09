@@ -12,6 +12,7 @@ import type {
   NotificationDraft,
   NotificationDraftCreateInput,
   NotificationDraftSendInput,
+  NotificationDraftUpdateInput,
   NotificationExecution,
   Person,
   PersonCreateInput,
@@ -813,6 +814,56 @@ export async function createNotificationDraft(
         actionUrl: payload.actionUrl,
         status: "prepared",
         createdAt: new Date().toISOString(),
+      },
+    };
+  }
+}
+
+export async function updateNotificationDraft(
+  draftId: string,
+  payload: NotificationDraftUpdateInput,
+): Promise<{ source: "mock-api" | "local-fallback"; draft: NotificationDraft }> {
+  try {
+    const response = await fetch(
+      `${apiBaseUrl}/churches/${demoChurchId}/notification-drafts/${draftId}`,
+      {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      },
+    );
+
+    if (!response.ok) {
+      throw new Error(`Request failed with ${response.status}`);
+    }
+
+    const result = (await response.json()) as { data: NotificationDraft };
+
+    return {
+      source: "mock-api",
+      draft: result.data,
+    };
+  } catch {
+    const currentDraft =
+      demoDashboardData.notificationDrafts.find((item) => item.id === draftId) ?? null;
+
+    if (!currentDraft) {
+      throw new Error("Notification draft not found.");
+    }
+
+    return {
+      source: "local-fallback",
+      draft: {
+        ...currentDraft,
+        audienceLabel: payload.audienceLabel,
+        summary: payload.summary,
+        emailSubject: currentDraft.channel === "email" ? payload.emailSubject : null,
+        emailBody: currentDraft.channel === "email" ? payload.emailBody : null,
+        smsText: currentDraft.channel === "sms" ? payload.smsText : null,
+        actionLabel: payload.actionLabel,
+        actionUrl: payload.actionUrl,
       },
     };
   }

@@ -149,6 +149,16 @@ export interface NotificationDraftCreateInput {
   actionUrl: string | null;
 }
 
+export interface NotificationDraftUpdateInput {
+  audienceLabel: string;
+  summary: string;
+  emailSubject: string | null;
+  emailBody: string | null;
+  smsText: string | null;
+  actionLabel: string | null;
+  actionUrl: string | null;
+}
+
 export interface NotificationDraftSendInput {
   actorLabel: string;
 }

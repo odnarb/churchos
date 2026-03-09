@@ -16,6 +16,7 @@ import type {
   NotificationDraft,
   NotificationDraftCreateInput,
   NotificationDraftSendInput,
+  NotificationDraftUpdateInput,
   NotificationExecution,
   Person,
   PersonCreateInput,
@@ -777,6 +778,43 @@ export async function createNotificationDraftRecord(input: NotificationDraftCrea
       database,
       `Notification draft prepared for ${draft.audienceLabel}.`,
       "notification.prepared",
+    );
+
+    return draft;
+  });
+}
+
+export async function updateNotificationDraftRecord(
+  draftId: string,
+  input: NotificationDraftUpdateInput,
+) {
+  return mutateDatabase((database) => {
+    const draft = database.notificationDrafts.find((item) => item.id === draftId) ?? null;
+
+    if (!draft || draft.status !== "prepared") {
+      return null;
+    }
+
+    const hasChannelContent = draft.channel === "email"
+      ? Boolean(input.emailSubject && input.emailBody)
+      : Boolean(input.smsText);
+
+    if (!hasChannelContent) {
+      return null;
+    }
+
+    draft.audienceLabel = input.audienceLabel;
+    draft.summary = input.summary;
+    draft.emailSubject = draft.channel === "email" ? input.emailSubject : null;
+    draft.emailBody = draft.channel === "email" ? input.emailBody : null;
+    draft.smsText = draft.channel === "sms" ? input.smsText : null;
+    draft.actionLabel = input.actionLabel;
+    draft.actionUrl = input.actionUrl;
+
+    addActivity(
+      database,
+      `Notification draft updated for ${draft.audienceLabel}.`,
+      "notification.updated",
     );
 
     return draft;

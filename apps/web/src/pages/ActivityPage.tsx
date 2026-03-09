@@ -1,8 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+
+import type {
+  NotificationDraft,
+  NotificationDraftUpdateInput,
+} from "../../../../packages/shared/src/domain.js";
 
 import { AppLink } from "../components/AppLink";
 import { OperatorHeader } from "../components/OperatorHeader";
-import { loadDashboardData, sendNotificationDraft } from "../lib/api";
+import { loadDashboardData, sendNotificationDraft, updateNotificationDraft } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
 import type { OperatorSession } from "../lib/session";
 
@@ -61,12 +66,28 @@ function activityTone(type: string) {
   return "green";
 }
 
+function buildDraftEditorState(draft: NotificationDraft): NotificationDraftUpdateInput {
+  return {
+    audienceLabel: draft.audienceLabel,
+    summary: draft.summary,
+    emailSubject: draft.emailSubject,
+    emailBody: draft.emailBody,
+    smsText: draft.smsText,
+    actionLabel: draft.actionLabel,
+    actionUrl: draft.actionUrl,
+  };
+}
+
 export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps) {
   const [data, setData] = useState<DashboardData | null>(null);
   const [activeFilter, setActiveFilter] = useState<ActivityFilter>("all");
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastLoadedAt, setLastLoadedAt] = useState<string | null>(null);
   const [sendingDraftId, setSendingDraftId] = useState<string | null>(null);
+  const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
+  const [savingDraftId, setSavingDraftId] = useState<string | null>(null);
+  const [draftEditor, setDraftEditor] = useState<NotificationDraftUpdateInput | null>(null);
+  const [draftEditorError, setDraftEditorError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -183,6 +204,104 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
     </>
   );
 
+  const openDraftEditor = (draft: NotificationDraft) => {
+    setEditingDraftId(draft.id);
+    setDraftEditor(buildDraftEditorState(draft));
+    setDraftEditorError(null);
+  };
+
+  const closeDraftEditor = () => {
+    setEditingDraftId(null);
+    setDraftEditor(null);
+    setDraftEditorError(null);
+  };
+
+  const onSaveDraft = async (event: FormEvent<HTMLFormElement>, draft: NotificationDraft) => {
+    event.preventDefault();
+
+    if (!draftEditor) {
+      return;
+    }
+
+    if (draftEditor.audienceLabel.trim().length === 0 || draftEditor.summary.trim().length === 0) {
+      setDraftEditorError("Audience and summary are required.");
+      return;
+    }
+
+    if (
+      draft.channel === "email" &&
+      (
+        !draftEditor.emailSubject ||
+        draftEditor.emailSubject.trim().length === 0 ||
+        !draftEditor.emailBody ||
+        draftEditor.emailBody.trim().length === 0
+      )
+    ) {
+      setDraftEditorError("Email drafts need both a subject and body.");
+      return;
+    }
+
+    if (draft.channel === "sms" && (!draftEditor.smsText || draftEditor.smsText.trim().length === 0)) {
+      setDraftEditorError("SMS drafts need a text body.");
+      return;
+    }
+
+    setSavingDraftId(draft.id);
+    setDraftEditorError(null);
+
+    const payload: NotificationDraftUpdateInput = {
+      audienceLabel: draftEditor.audienceLabel.trim(),
+      summary: draftEditor.summary.trim(),
+      emailSubject:
+        draft.channel === "email" && draftEditor.emailSubject
+          ? draftEditor.emailSubject.trim()
+          : null,
+      emailBody:
+        draft.channel === "email" && draftEditor.emailBody
+          ? draftEditor.emailBody.trim()
+          : null,
+      smsText:
+        draft.channel === "sms" && draftEditor.smsText
+          ? draftEditor.smsText.trim()
+          : null,
+      actionLabel: draftEditor.actionLabel?.trim() ? draftEditor.actionLabel.trim() : null,
+      actionUrl: draftEditor.actionUrl?.trim() ? draftEditor.actionUrl.trim() : null,
+    };
+
+    try {
+      const result = await updateNotificationDraft(draft.id, payload);
+
+      setData((current) => {
+        if (!current) {
+          return current;
+        }
+
+        return {
+          ...current,
+          notificationDrafts: current.notificationDrafts.map((item) =>
+            item.id === result.draft.id ? result.draft : item,
+          ),
+          activity: [
+            {
+              id: `local-activity-notification-update-${result.draft.id}`,
+              churchId: result.draft.churchId,
+              type: "notification.updated",
+              message: `Notification draft updated for ${result.draft.audienceLabel}.`,
+              createdAt: new Date().toISOString(),
+            },
+            ...current.activity,
+          ],
+        };
+      });
+
+      closeDraftEditor();
+    } catch {
+      setDraftEditorError("Something went wrong while saving the draft.");
+    } finally {
+      setSavingDraftId(null);
+    }
+  };
+
   return (
     <div className="app-shell">
       <div className="app-grid" />
@@ -233,12 +352,178 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
                         {item.channel.toUpperCase()} to {item.audienceLabel}
                       </p>
                       {renderNotificationAction(item.actionLabel, item.actionUrl, item.id)}
+                      {editingDraftId === item.id && draftEditor ? (
+                        <form className="detail-form" onSubmit={(event) => void onSaveDraft(event, item)}>
+                          <label className="field">
+                            <span>Audience label</span>
+                            <input
+                              onChange={(event) =>
+                                setDraftEditor((current) =>
+                                  current
+                                    ? {
+                                        ...current,
+                                        audienceLabel: event.target.value,
+                                      }
+                                    : current,
+                                )
+                              }
+                              type="text"
+                              value={draftEditor.audienceLabel}
+                            />
+                          </label>
+                          <label className="field field-full">
+                            <span>Summary</span>
+                            <input
+                              onChange={(event) =>
+                                setDraftEditor((current) =>
+                                  current
+                                    ? {
+                                        ...current,
+                                        summary: event.target.value,
+                                      }
+                                    : current,
+                                )
+                              }
+                              type="text"
+                              value={draftEditor.summary}
+                            />
+                          </label>
+                          {item.channel === "email" ? (
+                            <>
+                              <label className="field">
+                                <span>Email subject</span>
+                                <input
+                                  onChange={(event) =>
+                                    setDraftEditor((current) =>
+                                      current
+                                        ? {
+                                            ...current,
+                                            emailSubject: event.target.value,
+                                          }
+                                        : current,
+                                    )
+                                  }
+                                  type="text"
+                                  value={draftEditor.emailSubject ?? ""}
+                                />
+                              </label>
+                              <label className="field field-full">
+                                <span>Email body</span>
+                                <textarea
+                                  onChange={(event) =>
+                                    setDraftEditor((current) =>
+                                      current
+                                        ? {
+                                            ...current,
+                                            emailBody: event.target.value,
+                                          }
+                                        : current,
+                                    )
+                                  }
+                                  rows={4}
+                                  value={draftEditor.emailBody ?? ""}
+                                />
+                              </label>
+                            </>
+                          ) : (
+                            <label className="field field-full">
+                              <span>SMS text</span>
+                              <textarea
+                                onChange={(event) =>
+                                  setDraftEditor((current) =>
+                                    current
+                                      ? {
+                                          ...current,
+                                          smsText: event.target.value,
+                                        }
+                                      : current,
+                                  )
+                                }
+                                rows={4}
+                                value={draftEditor.smsText ?? ""}
+                              />
+                            </label>
+                          )}
+                          <label className="field">
+                            <span>Action label</span>
+                            <input
+                              onChange={(event) =>
+                                setDraftEditor((current) =>
+                                  current
+                                    ? {
+                                        ...current,
+                                        actionLabel: event.target.value,
+                                      }
+                                    : current,
+                                )
+                              }
+                              placeholder="Open response page"
+                              type="text"
+                              value={draftEditor.actionLabel ?? ""}
+                            />
+                          </label>
+                          <label className="field">
+                            <span>Action URL</span>
+                            <input
+                              onChange={(event) =>
+                                setDraftEditor((current) =>
+                                  current
+                                    ? {
+                                        ...current,
+                                        actionUrl: event.target.value,
+                                      }
+                                    : current,
+                                )
+                              }
+                              placeholder="/respond/assignments/assignment-1"
+                              type="text"
+                              value={draftEditor.actionUrl ?? ""}
+                            />
+                          </label>
+                          <div className="form-actions">
+                            <button
+                              className="secondary-button"
+                              disabled={savingDraftId === item.id}
+                              type="submit"
+                            >
+                              {savingDraftId === item.id ? "Saving..." : "Save draft"}
+                            </button>
+                            <button
+                              className="ghost-chip button-chip"
+                              onClick={closeDraftEditor}
+                              type="button"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                          {draftEditorError ? (
+                            <p className="form-error" role="alert">
+                              {draftEditorError}
+                            </p>
+                          ) : null}
+                        </form>
+                      ) : null}
                     </div>
                     <div className="activity-row-meta">
                       <span className="status-pill green">{item.targetType}</span>
                       <button
                         className="ghost-chip button-chip"
-                        disabled={sendingDraftId === item.id}
+                        disabled={sendingDraftId === item.id || savingDraftId === item.id}
+                        onClick={() => {
+                          if (editingDraftId === item.id) {
+                            closeDraftEditor();
+                            return;
+                          }
+
+                          openDraftEditor(item);
+                        }}
+                        type="button"
+                      >
+                        {editingDraftId === item.id ? "Close editor" : "Edit draft"}
+                      </button>
+                      <button
+                        className="ghost-chip button-chip"
+                        disabled={sendingDraftId === item.id || savingDraftId === item.id}
                         onClick={async () => {
                           setSendingDraftId(item.id);
 
