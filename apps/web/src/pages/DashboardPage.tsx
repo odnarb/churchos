@@ -90,6 +90,12 @@ export function DashboardPage({ navigate }: DashboardPageProps) {
         </div>
 
         <div className="topbar-actions">
+          <AppLink className="ghost-link" href="/app/tasks" navigate={navigate}>
+            Tasks
+          </AppLink>
+          <AppLink className="ghost-link" href="/app/activity" navigate={navigate}>
+            Activity
+          </AppLink>
           <AppLink className="ghost-link" href="/" navigate={navigate}>
             Back to landing page
           </AppLink>
@@ -175,7 +181,9 @@ export function DashboardPage({ navigate }: DashboardPageProps) {
                 <p className="section-label">Follow-Up Queue</p>
                 <h2>Tasks that still need motion</h2>
               </div>
-              <span className="ghost-chip">{openTaskCount} active</span>
+              <AppLink className="ghost-chip" href="/app/tasks" navigate={navigate}>
+                {openTaskCount} active
+              </AppLink>
             </div>
 
             <div className="task-list">
@@ -191,7 +199,9 @@ export function DashboardPage({ navigate }: DashboardPageProps) {
                 <p className="section-label">Activity</p>
                 <h2>Recent updates</h2>
               </div>
-              <span className="ghost-chip">{data.activity.length} items</span>
+              <AppLink className="ghost-chip" href="/app/activity" navigate={navigate}>
+                {data.activity.length} items
+              </AppLink>
             </div>
 
             <div className="activity-list">

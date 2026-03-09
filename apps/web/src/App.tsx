@@ -4,6 +4,8 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { EventPage } from "./pages/EventPage";
 import { LandingPage } from "./pages/LandingPage";
 import { ServingPlanPage } from "./pages/ServingPlanPage";
+import { TasksPage } from "./pages/TasksPage";
+import { ActivityPage } from "./pages/ActivityPage";
 import { parseAppRoute } from "./lib/routes";
 
 function getPathname() {
@@ -46,6 +48,14 @@ export function App() {
 
   if (route.kind === "serving") {
     return <ServingPlanPage eventId={route.eventId} navigate={navigate} />;
+  }
+
+  if (route.kind === "tasks") {
+    return <TasksPage navigate={navigate} />;
+  }
+
+  if (route.kind === "activity") {
+    return <ActivityPage navigate={navigate} />;
   }
 
   return <LandingPage navigate={navigate} />;

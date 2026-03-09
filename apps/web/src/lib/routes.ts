@@ -2,7 +2,9 @@ export type AppRoute =
   | { kind: "landing" }
   | { kind: "dashboard" }
   | { kind: "event"; eventId: string }
-  | { kind: "serving"; eventId: string };
+  | { kind: "serving"; eventId: string }
+  | { kind: "tasks" }
+  | { kind: "activity" };
 
 export function parseAppRoute(pathname: string): AppRoute {
   const normalized = pathname.replace(/\/+$/, "") || "/";
@@ -23,6 +25,14 @@ export function parseAppRoute(pathname: string): AppRoute {
       kind: "serving",
       eventId: normalized.slice("/app/serving/".length),
     };
+  }
+
+  if (normalized === "/app/tasks") {
+    return { kind: "tasks" };
+  }
+
+  if (normalized === "/app/activity") {
+    return { kind: "activity" };
   }
 
   return { kind: "landing" };
