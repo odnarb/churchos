@@ -73,6 +73,9 @@ export function TasksPage({ navigate }: TasksPageProps) {
           <AppLink className="ghost-link" href="/app" navigate={navigate}>
             Dashboard
           </AppLink>
+          <AppLink className="ghost-link" href="/app/calendar" navigate={navigate}>
+            Calendar
+          </AppLink>
           <AppLink className="ghost-link" href="/app/activity" navigate={navigate}>
             Activity
           </AppLink>

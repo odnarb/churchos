@@ -90,6 +90,9 @@ export function DashboardPage({ navigate }: DashboardPageProps) {
         </div>
 
         <div className="topbar-actions">
+          <AppLink className="ghost-link" href="/app/calendar" navigate={navigate}>
+            Calendar
+          </AppLink>
           <AppLink className="ghost-link" href="/app/tasks" navigate={navigate}>
             Tasks
           </AppLink>
@@ -141,9 +144,9 @@ export function DashboardPage({ navigate }: DashboardPageProps) {
                 <p className="section-label">Calendar Snapshot</p>
                 <h2>Upcoming events</h2>
               </div>
-              <span className="ghost-chip">
+              <AppLink className="ghost-chip" href="/app/calendar" navigate={navigate}>
                 {nextEvent ? formatDate(nextEvent.startsAt) : "No events"}
-              </span>
+              </AppLink>
             </div>
 
             <div className="event-stack">

@@ -69,6 +69,9 @@ export function ActivityPage({ navigate }: ActivityPageProps) {
           <AppLink className="ghost-link" href="/app" navigate={navigate}>
             Dashboard
           </AppLink>
+          <AppLink className="ghost-link" href="/app/calendar" navigate={navigate}>
+            Calendar
+          </AppLink>
           <AppLink className="ghost-link" href="/app/tasks" navigate={navigate}>
             Tasks
           </AppLink>

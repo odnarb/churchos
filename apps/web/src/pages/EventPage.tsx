@@ -73,6 +73,12 @@ export function EventPage({ eventId, navigate }: EventPageProps) {
           <AppLink className="ghost-link" href="/app" navigate={navigate}>
             Back to dashboard
           </AppLink>
+          <AppLink className="ghost-link" href="/app/calendar" navigate={navigate}>
+            Calendar
+          </AppLink>
+          <AppLink className="ghost-link" href="/app/tasks" navigate={navigate}>
+            Tasks
+          </AppLink>
           <AppLink
             className="ghost-link"
             href={`/app/serving/${data.event.id}`}

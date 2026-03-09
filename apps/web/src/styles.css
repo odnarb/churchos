@@ -680,6 +680,59 @@ h3 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.calendar-day-list,
+.calendar-event-list {
+  display: grid;
+  gap: 18px;
+}
+
+.calendar-day-group {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.58);
+  padding: 18px;
+  display: grid;
+  gap: 16px;
+}
+
+.calendar-day-header,
+.calendar-event-card,
+.calendar-event-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.calendar-event-card {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.82);
+  padding: 18px;
+}
+
+.calendar-event-time {
+  min-width: 90px;
+  display: grid;
+  gap: 4px;
+}
+
+.calendar-event-time strong {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.4rem;
+}
+
+.calendar-event-time span,
+.calendar-event-head p {
+  color: var(--ink-soft);
+}
+
+.calendar-event-body {
+  flex: 1;
+  display: grid;
+  gap: 12px;
+}
+
 .assignment-card {
   border-radius: var(--radius-lg);
   border: 1px solid var(--line);
@@ -875,7 +928,8 @@ h3 {
   .detail-grid,
   .detail-stat-grid,
   .serving-grid,
-  .detail-keylist {
+  .detail-keylist,
+  .calendar-event-card {
     grid-template-columns: 1fr;
   }
 
