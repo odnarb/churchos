@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 
-import type { Task, TaskCreateInput } from "../../../../packages/shared/src/domain.js";
+import type { Task, TaskCreateInput, TaskUpdateInput } from "../../../../packages/shared/src/domain.js";
 
 import { AppLink } from "../components/AppLink";
 import { OperatorHeader } from "../components/OperatorHeader";
@@ -21,6 +21,18 @@ function formatDate(value: string) {
     hour: "numeric",
     minute: "2-digit",
   }).format(new Date(value));
+}
+
+function toDateTimeLocalValue(value: string | null) {
+  if (!value) {
+    return "";
+  }
+
+  const date = new Date(value);
+  const offset = date.getTimezoneOffset();
+  const local = new Date(date.getTime() - offset * 60_000);
+
+  return local.toISOString().slice(0, 16);
 }
 
 export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
@@ -292,15 +304,14 @@ export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
             <div className="task-list">
               {activeTasks.map((task) => (
                 <TaskCard
+                  events={data.events}
                   eventTitle={data.events.find((item) => item.id === task.eventId)?.title ?? null}
                   key={task.id}
                   navigate={navigate}
-                  onChange={async (nextStatus) => {
+                  onChange={async (payload) => {
                     setSavingTaskId(task.id);
 
-                    const result = await updateTask(task.id, {
-                      status: nextStatus,
-                    });
+                    const result = await updateTask(task.id, payload);
 
                     setData((current) => {
                       if (!current) {
@@ -339,18 +350,39 @@ function DetailStat({ label, value }: { label: string; value: string }) {
 }
 
 function TaskCard({
+  events,
   eventTitle,
   navigate,
   onChange,
   saving,
   task,
 }: {
+  events: Array<{ id: string; title: string }>;
   eventTitle: string | null;
   navigate: (pathname: string) => void;
-  onChange: (nextStatus: Task["status"]) => Promise<void>;
+  onChange: (payload: TaskUpdateInput) => Promise<void>;
   saving: boolean;
   task: Task;
 }) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [draft, setDraft] = useState({
+    title: task.title,
+    description: task.description,
+    eventId: task.eventId ?? "",
+    dueAt: toDateTimeLocalValue(task.dueAt),
+    status: task.status,
+  });
+
+  useEffect(() => {
+    setDraft({
+      title: task.title,
+      description: task.description,
+      eventId: task.eventId ?? "",
+      dueAt: toDateTimeLocalValue(task.dueAt),
+      status: task.status,
+    });
+  }, [task]);
+
   return (
     <article className="task-card">
       <div className="task-card-head">
@@ -363,6 +395,127 @@ function TaskCard({
         </span>
       </div>
       <p>{task.description}</p>
+      {isEditing ? (
+        <form
+          className="detail-form"
+          onSubmit={async (event) => {
+            event.preventDefault();
+
+            const title = draft.title.trim();
+            const description = draft.description.trim();
+
+            if (title.length === 0 || description.length === 0) {
+              return;
+            }
+
+            await onChange({
+              title,
+              description,
+              eventId: draft.eventId.trim().length > 0 ? draft.eventId : null,
+              dueAt: draft.dueAt.trim().length > 0 ? new Date(draft.dueAt).toISOString() : null,
+              status: draft.status,
+            });
+            setIsEditing(false);
+          }}
+        >
+          <label className="field">
+            <span>Title</span>
+            <input
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  title: event.target.value,
+                }))
+              }
+              type="text"
+              value={draft.title}
+            />
+          </label>
+          <label className="field">
+            <span>Status</span>
+            <select
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  status: event.target.value as Task["status"],
+                }))
+              }
+              value={draft.status}
+            >
+              <option value="open">Open</option>
+              <option value="blocked">Blocked</option>
+              <option value="done">Done</option>
+            </select>
+          </label>
+          <label className="field field-full">
+            <span>Description</span>
+            <textarea
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  description: event.target.value,
+                }))
+              }
+              rows={3}
+              value={draft.description}
+            />
+          </label>
+          <label className="field">
+            <span>Related event</span>
+            <select
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  eventId: event.target.value,
+                }))
+              }
+              value={draft.eventId}
+            >
+              <option value="">No linked event</option>
+              {events.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>Due at</span>
+            <input
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  dueAt: event.target.value,
+                }))
+              }
+              type="datetime-local"
+              value={draft.dueAt}
+            />
+          </label>
+          <div className="form-actions">
+            <button className="primary-button" disabled={saving} type="submit">
+              {saving ? "Saving..." : "Save task"}
+            </button>
+            <button
+              className="secondary-button"
+              disabled={saving}
+              onClick={() => {
+                setDraft({
+                  title: task.title,
+                  description: task.description,
+                  eventId: task.eventId ?? "",
+                  dueAt: toDateTimeLocalValue(task.dueAt),
+                  status: task.status,
+                });
+                setIsEditing(false);
+              }}
+              type="button"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : null}
       <div className="card-link-row">
         {task.eventId ? (
           <AppLink className="inline-link" href={`/app/events/${task.eventId}`} navigate={navigate}>
@@ -372,10 +525,26 @@ function TaskCard({
         <button
           className="ghost-chip button-chip"
           disabled={saving}
-          onClick={() => onChange(task.status === "done" ? "open" : "done")}
+          onClick={() =>
+            onChange({
+              title: task.title,
+              description: task.description,
+              eventId: task.eventId,
+              dueAt: task.dueAt,
+              status: task.status === "done" ? "open" : "done",
+            })
+          }
           type="button"
         >
           {saving ? "Saving..." : task.status === "done" ? "Reopen" : "Mark done"}
+        </button>
+        <button
+          className="ghost-chip button-chip"
+          disabled={saving}
+          onClick={() => setIsEditing((current) => !current)}
+          type="button"
+        >
+          {isEditing ? "Close editor" : "Edit task"}
         </button>
         <span className="ghost-chip">{task.dueAt ? `Due ${formatDate(task.dueAt)}` : "No due date"}</span>
       </div>

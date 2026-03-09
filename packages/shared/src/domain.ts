@@ -130,7 +130,11 @@ export interface TaskCreateInput {
 }
 
 export interface TaskUpdateInput {
+  description: string;
+  dueAt: string | null;
+  eventId: string | null;
   status: TaskStatus;
+  title: string;
 }
 
 export interface EarlyAccessLeadInput {

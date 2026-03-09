@@ -257,6 +257,9 @@ export async function updateTask(
           updatedAt: new Date().toISOString(),
         }),
         ...payload,
+        teamId: payload.eventId
+          ? demoDashboardData.events.find((item) => item.id === payload.eventId)?.teamId ?? null
+          : null,
         updatedAt: new Date().toISOString(),
       },
     };

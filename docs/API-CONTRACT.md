@@ -74,6 +74,10 @@ Post body:
 
 Patch body:
 
+- `title`
+- `description`
+- `eventId`
+- `dueAt`
 - `status`
 
 ### Teams

@@ -256,10 +256,19 @@ export async function updateTaskRecord(taskId: string, update: TaskUpdateInput) 
       return null;
     }
 
+    const event = update.eventId
+      ? database.events.find((item) => item.id === update.eventId) ?? null
+      : null;
+
+    task.title = update.title;
+    task.description = update.description;
+    task.eventId = update.eventId;
+    task.teamId = event?.teamId ?? null;
+    task.dueAt = update.dueAt;
     task.status = update.status;
     task.updatedAt = new Date().toISOString();
 
-    addActivity(database, `${task.title} marked ${task.status}.`, "task.updated");
+    addActivity(database, `${task.title} updated. Status is now ${task.status}.`, "task.updated");
 
     return task;
   });

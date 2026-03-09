@@ -82,13 +82,30 @@ function parseTaskUpdate(body: unknown): TaskUpdateInput | null {
   }
 
   const candidate = body as Record<string, unknown>;
+  const title = typeof candidate.title === "string" ? candidate.title.trim() : "";
+  const description =
+    typeof candidate.description === "string" ? candidate.description.trim() : "";
+  const eventId = candidate.eventId;
+  const dueAt = candidate.dueAt;
   const status = candidate.status;
 
-  if (status !== "open" && status !== "blocked" && status !== "done") {
+  if (
+    title.length === 0 ||
+    description.length === 0 ||
+    status !== "open" && status !== "blocked" && status !== "done" ||
+    (eventId !== undefined && eventId !== null && typeof eventId !== "string") ||
+    (dueAt !== undefined && dueAt !== null && typeof dueAt !== "string")
+  ) {
     return null;
   }
 
-  return { status };
+  return {
+    title,
+    description,
+    eventId: typeof eventId === "string" && eventId.trim().length > 0 ? eventId.trim() : null,
+    dueAt: typeof dueAt === "string" && dueAt.trim().length > 0 ? dueAt.trim() : null,
+    status,
+  };
 }
 
 function parseTaskCreate(body: unknown): TaskCreateInput | null {
@@ -305,6 +322,11 @@ churchesRouter.patch("/tasks/:taskId", async (req, res) => {
 
   if (!update) {
     res.status(400).json({ error: "invalid_task_update" });
+    return;
+  }
+
+  if (update.eventId && !(await findEvent(update.eventId))) {
+    res.status(400).json({ error: "invalid_event_reference" });
     return;
   }
 
