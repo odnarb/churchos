@@ -23,8 +23,15 @@ Use one of these:
 - `demo-complete`
 - `pilot-candidate`
 - `pilot-active`
+- `closed-won`
 - `nurture`
 - `closed-lost`
+
+Use `closed-won` when the church has actually agreed to move forward:
+
+- pilot confirmed
+- paid pilot confirmed
+- or clear onboarding/start work is approved
 
 ## Priority Tier
 
@@ -42,11 +49,13 @@ Use `1-5` for each:
   - how likely they are to feel weekly coordination pain
 - `warmth_score`
   - how strong the intro or relationship path is
+- `champion_strength`
+  - how strong the internal believer is who will pull the process forward
 
 Simple ranking formula:
 
 - start with `A` tier first
-- inside each tier, prioritize higher `fit_score + pain_score + warmth_score`
+- inside each tier, prioritize higher `fit_score + pain_score + warmth_score + champion_strength`
 
 ## Buyer Fit
 
@@ -59,6 +68,18 @@ Suggested values:
 Use `buyer_fit` for purchasing influence.
 Use `user_fit` for likelihood they would live in the product weekly.
 
+## Urgency Window
+
+Suggested values:
+
+- `this-week`
+- `this-month`
+- `this-quarter`
+- `next-quarter`
+- `no-deadline`
+
+This keeps you from treating polite interest like active demand.
+
 ## Cadence Steps
 
 - `step-0`: research target
@@ -68,6 +89,8 @@ Use `user_fit` for likelihood they would live in the product weekly.
 - `step-4`: booked demo
 - `step-5`: post-demo follow-up
 - `step-6`: pilot discussion
+- `step-7`: pilot check-in
+- `step-8`: account handoff
 
 ## Next Touch Types
 
@@ -82,6 +105,25 @@ Suggested values:
 - `run-demo`
 - `post-demo-follow-up`
 - `pilot-conversation`
+- `pilot-check-in`
+- `account-handoff`
+- `nurture-follow-up`
+
+## Pilot-Specific Fields
+
+These matter once a contact reaches `pilot-candidate` or later:
+
+- `demo_date`
+- `decision_date`
+- `pilot_scope`
+- `pilot_success_metric`
+
+Use them to force clarity on:
+
+- when the demo happened
+- when a yes/no decision should happen
+- what part of church operations the pilot actually covers
+- how you will know the pilot was successful
 
 ## Minimum Fields To Fill
 
@@ -116,12 +158,42 @@ Update immediately:
 - `next_action`
 - `notes`
 
+## Minimum Fields For Pilot-Stage Records
+
+For `pilot-candidate`, `pilot-active`, or `closed-won`, also fill:
+
+- `champion_strength`
+- `urgency_window`
+- `demo_date`
+- `decision_date`
+- `pilot_scope`
+- `pilot_success_metric`
+
+If these are blank, the opportunity is less real than it looks.
+
 ## Recommended Weekly Rhythm
 
 - Monday: add and score new targets
 - Tuesday: first outreach wave
 - Thursday: follow-up wave
 - Friday: review replies, demos, and next actions
+
+## Recommendation For V0 Pilots
+
+Keep pilot scope narrow.
+
+Good pilot scope examples:
+
+- one staff ops team
+- one weekly service workflow
+- serving coverage plus follow-up tasks
+
+Good pilot success metrics:
+
+- weekly active operator usage
+- reduction in unfilled roles
+- faster volunteer confirmations
+- fewer follow-up items lost after Sunday
 
 ## Recommendation
 
