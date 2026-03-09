@@ -11,6 +11,7 @@ Define the current prototype auth and authorization posture.
 - operator access is seeded through demo accounts
 - route gating is role-aware in the web app
 - `/churches/:churchId/*` now requires a valid operator session
+- session storage is currently in-memory on the API, so restart clears active sessions
 
 ## Seeded Demo Roles
 

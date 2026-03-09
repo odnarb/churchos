@@ -14,8 +14,9 @@ This repository starts with product docs first so the build is driven by a real 
 ## Current State
 
 - marketing landing page in `apps/web`
-- operator dashboard prototype in `apps/web`
+- operator portal with dashboard, calendar, events, serving, tasks, activity, people, and teams
 - Express API in `apps/api` with mock or local Firestore persistence
+- backend-backed demo auth with HTTP-only cookie sessions
 - shared domain types in `packages/shared`
 
 ## Docs
@@ -25,6 +26,7 @@ This repository starts with product docs first so the build is driven by a real 
 - `docs/CHURCHOS-LANDING-PAGE.md`
 - `docs/CHURCHOS-VALIDATION-PLAN.md`
 - `docs/LOCAL-FIRESTORE.md`
+- `docs/STATUS.md`
 
 ## Next Run Path
 
@@ -44,3 +46,9 @@ Available local modes:
 - Firestore-backed local persistence using `./k.json`
 
 Deployment is still intentionally deferred.
+
+## Current Auth
+
+- sign in through the API at `/auth/sign-in`
+- operator routes are protected by backend session middleware
+- sessions are still in-memory for local demos, so restarting the API signs operators out

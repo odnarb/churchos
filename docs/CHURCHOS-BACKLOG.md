@@ -2,53 +2,48 @@
 
 ## Purpose
 
-This is the immediate execution backlog for the first 14-day validation push.
+This is the current execution backlog from the present build state, not from the original empty-doc phase.
 
-## Priority 1: Message And Offer
+## Priority 1: Notification Confidence
 
-- choose final hero headline
-- choose final subhead
-- choose primary CTA
-- define the early-access promise
+- add preview flow for prepared reminders
+- add test-send path for email and SMS adapters
+- make execution logs clearer about exactly what content went out
 
-## Priority 2: Research Assets
+## Priority 2: Durable Auth
 
-- finalize interview guide
-- finalize outreach messages
-- create intake form questions
-- create a simple notes template for calls
+- move backend sessions out of in-memory storage
+- keep role-aware route enforcement on the backend
+- decide whether demo auth remains seeded or moves to a real provider next
 
-## Priority 3: Landing Page
+## Priority 3: Demo Polish
 
-- write page sections in final order
-- define simple page wireframe
-- decide the first proof placeholders
-- decide which form fields are required
+- tighten dashboard prioritization for what needs action now
+- polish empty and error states across operator pages
+- improve volunteer-facing response page copy and trust cues
 
-## Priority 4: Discovery Pipeline
+## Priority 4: Tests
 
-- identify initial outreach targets
-- send the first wave of messages
-- track responses and interviews booked
-- record pain patterns after each call
+- add backend coverage for auth/session routes
+- add backend coverage for events, assignments, tasks, and notifications
+- add web smoke coverage for sign-in and core operator flows
 
-## Priority 5: Product Clarity
+## Priority 5: Validation Readiness
 
-- refine the buyer profile
-- refine the exact wedge if interviews expose a sharper pain
-- decide whether care workflows stay in v0
-- decide whether volunteer confirmations belong in v0
+- define the demo script for operator walkthroughs
+- document the exact local demo setup steps
+- start real validation conversations with churches using the built workflow
 
-## Nice To Have, Not First
+## Explicitly Deferred
 
-- clickable mockup
-- polished visual identity
-- prototype dashboard
-- app scaffold
+- GCP deployment
+- production identity provider
+- full production Firestore schema redesign
+- mobile app work
 
-## Exit Criteria For This Sprint
+## Exit Criteria For The Next Push
 
-- 5 to 10 discovery conversations completed
-- a landing page message ready for real traffic
-- a clearer buyer profile
-- a go, narrow, or pause decision
+- operator can preview or test-send reminders before live send
+- backend sessions survive API restart or are replaced with a real auth path
+- core workflows have automated regression coverage
+- the product is ready for serious live demos and validation calls
