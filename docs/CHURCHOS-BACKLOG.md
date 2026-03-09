@@ -30,9 +30,9 @@ This is the current execution backlog from the present build state, not from the
 
 ## Priority 5: Validation Readiness
 
-- define the demo script for operator walkthroughs
-- document the exact local demo setup steps
 - start real validation conversations with churches using the built workflow
+- log every outreach and demo result in the tracker
+- refine the demo script after the first 3 live conversations
 
 ## Explicitly Deferred
 

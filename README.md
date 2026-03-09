@@ -27,6 +27,8 @@ This repository starts with product docs first so the build is driven by a real 
 - `docs/CHURCHOS-VALIDATION-PLAN.md`
 - `docs/LOCAL-FIRESTORE.md`
 - `docs/STATUS.md`
+- `docs/DEMO-SCRIPT.md`
+- `docs/OUTREACH-TRACKER.csv`
 
 ## Next Run Path
 
