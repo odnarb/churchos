@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { AppLink } from "../components/AppLink";
+import { demoAdminCredentials, isDemoAdminLogin } from "../lib/session";
 
 interface SignInPageProps {
   navigate: (pathname: string) => void;
@@ -10,6 +11,7 @@ interface SignInPageProps {
 
 export function SignInPage({ navigate, onSignIn, redirectPath }: SignInPageProps) {
   const [email, setEmail] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const [password, setPassword] = useState("");
 
   const disabled = email.trim().length === 0 || password.trim().length === 0;
@@ -46,6 +48,12 @@ export function SignInPage({ navigate, onSignIn, redirectPath }: SignInPageProps
                 return;
               }
 
+              if (!isDemoAdminLogin(email, password)) {
+                setError("Use the seeded demo admin login shown below.");
+                return;
+              }
+
+              setError(null);
               onSignIn(email, redirectPath);
             }}
           >
@@ -55,7 +63,10 @@ export function SignInPage({ navigate, onSignIn, redirectPath }: SignInPageProps
                 type="email"
                 placeholder="you@church.org"
                 value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  setError(null);
+                }}
               />
             </label>
 
@@ -65,9 +76,41 @@ export function SignInPage({ navigate, onSignIn, redirectPath }: SignInPageProps
                 type="password"
                 placeholder="Enter your password"
                 value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  setError(null);
+                }}
               />
             </label>
+
+            <aside className="signup-note">
+              <h3>Demo admin access</h3>
+              <p>
+                Email: <strong>{demoAdminCredentials.email}</strong>
+              </p>
+              <p>
+                Password: <strong>{demoAdminCredentials.password}</strong>
+              </p>
+              <div className="signin-actions">
+                <button
+                  className="secondary-button"
+                  onClick={() => {
+                    setEmail(demoAdminCredentials.email);
+                    setPassword(demoAdminCredentials.password);
+                    setError(null);
+                  }}
+                  type="button"
+                >
+                  Fill demo admin
+                </button>
+              </div>
+            </aside>
+
+            {error ? (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            ) : null}
 
             <div className="signin-actions">
               <button

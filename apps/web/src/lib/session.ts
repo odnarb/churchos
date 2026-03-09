@@ -7,6 +7,11 @@ export interface OperatorSession {
 
 const operatorSessionStorageKey = "churchos.operator-session";
 
+export const demoAdminCredentials = {
+  email: "admin@gracecommunity.church",
+  password: "churchos-admin",
+} as const;
+
 function titleCase(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
@@ -27,13 +32,21 @@ function deriveDisplayName(email: string) {
 
 export function createOperatorSession(email: string): OperatorSession {
   const normalizedEmail = email.trim().toLowerCase();
+  const isDemoAdmin = normalizedEmail === demoAdminCredentials.email;
 
   return {
     churchName: "Grace Community Church",
-    displayName: deriveDisplayName(normalizedEmail),
+    displayName: isDemoAdmin ? "Brandon Admin" : deriveDisplayName(normalizedEmail),
     email: normalizedEmail,
     signedInAt: new Date().toISOString(),
   };
+}
+
+export function isDemoAdminLogin(email: string, password: string) {
+  return (
+    email.trim().toLowerCase() === demoAdminCredentials.email &&
+    password === demoAdminCredentials.password
+  );
 }
 
 export function loadOperatorSession() {
