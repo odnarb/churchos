@@ -20,8 +20,47 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
+type ActivityFilter = "all" | "events" | "assignments" | "tasks" | "teams";
+
+function activityGroup(type: string): Exclude<ActivityFilter, "all"> {
+  if (type.startsWith("event.")) {
+    return "events";
+  }
+
+  if (type.startsWith("assignment.")) {
+    return "assignments";
+  }
+
+  if (type.startsWith("task.")) {
+    return "tasks";
+  }
+
+  return "teams";
+}
+
+function activityTone(type: string) {
+  const group = activityGroup(type);
+
+  if (group === "assignments") {
+    return "warm";
+  }
+
+  if (group === "events") {
+    return "cool";
+  }
+
+  if (group === "tasks") {
+    return "neutral";
+  }
+
+  return "green";
+}
+
 export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps) {
   const [data, setData] = useState<DashboardData | null>(null);
+  const [activeFilter, setActiveFilter] = useState<ActivityFilter>("all");
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [lastLoadedAt, setLastLoadedAt] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -29,6 +68,7 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
     void loadDashboardData().then((nextData) => {
       if (!cancelled) {
         setData(nextData);
+        setLastLoadedAt(new Date().toISOString());
       }
     });
 
@@ -54,6 +94,38 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
     );
   }
 
+  const filteredActivity = data.activity.filter((item) =>
+    activeFilter === "all" ? true : activityGroup(item.type) === activeFilter,
+  );
+
+  const notificationPrep = [
+    {
+      id: "coverage-gaps",
+      label: "Serving gaps",
+      tone: data.assignments.some((item) => item.status === "unfilled") ? "warm" : "cool",
+      message: `${data.assignments.filter((item) => item.status === "unfilled").length} role(s) still need coverage before event day.`,
+    },
+    {
+      id: "blocked-tasks",
+      label: "Blocked tasks",
+      tone: data.tasks.some((item) => item.status === "blocked") ? "warm" : "neutral",
+      message: `${data.tasks.filter((item) => item.status === "blocked").length} task(s) are blocked and likely need operator intervention.`,
+    },
+    {
+      id: "due-soon",
+      label: "Due soon",
+      tone: data.tasks.some((item) => item.status !== "done" && item.dueAt) ? "neutral" : "cool",
+      message: `${data.tasks.filter((item) => item.status !== "done" && item.dueAt).length} active task(s) currently have due dates attached.`,
+    },
+  ];
+
+  const eventCounts = {
+    events: data.activity.filter((item) => activityGroup(item.type) === "events").length,
+    assignments: data.activity.filter((item) => activityGroup(item.type) === "assignments").length,
+    tasks: data.activity.filter((item) => activityGroup(item.type) === "tasks").length,
+    teams: data.activity.filter((item) => activityGroup(item.type) === "teams").length,
+  };
+
   return (
     <div className="app-shell">
       <div className="app-grid" />
@@ -78,29 +150,98 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
 
           <div className="detail-stat-grid">
             <DetailStat label="Updates" value={String(data.activity.length)} />
-            <DetailStat label="Events" value={String(data.events.length)} />
-            <DetailStat label="Open tasks" value={String(data.tasks.length)} />
+            <DetailStat label="Event changes" value={String(eventCounts.events)} />
+            <DetailStat label="Assignment changes" value={String(eventCounts.assignments)} />
             <DetailStat label="Source" value={data.source === "mock-api" ? "Live mock" : "Demo"} />
           </div>
         </section>
 
         <section className="detail-grid">
+          <article className="detail-panel">
+            <div className="panel-head">
+              <div>
+                <p className="section-label">Notification prep</p>
+                <h2>What would deserve a ping next</h2>
+              </div>
+            </div>
+
+            <div className="activity-list">
+              {notificationPrep.map((item) => (
+                <article className="activity-row" key={item.id}>
+                  <div>
+                    <h3>{item.label}</h3>
+                    <p>{item.message}</p>
+                  </div>
+                  <span className={`status-pill ${item.tone}`}>{item.label}</span>
+                </article>
+              ))}
+            </div>
+          </article>
+
+          <article className="detail-panel detail-panel-contrast">
+            <div className="panel-head">
+              <div>
+                <p className="section-label">Feed controls</p>
+                <h2>Filter noise before this becomes real notifications</h2>
+              </div>
+            </div>
+
+            <div className="card-link-row">
+              {(["all", "events", "assignments", "tasks", "teams"] as const).map((filter) => (
+                <button
+                  className={`ghost-chip button-chip ${
+                    activeFilter === filter ? "activity-filter-active" : ""
+                  }`}
+                  key={filter}
+                  onClick={() => setActiveFilter(filter)}
+                  type="button"
+                >
+                  {filter === "all" ? "All" : filter}
+                </button>
+              ))}
+            </div>
+
+            <div className="form-actions">
+              <button
+                className="secondary-button"
+                disabled={isRefreshing}
+                onClick={async () => {
+                  setIsRefreshing(true);
+                  const nextData = await loadDashboardData();
+                  setData(nextData);
+                  setLastLoadedAt(new Date().toISOString());
+                  setIsRefreshing(false);
+                }}
+                type="button"
+              >
+                {isRefreshing ? "Refreshing..." : "Refresh feed"}
+              </button>
+              <p>{lastLoadedAt ? `Last loaded ${formatDate(lastLoadedAt)}` : "Not loaded yet"}</p>
+            </div>
+          </article>
+
           <article className="detail-panel detail-panel-wide">
             <div className="panel-head">
               <div>
                 <p className="section-label">Activity feed</p>
                 <h2>Recent operational movement</h2>
               </div>
+              <span className="ghost-chip">{filteredActivity.length} item(s)</span>
             </div>
 
             <div className="activity-list">
-              {data.activity.map((item) => (
+              {filteredActivity.map((item) => (
                 <article className="activity-row" key={item.id}>
                   <div>
                     <h3>{item.message}</h3>
                     <p>{item.type}</p>
                   </div>
-                  <small>{formatDate(item.createdAt)}</small>
+                  <div className="activity-row-meta">
+                    <span className={`status-pill ${activityTone(item.type)}`}>
+                      {activityGroup(item.type)}
+                    </span>
+                    <small>{formatDate(item.createdAt)}</small>
+                  </div>
                 </article>
               ))}
             </div>

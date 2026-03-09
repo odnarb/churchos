@@ -491,6 +491,11 @@ h3 {
   border: 1px solid var(--line);
 }
 
+.activity-filter-active {
+  background: rgba(196, 103, 45, 0.16);
+  color: var(--accent-deep);
+}
+
 .app-layout {
   display: grid;
   gap: 22px;
@@ -608,6 +613,12 @@ h3 {
 .assignment-row,
 .activity-row {
   padding: 16px 18px;
+}
+
+.activity-row-meta {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
 }
 
 .event-card-head p,
