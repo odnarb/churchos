@@ -1,5 +1,6 @@
 import type {
   Assignment,
+  AssignmentCreateInput,
   AssignmentUpdateInput,
   EarlyAccessLead,
   EarlyAccessLeadInput,
@@ -164,6 +165,51 @@ export async function updateAssignment(
         }),
         ...payload,
         updatedAt: new Date().toISOString(),
+      },
+    };
+  }
+}
+
+export async function createAssignment(
+  eventId: string,
+  payload: AssignmentCreateInput,
+): Promise<{ source: "mock-api" | "local-fallback"; assignment: Assignment }> {
+  try {
+    const response = await fetch(
+      `${apiBaseUrl}/churches/${demoChurchId}/events/${eventId}/assignments`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      },
+    );
+
+    if (!response.ok) {
+      throw new Error(`Request failed with ${response.status}`);
+    }
+
+    const result = (await response.json()) as { data: Assignment };
+
+    return {
+      source: "mock-api",
+      assignment: result.data,
+    };
+  } catch {
+    const now = new Date().toISOString();
+
+    return {
+      source: "local-fallback",
+      assignment: {
+        id: `local-assignment-${Date.now()}`,
+        churchId: demoChurchId,
+        eventId,
+        roleName: payload.roleName,
+        assigneeUserId: payload.assigneeUserId,
+        status: payload.status,
+        createdAt: now,
+        updatedAt: now,
       },
     };
   }

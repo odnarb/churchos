@@ -4,6 +4,7 @@ import { dirname, resolve } from "node:path";
 import type {
   ActivityItem,
   Assignment,
+  AssignmentCreateInput,
   AssignmentUpdateInput,
   EarlyAccessLead,
   EarlyAccessLeadInput,
@@ -117,6 +118,38 @@ export async function listAssignmentsForEvent(eventId: string) {
   const database = await getDatabase();
 
   return database.assignments.filter((item) => item.eventId === eventId);
+}
+
+export async function createAssignmentRecord(eventId: string, input: AssignmentCreateInput) {
+  return mutateDatabase((database) => {
+    const event = database.events.find((item) => item.id === eventId) ?? null;
+
+    if (!event) {
+      return null;
+    }
+
+    const now = new Date().toISOString();
+    const assignment: Assignment = {
+      id: `assignment-${database.assignments.length + 1}`,
+      churchId: database.churchId,
+      eventId,
+      roleName: input.roleName,
+      assigneeUserId: input.assigneeUserId,
+      status: input.status,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    database.assignments.push(assignment);
+
+    addActivity(
+      database,
+      `${assignment.roleName} added to the serving plan for ${event.title}.`,
+      "assignment.created",
+    );
+
+    return assignment;
+  });
 }
 
 export async function updateAssignmentRecord(

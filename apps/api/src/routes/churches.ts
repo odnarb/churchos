@@ -1,6 +1,7 @@
 import { Router } from "express";
 
 import type {
+  AssignmentCreateInput,
   AssignmentUpdateInput,
   EventCreateInput,
   TaskCreateInput,
@@ -9,6 +10,7 @@ import type {
 
 import {
   createEventRecord,
+  createAssignmentRecord,
   createTaskRecord,
   findEvent,
   getChurchId,
@@ -22,6 +24,33 @@ import {
 } from "../data/store.js";
 
 export const churchesRouter = Router({ mergeParams: true });
+
+function parseAssignmentCreate(body: unknown): AssignmentCreateInput | null {
+  if (!body || typeof body !== "object") {
+    return null;
+  }
+
+  const candidate = body as Record<string, unknown>;
+  const roleName = typeof candidate.roleName === "string" ? candidate.roleName.trim() : "";
+  const assigneeUserId = candidate.assigneeUserId;
+  const status = candidate.status;
+
+  if (
+    roleName.length === 0 ||
+    (assigneeUserId !== null && assigneeUserId !== undefined && typeof assigneeUserId !== "string") ||
+    (status !== "pending" && status !== "confirmed" && status !== "unfilled")
+  ) {
+    return null;
+  }
+
+  return {
+    roleName,
+    assigneeUserId: typeof assigneeUserId === "string" && assigneeUserId.trim().length > 0
+      ? assigneeUserId.trim()
+      : null,
+    status,
+  };
+}
 
 function parseAssignmentUpdate(body: unknown): AssignmentUpdateInput | null {
   if (!body || typeof body !== "object") {
@@ -189,8 +218,22 @@ churchesRouter.get("/events/:eventId/assignments", async (req, res) => {
   });
 });
 
-churchesRouter.post("/events/:eventId/assignments", (_req, res) => {
-  res.status(501).json({ error: "not_implemented" });
+churchesRouter.post("/events/:eventId/assignments", async (req, res) => {
+  const input = parseAssignmentCreate(req.body);
+
+  if (!input) {
+    res.status(400).json({ error: "invalid_assignment_create" });
+    return;
+  }
+
+  const assignment = await createAssignmentRecord(req.params.eventId, input);
+
+  if (!assignment) {
+    res.status(404).json({ error: "event_not_found" });
+    return;
+  }
+
+  res.status(201).json({ data: assignment });
 });
 
 churchesRouter.patch("/events/:eventId/assignments/:assignmentId", async (req, res) => {

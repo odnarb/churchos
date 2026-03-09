@@ -39,6 +39,12 @@ Post body:
 - `POST /churches/:churchId/events/:eventId/assignments`
 - `PATCH /churches/:churchId/events/:eventId/assignments/:assignmentId`
 
+Post body:
+
+- `roleName`
+- `status`
+- `assigneeUserId`
+
 Patch body:
 
 - `status`

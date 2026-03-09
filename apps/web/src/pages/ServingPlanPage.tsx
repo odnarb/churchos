@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
-import type { Assignment } from "../../../../packages/shared/src/domain.js";
+import type { Assignment, AssignmentCreateInput } from "../../../../packages/shared/src/domain.js";
 
 import { AppLink } from "../components/AppLink";
 import { OperatorHeader } from "../components/OperatorHeader";
 import {
+  createAssignment,
   loadEventWorkspace,
   type EventWorkspaceData,
   updateAssignment,
@@ -34,6 +35,18 @@ export function ServingPlanPage({
   session,
 }: ServingPlanPageProps) {
   const [data, setData] = useState<EventWorkspaceData | null>(null);
+  const [createState, setCreateState] = useState<{
+    error: string | null;
+    status: "idle" | "saving";
+  }>({
+    status: "idle",
+    error: null,
+  });
+  const [draft, setDraft] = useState({
+    roleName: "",
+    assigneeUserId: "",
+    status: "unfilled" as Assignment["status"],
+  });
   const [savingAssignmentId, setSavingAssignmentId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -93,6 +106,81 @@ export function ServingPlanPage({
 
   const gapCount = data.assignmentsForEvent.filter((item) => item.status === "unfilled").length;
 
+  const onCreateAssignment = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const roleName = draft.roleName.trim();
+    const assigneeUserId = draft.assigneeUserId.trim();
+
+    if (roleName.length === 0) {
+      setCreateState({
+        status: "idle",
+        error: "Role name is required before adding an assignment.",
+      });
+      return;
+    }
+
+    if ((draft.status === "pending" || draft.status === "confirmed") && assigneeUserId.length === 0) {
+      setCreateState({
+        status: "idle",
+        error: "Pending or confirmed roles need an assignee id.",
+      });
+      return;
+    }
+
+    setCreateState({
+      status: "saving",
+      error: null,
+    });
+
+    const payload: AssignmentCreateInput = {
+      roleName,
+      assigneeUserId: assigneeUserId.length > 0 ? assigneeUserId : null,
+      status: draft.status,
+    };
+
+    try {
+      const result = await createAssignment(data.event.id, payload);
+
+      setData((current) => {
+        if (!current) {
+          return current;
+        }
+
+        return {
+          ...current,
+          assignments: [...current.assignments, result.assignment],
+          assignmentsForEvent: [...current.assignmentsForEvent, result.assignment],
+          activity: [
+            {
+              id: `local-activity-assignment-${result.assignment.id}`,
+              churchId: result.assignment.churchId,
+              type: "assignment.created",
+              message: `${result.assignment.roleName} added to the serving plan for ${current.event?.title ?? "event"}.`,
+              createdAt: result.assignment.createdAt,
+            },
+            ...current.activity,
+          ],
+        };
+      });
+
+      setDraft({
+        roleName: "",
+        assigneeUserId: "",
+        status: "unfilled",
+      });
+      setCreateState({
+        status: "idle",
+        error: null,
+      });
+    } catch {
+      setCreateState({
+        status: "idle",
+        error: "Something went wrong while adding the role.",
+      });
+    }
+  };
+
   return (
     <div className="app-shell">
       <div className="app-grid" />
@@ -133,6 +221,84 @@ export function ServingPlanPage({
         </section>
 
         <section className="detail-grid">
+          <article className="detail-panel">
+            <div className="panel-head">
+              <div>
+                <p className="section-label">Add role</p>
+                <h2>Create the next serving assignment</h2>
+              </div>
+            </div>
+
+            <form className="detail-form" onSubmit={onCreateAssignment}>
+              <label className="field">
+                <span>Role name</span>
+                <input
+                  onChange={(inputEvent) =>
+                    setDraft((current) => ({
+                      ...current,
+                      roleName: inputEvent.target.value,
+                    }))
+                  }
+                  placeholder="Parking lead"
+                  type="text"
+                  value={draft.roleName}
+                />
+              </label>
+
+              <label className="field">
+                <span>Status</span>
+                <select
+                  onChange={(inputEvent) =>
+                    setDraft((current) => ({
+                      ...current,
+                      status: inputEvent.target.value as Assignment["status"],
+                    }))
+                  }
+                  value={draft.status}
+                >
+                  <option value="unfilled">Needs coverage</option>
+                  <option value="pending">Pending</option>
+                  <option value="confirmed">Confirmed</option>
+                </select>
+              </label>
+
+              <label className="field field-full">
+                <span>Assignee user id</span>
+                <input
+                  onChange={(inputEvent) =>
+                    setDraft((current) => ({
+                      ...current,
+                      assigneeUserId: inputEvent.target.value,
+                    }))
+                  }
+                  placeholder="user-maria"
+                  type="text"
+                  value={draft.assigneeUserId}
+                />
+              </label>
+
+              <div className="form-actions">
+                <button
+                  className="primary-button"
+                  disabled={createState.status === "saving"}
+                  type="submit"
+                >
+                  {createState.status === "saving" ? "Adding role..." : "Add role"}
+                </button>
+                <p>
+                  Start with unfilled when you are defining coverage needs before you know the
+                  volunteer.
+                </p>
+              </div>
+
+              {createState.error ? (
+                <p className="form-error" role="alert">
+                  {createState.error}
+                </p>
+              ) : null}
+            </form>
+          </article>
+
           <article className="detail-panel detail-panel-wide">
             <div className="panel-head">
               <div>
@@ -197,14 +363,19 @@ export function ServingPlanPage({
           <article className="detail-panel detail-panel-contrast">
             <div className="panel-head">
               <div>
-                <p className="section-label">Next Build</p>
-                <h2>Execution actions</h2>
+                <p className="section-label">Operator note</p>
+                <h2>Use roles to clarify coverage, not to mirror every conversation</h2>
               </div>
             </div>
             <p className="detail-copy">
-              The current serving plan is read-only. The next implementation slice should let an
-              operator assign or reassign a role and trigger a confirmation workflow.
+              Keep the plan legible. Each role should represent a real ownership slot that matters
+              on event day, not a text-thread fragment.
             </p>
+            <ul className="detail-list">
+              <li>Use unfilled roles to expose real gaps early.</li>
+              <li>Switch to pending when a person is asked but not locked in.</li>
+              <li>Use confirmed when the role is genuinely covered.</li>
+            </ul>
           </article>
         </section>
       </main>

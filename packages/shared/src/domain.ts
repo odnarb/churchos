@@ -88,6 +88,12 @@ export interface Assignment {
   updatedAt: string;
 }
 
+export interface AssignmentCreateInput {
+  assigneeUserId: string | null;
+  roleName: string;
+  status: AssignmentStatus;
+}
+
 export interface AssignmentUpdateInput {
   assigneeUserId: string | null;
   status: AssignmentStatus;
