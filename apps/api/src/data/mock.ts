@@ -1,6 +1,7 @@
 import type {
   ActivityItem,
   Assignment,
+  AssignmentResponse,
   EarlyAccessLead,
   Event,
   NotificationDraft,
@@ -16,6 +17,7 @@ export interface MockDatabase {
   people: Person[];
   events: Event[];
   assignments: Assignment[];
+  assignmentResponses: AssignmentResponse[];
   tasks: Task[];
   activity: ActivityItem[];
   notificationDrafts: NotificationDraft[];
@@ -146,6 +148,7 @@ export function createInitialDatabase(): MockDatabase {
         updatedAt: "2026-03-08T00:00:00.000Z",
       },
     ],
+    assignmentResponses: [],
     tasks: [
       {
         id: "task-follow-up-prayer-1",

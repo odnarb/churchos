@@ -8,6 +8,7 @@ import {
   createAssignment,
   createNotificationDraft,
   loadEventWorkspace,
+  respondToAssignment,
   type EventWorkspaceData,
   updateAssignment,
 } from "../lib/api";
@@ -51,6 +52,7 @@ export function ServingPlanPage({
   });
   const [savingAssignmentId, setSavingAssignmentId] = useState<string | null>(null);
   const [preparingNotificationAssignmentId, setPreparingNotificationAssignmentId] = useState<string | null>(null);
+  const [respondingAssignmentId, setRespondingAssignmentId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -386,11 +388,105 @@ export function ServingPlanPage({
 
                     setPreparingNotificationAssignmentId(null);
                   }}
+                  onRecordResponse={async (response) => {
+                    setRespondingAssignmentId(assignment.id);
+
+                    const result = await respondToAssignment(data.event!.id, assignment.id, {
+                      response,
+                      responderLabel: session.displayName,
+                    });
+
+                    setData((current) => {
+                      if (!current) {
+                        return current;
+                      }
+
+                      return {
+                        ...current,
+                        assignments: current.assignments.map((item) =>
+                          item.id === result.assignment.id ? result.assignment : item,
+                        ),
+                        assignmentsForEvent: current.assignmentsForEvent.map((item) =>
+                          item.id === result.assignment.id ? result.assignment : item,
+                        ),
+                        assignmentResponses: [result.response, ...current.assignmentResponses],
+                        assignmentResponsesForEvent: [
+                          result.response,
+                          ...current.assignmentResponsesForEvent,
+                        ],
+                        activity: [
+                          {
+                            id: `local-activity-assignment-response-${result.response.id}`,
+                            churchId: result.response.churchId,
+                            type:
+                              result.response.response === "confirmed"
+                                ? "assignment.confirmed"
+                                : "assignment.declined",
+                            message:
+                              result.response.response === "confirmed"
+                                ? `${assignment.roleName} confirmed for ${data.event!.title} by ${result.response.responderLabel}.`
+                                : `${assignment.roleName} declined for ${data.event!.title} by ${result.response.responderLabel}.`,
+                            createdAt: result.response.respondedAt,
+                          },
+                          ...current.activity,
+                        ],
+                      };
+                    });
+
+                    setRespondingAssignmentId(null);
+                  }}
                   people={data.people}
                   preparingNotification={preparingNotificationAssignmentId === assignment.id}
+                  recentResponse={
+                    data.assignmentResponsesForEvent.find(
+                      (item) => item.assignmentId === assignment.id,
+                    ) ?? null
+                  }
+                  responding={respondingAssignmentId === assignment.id}
                   saving={savingAssignmentId === assignment.id}
                 />
               ))}
+            </div>
+          </article>
+
+          <article className="detail-panel">
+            <div className="panel-head">
+              <div>
+                <p className="section-label">Response log</p>
+                <h2>Recorded volunteer replies</h2>
+              </div>
+            </div>
+
+            <div className="activity-list">
+              {data.assignmentResponsesForEvent.length > 0 ? (
+                data.assignmentResponsesForEvent.map((item) => {
+                  const assignment =
+                    data.assignmentsForEvent.find((entry) => entry.id === item.assignmentId) ?? null;
+
+                  return (
+                    <article className="activity-row" key={item.id}>
+                      <div>
+                        <h3>{assignment?.roleName ?? "Assignment response"}</h3>
+                        <p>{`${item.response} by ${item.responderLabel}`}</p>
+                      </div>
+                      <div className="activity-row-meta">
+                        <span
+                          className={`status-pill ${
+                            item.response === "confirmed" ? "cool" : "warm"
+                          }`}
+                        >
+                          {item.response}
+                        </span>
+                        <small>{formatDate(item.respondedAt)}</small>
+                      </div>
+                    </article>
+                  );
+                })
+              ) : (
+                <p className="empty-panel-message">
+                  No volunteer responses have been recorded for this event yet.
+                </p>
+              )}
             </div>
           </article>
 
@@ -437,8 +533,11 @@ function AssignmentCard({
   assignment,
   onChange,
   onPrepareReminder,
+  onRecordResponse,
   people,
   preparingNotification,
+  recentResponse,
+  responding,
   saving,
 }: {
   assignment: Assignment;
@@ -447,8 +546,11 @@ function AssignmentCard({
     status: Assignment["status"];
   }) => Promise<void>;
   onPrepareReminder: () => Promise<void>;
+  onRecordResponse: (response: "confirmed" | "declined") => Promise<void>;
   people: EventWorkspaceData["people"];
   preparingNotification: boolean;
+  recentResponse: EventWorkspaceData["assignmentResponsesForEvent"][number] | null;
+  responding: boolean;
   saving: boolean;
 }) {
   const [draftAssigneeUserId, setDraftAssigneeUserId] = useState(assignment.assigneeUserId ?? "");
@@ -483,6 +585,9 @@ function AssignmentCard({
         </span>
       </div>
       <p>{personDisplayLabel(people, assignment.assigneeUserId)}</p>
+      {recentResponse ? (
+        <small>{`Last response: ${recentResponse.response} by ${recentResponse.responderLabel}`}</small>
+      ) : null}
       <label className="field">
         <span>Assignee</span>
         <select
@@ -509,7 +614,7 @@ function AssignmentCard({
           }
           type="button"
         >
-          {saving ? "Saving..." : "Confirm"}
+          {saving ? "Saving..." : "Mark confirmed"}
         </button>
         <button
           className="ghost-chip button-chip"
@@ -546,6 +651,26 @@ function AssignmentCard({
           >
             {preparingNotification ? "Preparing reminder..." : "Prepare reminder"}
           </button>
+        ) : null}
+        {assignment.status === "pending" && assignment.assigneeUserId ? (
+          <>
+            <button
+              className="ghost-chip button-chip"
+              disabled={responding || saving}
+              onClick={() => void onRecordResponse("confirmed")}
+              type="button"
+            >
+              {responding ? "Recording..." : "Record confirm"}
+            </button>
+            <button
+              className="ghost-chip button-chip"
+              disabled={responding || saving}
+              onClick={() => void onRecordResponse("declined")}
+              type="button"
+            >
+              {responding ? "Recording..." : "Record decline"}
+            </button>
+          </>
         ) : null}
       </div>
     </article>

@@ -2,6 +2,7 @@ import { Router } from "express";
 
 import type {
   AssignmentCreateInput,
+  AssignmentRespondInput,
   AssignmentUpdateInput,
   EventCreateInput,
   EventUpdateInput,
@@ -27,6 +28,7 @@ import {
   getChurchId,
   listActivity,
   listAssignmentsForEvent,
+  listAssignmentResponses,
   listEvents,
   listNotificationDrafts,
   listNotificationExecutions,
@@ -34,6 +36,7 @@ import {
   listTasks,
   listTeams,
   updateAssignmentRecord,
+  respondToAssignmentRecord,
   updateEventRecord,
   updatePersonRecord,
   updateTeamRecord,
@@ -88,6 +91,29 @@ function parseAssignmentUpdate(body: unknown): AssignmentUpdateInput | null {
   return {
     status,
     assigneeUserId,
+  };
+}
+
+function parseAssignmentRespond(body: unknown): AssignmentRespondInput | null {
+  if (!body || typeof body !== "object") {
+    return null;
+  }
+
+  const candidate = body as Record<string, unknown>;
+  const response = candidate.response;
+  const responderLabel =
+    typeof candidate.responderLabel === "string" ? candidate.responderLabel.trim() : "";
+
+  if (
+    (response !== "confirmed" && response !== "declined") ||
+    responderLabel.length === 0
+  ) {
+    return null;
+  }
+
+  return {
+    response,
+    responderLabel,
   };
 }
 
@@ -369,6 +395,10 @@ churchesRouter.get("/events/:eventId/assignments", async (req, res) => {
   });
 });
 
+churchesRouter.get("/assignment-responses", async (_req, res) => {
+  res.json({ data: await listAssignmentResponses() });
+});
+
 churchesRouter.post("/events/:eventId/assignments", async (req, res) => {
   const input = parseAssignmentCreate(req.body);
 
@@ -421,6 +451,28 @@ churchesRouter.patch("/events/:eventId/assignments/:assignmentId", async (req, r
   }
 
   res.json({ data: assignment });
+});
+
+churchesRouter.post("/events/:eventId/assignments/:assignmentId/respond", async (req, res) => {
+  const input = parseAssignmentRespond(req.body);
+
+  if (!input) {
+    res.status(400).json({ error: "invalid_assignment_response" });
+    return;
+  }
+
+  const result = await respondToAssignmentRecord(
+    req.params.eventId,
+    req.params.assignmentId,
+    input,
+  );
+
+  if (!result) {
+    res.status(404).json({ error: "assignment_not_found_or_not_respondable" });
+    return;
+  }
+
+  res.status(201).json({ data: result });
 });
 
 churchesRouter.get("/tasks", async (_req, res) => {

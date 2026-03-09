@@ -1,5 +1,6 @@
 import type {
   Assignment,
+  AssignmentResponse,
   Event,
   NotificationDraft,
   NotificationExecution,
@@ -22,6 +23,7 @@ export interface DashboardData {
   people: Person[];
   events: Event[];
   assignments: Assignment[];
+  assignmentResponses: AssignmentResponse[];
   tasks: Task[];
   activity: ActivityItem[];
   notificationDrafts: NotificationDraft[];
@@ -218,6 +220,7 @@ export const demoDashboardData: DashboardData = {
   people: demoPeople,
   events: demoEvents,
   assignments: demoAssignments,
+  assignmentResponses: [],
   tasks: demoTasks,
   activity: demoActivity,
   notificationDrafts: demoNotificationDrafts,

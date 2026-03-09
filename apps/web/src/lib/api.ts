@@ -1,6 +1,8 @@
 import type {
   Assignment,
   AssignmentCreateInput,
+  AssignmentRespondInput,
+  AssignmentResponse,
   AssignmentUpdateInput,
   EarlyAccessLead,
   EarlyAccessLeadInput,
@@ -44,12 +46,15 @@ async function getJson<T>(path: string): Promise<T> {
 
 export async function loadDashboardData(): Promise<DashboardData> {
   try {
-    const [notificationDrafts, notificationExecutions, events, tasks, teams, people, activity] = await Promise.all([
+    const [notificationDrafts, notificationExecutions, assignmentResponseFeed, events, tasks, teams, people, activity] = await Promise.all([
       getJson<{ data: NotificationDraft[] }>(
         `/churches/${demoChurchId}/notification-drafts`,
       ),
       getJson<{ data: NotificationExecution[] }>(
         `/churches/${demoChurchId}/notification-executions`,
+      ),
+      getJson<{ data: AssignmentResponse[] }>(
+        `/churches/${demoChurchId}/assignment-responses`,
       ),
       getJson<{ data: Event[] }>(`/churches/${demoChurchId}/events`),
       getJson<{ data: Task[] }>(`/churches/${demoChurchId}/tasks`),
@@ -58,7 +63,7 @@ export async function loadDashboardData(): Promise<DashboardData> {
       getJson<{ data: ActivityItem[] }>(`/churches/${demoChurchId}/activity`),
     ]);
 
-    const assignmentResponses = await Promise.all(
+    const assignmentFetches = await Promise.all(
       events.data.map((event) =>
         getJson<{ data: Assignment[] }>(
           `/churches/${demoChurchId}/events/${event.id}/assignments`,
@@ -69,7 +74,8 @@ export async function loadDashboardData(): Promise<DashboardData> {
     return {
       source: "mock-api",
       events: events.data,
-      assignments: assignmentResponses.flatMap((response) => response.data),
+      assignments: assignmentFetches.flatMap((response) => response.data),
+      assignmentResponses: assignmentResponseFeed.data,
       tasks: tasks.data,
       teams: teams.data,
       people: people.data,
@@ -85,6 +91,7 @@ export async function loadDashboardData(): Promise<DashboardData> {
 export interface EventWorkspaceData extends DashboardData {
   event: Event | null;
   assignmentsForEvent: Assignment[];
+  assignmentResponsesForEvent: AssignmentResponse[];
   tasksForEvent: Task[];
   team: Team | null;
 }
@@ -93,6 +100,9 @@ export async function loadEventWorkspace(eventId: string): Promise<EventWorkspac
   const dashboard = await loadDashboardData();
   const event = dashboard.events.find((item) => item.id === eventId) ?? null;
   const assignmentsForEvent = dashboard.assignments.filter((item) => item.eventId === eventId);
+  const assignmentResponsesForEvent = dashboard.assignmentResponses.filter(
+    (item) => item.eventId === eventId,
+  );
   const tasksForEvent = dashboard.tasks.filter((item) => item.eventId === eventId);
   const team = event
     ? dashboard.teams.find((item) => item.id === event.teamId) ?? null
@@ -102,6 +112,7 @@ export async function loadEventWorkspace(eventId: string): Promise<EventWorkspac
     ...dashboard,
     event,
     assignmentsForEvent,
+    assignmentResponsesForEvent,
     tasksForEvent,
     team,
   };
@@ -230,6 +241,73 @@ export async function createAssignment(
         status: payload.status,
         createdAt: now,
         updatedAt: now,
+      },
+    };
+  }
+}
+
+export async function respondToAssignment(
+  eventId: string,
+  assignmentId: string,
+  payload: AssignmentRespondInput,
+): Promise<{
+  source: "mock-api" | "local-fallback";
+  assignment: Assignment;
+  response: AssignmentResponse;
+}> {
+  try {
+    const response = await fetch(
+      `${apiBaseUrl}/churches/${demoChurchId}/events/${eventId}/assignments/${assignmentId}/respond`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      },
+    );
+
+    if (!response.ok) {
+      throw new Error(`Request failed with ${response.status}`);
+    }
+
+    const result = (await response.json()) as {
+      data: { assignment: Assignment; response: AssignmentResponse };
+    };
+
+    return {
+      source: "mock-api",
+      assignment: result.data.assignment,
+      response: result.data.response,
+    };
+  } catch {
+    const currentAssignment =
+      demoDashboardData.assignments.find((item) => item.id === assignmentId) ?? null;
+
+    if (!currentAssignment) {
+      throw new Error("Assignment not found.");
+    }
+
+    const respondedAt = new Date().toISOString();
+    const assignment: Assignment = {
+      ...currentAssignment,
+      assigneeUserId:
+        payload.response === "confirmed" ? currentAssignment.assigneeUserId : null,
+      status: payload.response === "confirmed" ? "confirmed" : "unfilled",
+      updatedAt: respondedAt,
+    };
+
+    return {
+      source: "local-fallback",
+      assignment,
+      response: {
+        id: `local-assignment-response-${Date.now()}`,
+        churchId: assignment.churchId,
+        eventId,
+        assignmentId,
+        response: payload.response,
+        responderLabel: payload.responderLabel,
+        respondedAt,
       },
     };
   }

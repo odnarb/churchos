@@ -158,6 +158,21 @@ export interface NotificationExecution {
   sentAt: string;
 }
 
+export interface AssignmentResponse {
+  id: string;
+  churchId: string;
+  eventId: string;
+  assignmentId: string;
+  response: "confirmed" | "declined";
+  responderLabel: string;
+  respondedAt: string;
+}
+
+export interface AssignmentRespondInput {
+  response: "confirmed" | "declined";
+  responderLabel: string;
+}
+
 export interface Assignment {
   id: string;
   churchId: string;

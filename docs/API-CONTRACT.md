@@ -45,8 +45,10 @@ Patch body:
 ### Serving Assignments
 
 - `GET /churches/:churchId/events/:eventId/assignments`
+- `GET /churches/:churchId/assignment-responses`
 - `POST /churches/:churchId/events/:eventId/assignments`
 - `PATCH /churches/:churchId/events/:eventId/assignments/:assignmentId`
+- `POST /churches/:churchId/events/:eventId/assignments/:assignmentId/respond`
 
 Post body:
 
@@ -58,6 +60,11 @@ Patch body:
 
 - `status`
 - `assigneeUserId`
+
+Respond body:
+
+- `response`
+- `responderLabel`
 
 ### Tasks
 
@@ -183,6 +190,16 @@ Task:
 - `ownerUserId`
 - `dueAt`
 - `status`
+
+Assignment response:
+
+- `id`
+- `churchId`
+- `eventId`
+- `assignmentId`
+- `response`
+- `responderLabel`
+- `respondedAt`
 
 Person:
 
