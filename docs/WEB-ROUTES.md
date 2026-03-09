@@ -9,6 +9,7 @@ Define the first route map for the `churchOS` operator portal.
 - `/signin`
 - `/app`
 - `/app/calendar`
+- `/app/teams`
 - `/app/events/:eventId`
 - `/app/serving/:eventId`
 - `/app/tasks`
@@ -28,6 +29,10 @@ This is the command-center page and should be the default post-login destination
 ### `/app/calendar`
 
 Weekly and monthly views for events and staffing needs.
+
+### `/app/teams`
+
+Team creation and editing for the ownership lanes that power events, tasks, and staffing.
 
 ### `/app/events/:eventId`
 

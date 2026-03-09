@@ -84,6 +84,15 @@ Patch body:
 
 - `GET /churches/:churchId/teams`
 - `POST /churches/:churchId/teams`
+- `PATCH /churches/:churchId/teams/:teamId`
+
+Post body:
+
+- `name`
+
+Patch body:
+
+- `name`
 
 ### Activity
 

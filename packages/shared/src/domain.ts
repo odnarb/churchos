@@ -46,6 +46,14 @@ export interface Team {
   createdAt: string;
 }
 
+export interface TeamCreateInput {
+  name: string;
+}
+
+export interface TeamUpdateInput {
+  name: string;
+}
+
 export interface Event {
   id: string;
   churchId: string;

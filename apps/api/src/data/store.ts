@@ -15,6 +15,8 @@ import type {
   TaskCreateInput,
   TaskUpdateInput,
   Team,
+  TeamCreateInput,
+  TeamUpdateInput,
 } from "../../../../packages/shared/src/domain.js";
 
 import { createInitialDatabase, type MockDatabase } from "./mock.js";
@@ -70,6 +72,30 @@ function addActivity(database: MockDatabase, message: string, type: string) {
   };
 
   database.activity.unshift(activityItem);
+}
+
+function slugifyTeamName(value: string) {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48) || "team";
+}
+
+function createUniqueTeamSlug(database: MockDatabase, baseName: string, currentTeamId?: string) {
+  const baseSlug = slugifyTeamName(baseName);
+  let suffix = 1;
+  let slug = baseSlug;
+
+  while (
+    database.teams.some((item) => item.slug === slug && item.id !== currentTeamId)
+  ) {
+    suffix += 1;
+    slug = `${baseSlug}-${suffix}`;
+  }
+
+  return slug;
 }
 
 export async function listEvents() {
@@ -278,6 +304,43 @@ export async function listTeams() {
   const database = await getDatabase();
 
   return database.teams;
+}
+
+export async function createTeamRecord(input: TeamCreateInput) {
+  return mutateDatabase((database) => {
+    const now = new Date().toISOString();
+    const slug = createUniqueTeamSlug(database, input.name);
+    const team: Team = {
+      id: slug,
+      churchId: database.churchId,
+      name: input.name,
+      slug,
+      createdAt: now,
+    };
+
+    database.teams.push(team);
+
+    addActivity(database, `${team.name} team added.`, "team.created");
+
+    return team;
+  });
+}
+
+export async function updateTeamRecord(teamId: string, input: TeamUpdateInput) {
+  return mutateDatabase((database) => {
+    const team = database.teams.find((item) => item.id === teamId) ?? null;
+
+    if (!team) {
+      return null;
+    }
+
+    team.name = input.name;
+    team.slug = createUniqueTeamSlug(database, input.name, team.id);
+
+    addActivity(database, `${team.name} team updated.`, "team.updated");
+
+    return team;
+  });
 }
 
 export async function listActivity() {

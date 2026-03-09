@@ -7,12 +7,15 @@ import type {
   EventUpdateInput,
   TaskCreateInput,
   TaskUpdateInput,
+  TeamCreateInput,
+  TeamUpdateInput,
 } from "../../../../packages/shared/src/domain.js";
 
 import {
   createEventRecord,
   createAssignmentRecord,
   createTaskRecord,
+  createTeamRecord,
   findEvent,
   getChurchId,
   listActivity,
@@ -22,6 +25,7 @@ import {
   listTeams,
   updateAssignmentRecord,
   updateEventRecord,
+  updateTeamRecord,
   updateTaskRecord,
 } from "../data/store.js";
 
@@ -186,6 +190,21 @@ function parseEventUpdate(body: unknown): EventUpdateInput | null {
   return parseEventCreate(body);
 }
 
+function parseTeamInput(body: unknown): TeamCreateInput | TeamUpdateInput | null {
+  if (!body || typeof body !== "object") {
+    return null;
+  }
+
+  const candidate = body as Record<string, unknown>;
+  const name = typeof candidate.name === "string" ? candidate.name.trim() : "";
+
+  if (name.length === 0) {
+    return null;
+  }
+
+  return { name };
+}
+
 churchesRouter.use(async (req, res, next) => {
   if (req.params.churchId !== (await getChurchId())) {
     res.status(404).json({
@@ -344,8 +363,35 @@ churchesRouter.get("/teams", async (_req, res) => {
   res.json({ data: await listTeams() });
 });
 
-churchesRouter.post("/teams", (_req, res) => {
-  res.status(501).json({ error: "not_implemented" });
+churchesRouter.post("/teams", async (req, res) => {
+  const input = parseTeamInput(req.body);
+
+  if (!input) {
+    res.status(400).json({ error: "invalid_team_create" });
+    return;
+  }
+
+  const team = await createTeamRecord(input);
+
+  res.status(201).json({ data: team });
+});
+
+churchesRouter.patch("/teams/:teamId", async (req, res) => {
+  const input = parseTeamInput(req.body);
+
+  if (!input) {
+    res.status(400).json({ error: "invalid_team_update" });
+    return;
+  }
+
+  const team = await updateTeamRecord(req.params.teamId, input);
+
+  if (!team) {
+    res.status(404).json({ error: "team_not_found" });
+    return;
+  }
+
+  res.json({ data: team });
 });
 
 churchesRouter.get("/activity", async (_req, res) => {

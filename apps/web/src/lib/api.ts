@@ -11,6 +11,8 @@ import type {
   TaskCreateInput,
   TaskUpdateInput,
   Team,
+  TeamCreateInput,
+  TeamUpdateInput,
 } from "../../../../packages/shared/src/domain.js";
 
 import {
@@ -394,6 +396,93 @@ export async function updateEvent(
         ...payload,
         updatedAt: new Date().toISOString(),
       } as Event,
+    };
+  }
+}
+
+export async function createTeam(
+  payload: TeamCreateInput,
+): Promise<{ source: "mock-api" | "local-fallback"; team: Team }> {
+  try {
+    const response = await fetch(`${apiBaseUrl}/churches/${demoChurchId}/teams`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Request failed with ${response.status}`);
+    }
+
+    const result = (await response.json()) as { data: Team };
+
+    return {
+      source: "mock-api",
+      team: result.data,
+    };
+  } catch {
+    const slug = payload.name
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || `team-${Date.now()}`;
+
+    return {
+      source: "local-fallback",
+      team: {
+        id: slug,
+        churchId: demoChurchId,
+        name: payload.name,
+        slug,
+        createdAt: new Date().toISOString(),
+      },
+    };
+  }
+}
+
+export async function updateTeam(
+  teamId: string,
+  payload: TeamUpdateInput,
+): Promise<{ source: "mock-api" | "local-fallback"; team: Team }> {
+  try {
+    const response = await fetch(`${apiBaseUrl}/churches/${demoChurchId}/teams/${teamId}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Request failed with ${response.status}`);
+    }
+
+    const result = (await response.json()) as { data: Team };
+
+    return {
+      source: "mock-api",
+      team: result.data,
+    };
+  } catch {
+    const slug = payload.name
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || teamId;
+
+    return {
+      source: "local-fallback",
+      team: {
+        ...(demoDashboardData.teams.find((item) => item.id === teamId) ?? {
+          id: teamId,
+          churchId: demoChurchId,
+          createdAt: new Date().toISOString(),
+        }),
+        name: payload.name,
+        slug,
+      } as Team,
     };
   }
 }
