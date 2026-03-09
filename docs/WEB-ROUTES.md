@@ -60,3 +60,4 @@ Recent updates and notifications tied to work objects.
 - keep navigation task-oriented
 - avoid route sprawl early
 - optimize for operators who revisit the same core screens weekly
+- gate sensitive routes by operator role, even in prototype mode

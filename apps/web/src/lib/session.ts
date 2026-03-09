@@ -1,52 +1,123 @@
+import type { MembershipRole } from "../../../../packages/shared/src/domain.js";
+import type { AppRoute } from "./routes";
+
 export interface OperatorSession {
   churchName: string;
   displayName: string;
   email: string;
+  personId: string;
+  role: MembershipRole;
   signedInAt: string;
+}
+
+export interface DemoOperatorAccount {
+  churchName: string;
+  displayName: string;
+  email: string;
+  label: string;
+  password: string;
+  personId: string;
+  role: MembershipRole;
 }
 
 const operatorSessionStorageKey = "churchos.operator-session";
 
-export const demoAdminCredentials = {
-  email: "admin@gracecommunity.church",
-  password: "churchos-admin",
-} as const;
+export const demoOperatorAccounts: DemoOperatorAccount[] = [
+  {
+    label: "Admin",
+    displayName: "Brandon Admin",
+    email: "admin@gracecommunity.church",
+    password: "churchos-admin",
+    personId: "user-admin-1",
+    role: "admin",
+    churchName: "Grace Community Church",
+  },
+  {
+    label: "Ops leader",
+    displayName: "Avery Cole",
+    email: "avery@gracecommunity.church",
+    password: "churchos-leader",
+    personId: "user-ops-pastor",
+    role: "leader",
+    churchName: "Grace Community Church",
+  },
+  {
+    label: "Coordinator",
+    displayName: "Jordan Ellis",
+    email: "jordan@gracecommunity.church",
+    password: "churchos-coordinator",
+    personId: "user-youth-lead",
+    role: "coordinator",
+    churchName: "Grace Community Church",
+  },
+];
 
-function titleCase(value: string) {
-  return value.charAt(0).toUpperCase() + value.slice(1);
+function normalizeEmail(email: string) {
+  return email.trim().toLowerCase();
 }
 
-function deriveDisplayName(email: string) {
-  const localPart = email.split("@")[0] ?? "operator";
-  const parts = localPart
-    .split(/[._-]+/)
-    .map((part) => part.trim())
-    .filter(Boolean);
+export function findDemoOperatorAccount(email: string) {
+  const normalizedEmail = normalizeEmail(email);
 
-  if (parts.length === 0) {
-    return "Church Operator";
-  }
-
-  return parts.map((part) => titleCase(part)).join(" ");
+  return demoOperatorAccounts.find((account) => account.email === normalizedEmail) ?? null;
 }
 
 export function createOperatorSession(email: string): OperatorSession {
-  const normalizedEmail = email.trim().toLowerCase();
-  const isDemoAdmin = normalizedEmail === demoAdminCredentials.email;
+  const account = findDemoOperatorAccount(email);
+
+  if (!account) {
+    throw new Error("Unknown demo operator account.");
+  }
 
   return {
-    churchName: "Grace Community Church",
-    displayName: isDemoAdmin ? "Brandon Admin" : deriveDisplayName(normalizedEmail),
-    email: normalizedEmail,
+    churchName: account.churchName,
+    displayName: account.displayName,
+    email: account.email,
+    personId: account.personId,
+    role: account.role,
     signedInAt: new Date().toISOString(),
   };
 }
 
-export function isDemoAdminLogin(email: string, password: string) {
+export function isDemoOperatorLogin(email: string, password: string) {
+  const account = findDemoOperatorAccount(email);
+
+  return account ? account.password === password : false;
+}
+
+export function roleLabel(role: MembershipRole) {
+  return role.charAt(0).toUpperCase() + role.slice(1);
+}
+
+export function canAccessRouteKind(role: MembershipRole, kind: AppRoute["kind"]) {
+  if (kind === "landing" || kind === "signin") {
+    return true;
+  }
+
+  if (role === "owner" || role === "admin") {
+    return true;
+  }
+
+  if (role === "leader") {
+    return kind !== "teams";
+  }
+
   return (
-    email.trim().toLowerCase() === demoAdminCredentials.email &&
-    password === demoAdminCredentials.password
+    kind === "dashboard" ||
+    kind === "calendar" ||
+    kind === "event" ||
+    kind === "serving" ||
+    kind === "tasks" ||
+    kind === "activity"
   );
+}
+
+export function defaultRouteForRole(role: MembershipRole) {
+  if (role === "owner" || role === "admin" || role === "leader") {
+    return "/app";
+  }
+
+  return "/app/calendar";
 }
 
 export function loadOperatorSession() {
@@ -61,7 +132,35 @@ export function loadOperatorSession() {
       return null;
     }
 
-    return JSON.parse(raw) as OperatorSession;
+    const parsed = JSON.parse(raw) as Partial<OperatorSession>;
+
+    if (
+      typeof parsed.email !== "string" ||
+      typeof parsed.displayName !== "string" ||
+      typeof parsed.churchName !== "string" ||
+      typeof parsed.signedInAt !== "string"
+    ) {
+      return null;
+    }
+
+    if (typeof parsed.role === "string" && typeof parsed.personId === "string") {
+      return parsed as OperatorSession;
+    }
+
+    const account = findDemoOperatorAccount(parsed.email);
+
+    if (!account) {
+      return null;
+    }
+
+    return {
+      churchName: parsed.churchName,
+      displayName: parsed.displayName,
+      email: parsed.email,
+      personId: account.personId,
+      role: account.role,
+      signedInAt: parsed.signedInAt,
+    };
   } catch {
     return null;
   }

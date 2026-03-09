@@ -12,8 +12,10 @@ import { PeoplePage } from "./pages/PeoplePage";
 import { TeamsPage } from "./pages/TeamsPage";
 import { parseAppRoute } from "./lib/routes";
 import {
+  canAccessRouteKind,
   clearOperatorSession,
   createOperatorSession,
+  defaultRouteForRole,
   loadOperatorSession,
   operatorSessionStorageKey,
   persistOperatorSession,
@@ -32,6 +34,7 @@ export function App() {
   const [session, setSession] = useState(loadOperatorSession);
   const route = parseAppRoute(pathname);
   const shouldShowSignIn = !session && isOperatorRoute(route.kind);
+  const isAuthorized = session ? canAccessRouteKind(session.role, route.kind) : true;
 
   useEffect(() => {
     const onPopState = () => {
@@ -72,7 +75,11 @@ export function App() {
 
   const onSignIn = (email: string, redirectPath: string) => {
     const nextSession = createOperatorSession(email);
-    const nextPath = redirectPath.startsWith("/app") ? redirectPath : "/app";
+    const requestedRoute = parseAppRoute(redirectPath);
+    const nextPath =
+      redirectPath.startsWith("/app") && canAccessRouteKind(nextSession.role, requestedRoute.kind)
+        ? redirectPath
+        : defaultRouteForRole(nextSession.role);
 
     persistOperatorSession(nextSession);
     setSession(nextSession);
@@ -90,6 +97,10 @@ export function App() {
       return <SignInPage navigate={navigate} onSignIn={onSignIn} redirectPath={pathname} />;
     }
 
+    if (!isAuthorized) {
+      return <AccessDeniedPage navigate={navigate} session={session!} />;
+    }
+
     return <DashboardPage navigate={navigate} onSignOut={onSignOut} session={session!} />;
   }
 
@@ -102,12 +113,20 @@ export function App() {
       return <SignInPage navigate={navigate} onSignIn={onSignIn} redirectPath={pathname} />;
     }
 
+    if (!isAuthorized) {
+      return <AccessDeniedPage navigate={navigate} session={session!} />;
+    }
+
     return <CalendarPage navigate={navigate} onSignOut={onSignOut} session={session!} />;
   }
 
   if (route.kind === "people") {
     if (shouldShowSignIn) {
       return <SignInPage navigate={navigate} onSignIn={onSignIn} redirectPath={pathname} />;
+    }
+
+    if (!isAuthorized) {
+      return <AccessDeniedPage navigate={navigate} session={session!} />;
     }
 
     return <PeoplePage navigate={navigate} onSignOut={onSignOut} session={session!} />;
@@ -118,12 +137,20 @@ export function App() {
       return <SignInPage navigate={navigate} onSignIn={onSignIn} redirectPath={pathname} />;
     }
 
+    if (!isAuthorized) {
+      return <AccessDeniedPage navigate={navigate} session={session!} />;
+    }
+
     return <TeamsPage navigate={navigate} onSignOut={onSignOut} session={session!} />;
   }
 
   if (route.kind === "event") {
     if (shouldShowSignIn) {
       return <SignInPage navigate={navigate} onSignIn={onSignIn} redirectPath={pathname} />;
+    }
+
+    if (!isAuthorized) {
+      return <AccessDeniedPage navigate={navigate} session={session!} />;
     }
 
     return (
@@ -141,6 +168,10 @@ export function App() {
       return <SignInPage navigate={navigate} onSignIn={onSignIn} redirectPath={pathname} />;
     }
 
+    if (!isAuthorized) {
+      return <AccessDeniedPage navigate={navigate} session={session!} />;
+    }
+
     return (
       <ServingPlanPage
         eventId={route.eventId}
@@ -156,6 +187,10 @@ export function App() {
       return <SignInPage navigate={navigate} onSignIn={onSignIn} redirectPath={pathname} />;
     }
 
+    if (!isAuthorized) {
+      return <AccessDeniedPage navigate={navigate} session={session!} />;
+    }
+
     return <TasksPage navigate={navigate} onSignOut={onSignOut} session={session!} />;
   }
 
@@ -164,8 +199,49 @@ export function App() {
       return <SignInPage navigate={navigate} onSignIn={onSignIn} redirectPath={pathname} />;
     }
 
+    if (!isAuthorized) {
+      return <AccessDeniedPage navigate={navigate} session={session!} />;
+    }
+
     return <ActivityPage navigate={navigate} onSignOut={onSignOut} session={session!} />;
   }
 
   return <LandingPage navigate={navigate} />;
+}
+
+function AccessDeniedPage({
+  navigate,
+  session,
+}: {
+  navigate: (pathname: string) => void;
+  session: NonNullable<ReturnType<typeof loadOperatorSession>>;
+}) {
+  return (
+    <div className="app-shell">
+      <div className="app-grid" />
+      <main className="app-layout">
+        <section className="detail-hero">
+          <div className="detail-heading">
+            <p className="section-label">Access denied</p>
+            <h1 className="app-title">This workspace is outside your role.</h1>
+            <p className="hero-text">
+              {`${session.displayName} is signed in as ${session.role}. This prototype route gate is role-aware now, so restricted admin surfaces will send lower-privilege operators back instead of pretending they have access.`}
+            </p>
+            <div className="hero-actions">
+              <button className="primary-button" onClick={() => navigate("/app")} type="button">
+                Go to dashboard
+              </button>
+              <button
+                className="secondary-button"
+                onClick={() => navigate(defaultRouteForRole(session.role))}
+                type="button"
+              >
+                Go to allowed workspace
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
 }

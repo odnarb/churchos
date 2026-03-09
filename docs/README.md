@@ -13,7 +13,8 @@ This folder holds the initial product and validation docs for `churchOS`.
 7. `CHURCHOS-BACKLOG.md`
 8. `ARCHITECTURE.md`
 9. `WEB-ROUTES.md`
-10. `API-CONTRACT.md`
+10. `AUTH-MODEL.md`
+11. `API-CONTRACT.md`
 
 ## Intent
 

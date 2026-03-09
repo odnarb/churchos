@@ -1,6 +1,7 @@
 import type { PropsWithChildren, ReactNode } from "react";
 
 import type { OperatorSession } from "../lib/session";
+import { canAccessRouteKind, roleLabel } from "../lib/session";
 
 import { AppLink } from "./AppLink";
 
@@ -21,6 +22,15 @@ export function OperatorHeader({
   rightSlot,
   session,
 }: OperatorHeaderProps) {
+  const navItems = [
+    { href: "/app", kind: "dashboard" as const, label: "Dashboard" },
+    { href: "/app/calendar", kind: "calendar" as const, label: "Calendar" },
+    { href: "/app/people", kind: "people" as const, label: "People" },
+    { href: "/app/teams", kind: "teams" as const, label: "Teams" },
+    { href: "/app/tasks", kind: "tasks" as const, label: "Tasks" },
+    { href: "/app/activity", kind: "activity" as const, label: "Activity" },
+  ].filter((item) => canAccessRouteKind(session.role, item.kind));
+
   return (
     <header className="app-topbar">
       <div className="brand-block">
@@ -32,26 +42,14 @@ export function OperatorHeader({
       </div>
 
       <div className="topbar-actions">
-        <AppLink className="ghost-link" href="/app" navigate={navigate}>
-          Dashboard
-        </AppLink>
-        <AppLink className="ghost-link" href="/app/calendar" navigate={navigate}>
-          Calendar
-        </AppLink>
-        <AppLink className="ghost-link" href="/app/people" navigate={navigate}>
-          People
-        </AppLink>
-        <AppLink className="ghost-link" href="/app/teams" navigate={navigate}>
-          Teams
-        </AppLink>
-        <AppLink className="ghost-link" href="/app/tasks" navigate={navigate}>
-          Tasks
-        </AppLink>
-        <AppLink className="ghost-link" href="/app/activity" navigate={navigate}>
-          Activity
-        </AppLink>
+        {navItems.map((item) => (
+          <AppLink className="ghost-link" href={item.href} key={item.href} navigate={navigate}>
+            {item.label}
+          </AppLink>
+        ))}
         {rightSlot}
         <span className="status-pill">{session.churchName}</span>
+        <span className="status-pill neutral">{roleLabel(session.role)}</span>
         <span className="ghost-chip">{session.displayName}</span>
         <button className="ghost-link" onClick={onSignOut} type="button">
           Sign out

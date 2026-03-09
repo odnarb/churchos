@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { AppLink } from "../components/AppLink";
-import { demoAdminCredentials, isDemoAdminLogin } from "../lib/session";
+import { demoOperatorAccounts, isDemoOperatorLogin, roleLabel } from "../lib/session";
 
 interface SignInPageProps {
   navigate: (pathname: string) => void;
@@ -48,8 +48,8 @@ export function SignInPage({ navigate, onSignIn, redirectPath }: SignInPageProps
                 return;
               }
 
-              if (!isDemoAdminLogin(email, password)) {
-                setError("Use the seeded demo admin login shown below.");
+              if (!isDemoOperatorLogin(email, password)) {
+                setError("Use one of the seeded demo operator accounts shown below.");
                 return;
               }
 
@@ -84,25 +84,34 @@ export function SignInPage({ navigate, onSignIn, redirectPath }: SignInPageProps
             </label>
 
             <aside className="signup-note">
-              <h3>Demo admin access</h3>
-              <p>
-                Email: <strong>{demoAdminCredentials.email}</strong>
-              </p>
-              <p>
-                Password: <strong>{demoAdminCredentials.password}</strong>
-              </p>
-              <div className="signin-actions">
-                <button
-                  className="secondary-button"
-                  onClick={() => {
-                    setEmail(demoAdminCredentials.email);
-                    setPassword(demoAdminCredentials.password);
-                    setError(null);
-                  }}
-                  type="button"
-                >
-                  Fill demo admin
-                </button>
+              <h3>Seeded operator accounts</h3>
+              <div className="account-list">
+                {demoOperatorAccounts.map((account) => (
+                  <article className="account-card" key={account.email}>
+                    <div className="task-card-head">
+                      <div>
+                        <strong>{account.displayName}</strong>
+                        <p>{account.email}</p>
+                      </div>
+                      <span className="status-pill neutral">{roleLabel(account.role)}</span>
+                    </div>
+                    <p>{account.label}</p>
+                    <p>
+                      Password: <strong>{account.password}</strong>
+                    </p>
+                    <button
+                      className="secondary-button"
+                      onClick={() => {
+                        setEmail(account.email);
+                        setPassword(account.password);
+                        setError(null);
+                      }}
+                      type="button"
+                    >
+                      {`Fill ${account.label.toLowerCase()}`}
+                    </button>
+                  </article>
+                ))}
               </div>
             </aside>
 
