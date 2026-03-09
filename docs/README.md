@@ -19,6 +19,7 @@ This folder holds the initial product and validation docs for `churchOS`.
 13. `STATUS.md`
 14. `DEMO-SCRIPT.md`
 15. `OUTREACH-TRACKER.csv`
+16. `OUTREACH-TRACKER-GUIDE.md`
 
 ## Intent
 

@@ -29,6 +29,7 @@ This repository starts with product docs first so the build is driven by a real 
 - `docs/STATUS.md`
 - `docs/DEMO-SCRIPT.md`
 - `docs/OUTREACH-TRACKER.csv`
+- `docs/OUTREACH-TRACKER-GUIDE.md`
 
 ## Next Run Path
 

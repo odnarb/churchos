@@ -1,2 +1,8 @@
-status,contact_name,church_name,role,email,phone,source,city_state,church_size,last_contacted,next_step_date,pain_summary,interest_level,buyer_fit,next_action,notes
-not-started,,,,,,,,,,,,,,,
+status,priority_tier,fit_score,pain_score,warmth_score,contact_name,church_name,role,email,phone,source,city_state,church_size,buyer_fit,user_fit,last_contacted,next_step_date,cadence_step,next_touch_type,strongest_pain_quote,pain_summary,interest_level,objection,next_action,owner,notes
+to-research,A,5,5,3,,,,,,,Denver CO,,,high,high,,,step-0,research,,,unknown,,,Brandon,
+ready-to-contact,A,5,4,4,,,,,,,Denver CO,,,high,high,,,step-1,email-or-dm,,,unknown,,,Brandon,
+contacted,B,4,4,2,,,,,,,,,medium,high,,,step-2,follow-up-1,,,unknown,,,Brandon,
+replied-positive,A,5,5,4,,,,,,,,,high,high,,,step-3,book-demo,,,high,,,Brandon,
+demo-booked,A,5,5,4,,,,,,,,,high,high,,,step-4,run-demo,,,high,,,Brandon,
+demo-complete,A,5,5,4,,,,,,,,,high,high,,,step-5,post-demo-follow-up,,,high,,,Brandon,
+pilot-candidate,A,5,5,5,,,,,,,,,high,high,,,step-6,pilot-conversation,,,high,,,Brandon,
