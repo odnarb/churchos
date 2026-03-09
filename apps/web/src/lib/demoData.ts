@@ -1,0 +1,149 @@
+import type {
+  Assignment,
+  Event,
+  Task,
+  Team,
+} from "../../../../packages/shared/src/domain.js";
+
+export interface ActivityItem {
+  id: string;
+  churchId: string;
+  type: string;
+  message: string;
+  createdAt: string;
+}
+
+export interface DashboardData {
+  source: "demo" | "mock-api";
+  teams: Team[];
+  events: Event[];
+  assignments: Assignment[];
+  tasks: Task[];
+  activity: ActivityItem[];
+}
+
+export const demoChurchId = "grace-community";
+
+export const demoTeams: Team[] = [
+  {
+    id: "hospitality",
+    churchId: demoChurchId,
+    name: "Hospitality",
+    slug: "hospitality",
+    createdAt: "2026-03-08T00:00:00.000Z",
+  },
+  {
+    id: "youth",
+    churchId: demoChurchId,
+    name: "Youth",
+    slug: "youth",
+    createdAt: "2026-03-08T00:00:00.000Z",
+  },
+];
+
+export const demoEvents: Event[] = [
+  {
+    id: "sun-9am-service",
+    churchId: demoChurchId,
+    teamId: "hospitality",
+    title: "Sunday 9 AM Service",
+    startsAt: "2026-03-15T15:00:00.000Z",
+    endsAt: "2026-03-15T16:15:00.000Z",
+    location: "Main Auditorium",
+    notes: "Need lobby coverage and follow-up prayer routing after service.",
+    ownerUserId: "user-ops-pastor",
+    createdAt: "2026-03-08T00:00:00.000Z",
+    updatedAt: "2026-03-08T00:00:00.000Z",
+  },
+  {
+    id: "youth-night",
+    churchId: demoChurchId,
+    teamId: "youth",
+    title: "Youth Night",
+    startsAt: "2026-03-18T01:00:00.000Z",
+    endsAt: "2026-03-18T02:30:00.000Z",
+    location: "Room B",
+    notes: "Updated room assignment and snack setup.",
+    ownerUserId: "user-youth-lead",
+    createdAt: "2026-03-08T00:00:00.000Z",
+    updatedAt: "2026-03-08T00:00:00.000Z",
+  },
+];
+
+export const demoAssignments: Assignment[] = [
+  {
+    id: "assignment-greeter-1",
+    churchId: demoChurchId,
+    eventId: "sun-9am-service",
+    roleName: "Greeter",
+    assigneeUserId: "user-maria",
+    status: "confirmed",
+    createdAt: "2026-03-08T00:00:00.000Z",
+    updatedAt: "2026-03-08T00:00:00.000Z",
+  },
+  {
+    id: "assignment-lobby-host-1",
+    churchId: demoChurchId,
+    eventId: "sun-9am-service",
+    roleName: "Lobby Host",
+    assigneeUserId: null,
+    status: "unfilled",
+    createdAt: "2026-03-08T00:00:00.000Z",
+    updatedAt: "2026-03-08T00:00:00.000Z",
+  },
+];
+
+export const demoTasks: Task[] = [
+  {
+    id: "task-follow-up-prayer-1",
+    churchId: demoChurchId,
+    teamId: "hospitality",
+    eventId: "sun-9am-service",
+    title: "Follow up on prayer request cards",
+    description: "Route requests to care team and confirm first outreach.",
+    ownerUserId: "user-admin-1",
+    dueAt: "2026-03-17T18:00:00.000Z",
+    status: "open",
+    createdAt: "2026-03-08T00:00:00.000Z",
+    updatedAt: "2026-03-08T00:00:00.000Z",
+  },
+  {
+    id: "task-youth-room-setup",
+    churchId: demoChurchId,
+    teamId: "youth",
+    eventId: "youth-night",
+    title: "Confirm Room B setup",
+    description: "Make sure projector and seating are ready before doors open.",
+    ownerUserId: "user-youth-lead",
+    dueAt: "2026-03-17T22:00:00.000Z",
+    status: "blocked",
+    createdAt: "2026-03-08T00:00:00.000Z",
+    updatedAt: "2026-03-08T00:00:00.000Z",
+  },
+];
+
+export const demoActivity: ActivityItem[] = [
+  {
+    id: "activity-1",
+    churchId: demoChurchId,
+    type: "event.updated",
+    message: "Youth Night moved to Room B.",
+    createdAt: "2026-03-08T00:00:00.000Z",
+  },
+  {
+    id: "activity-2",
+    churchId: demoChurchId,
+    type: "assignment.unfilled",
+    message: "Sunday 9 AM Service still needs a Lobby Host.",
+    createdAt: "2026-03-08T00:00:00.000Z",
+  },
+];
+
+export const demoDashboardData: DashboardData = {
+  source: "demo",
+  teams: demoTeams,
+  events: demoEvents,
+  assignments: demoAssignments,
+  tasks: demoTasks,
+  activity: demoActivity,
+};

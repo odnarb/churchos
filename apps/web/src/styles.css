@@ -89,6 +89,13 @@ textarea {
   margin-bottom: 36px;
 }
 
+.topbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
 .brand-block {
   display: flex;
   align-items: center;
@@ -345,6 +352,217 @@ h3 {
   background: var(--green-soft);
 }
 
+.app-shell {
+  position: relative;
+  min-height: 100vh;
+  padding: 24px 0 56px;
+  background:
+    radial-gradient(circle at top left, rgba(112, 140, 117, 0.18), transparent 24%),
+    radial-gradient(circle at top right, rgba(196, 103, 45, 0.15), transparent 20%),
+    linear-gradient(180deg, #f2ecdf 0%, #ebe3d2 100%);
+}
+
+.app-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(31, 46, 41, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(31, 46, 41, 0.03) 1px, transparent 1px);
+  background-size: 84px 84px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.4), transparent 80%);
+  pointer-events: none;
+}
+
+.app-topbar,
+.app-layout {
+  position: relative;
+  z-index: 1;
+  width: min(1180px, calc(100vw - 32px));
+  margin: 0 auto;
+}
+
+.app-topbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 28px;
+}
+
+.status-pill,
+.ghost-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.status-pill {
+  background: rgba(31, 46, 41, 0.08);
+}
+
+.status-pill.warm {
+  background: rgba(196, 103, 45, 0.16);
+  color: var(--accent-deep);
+}
+
+.status-pill.cool {
+  background: rgba(76, 120, 132, 0.16);
+  color: #234d5a;
+}
+
+.status-pill.neutral {
+  background: rgba(112, 140, 117, 0.16);
+  color: #36503d;
+}
+
+.ghost-chip {
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid var(--line);
+}
+
+.app-layout {
+  display: grid;
+  gap: 22px;
+}
+
+.dashboard-hero,
+.dashboard-panel {
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  border-radius: var(--radius-xl);
+  background: rgba(255, 249, 240, 0.78);
+  backdrop-filter: blur(14px);
+}
+
+.dashboard-hero {
+  padding: 32px;
+  display: grid;
+  gap: 24px;
+}
+
+.dashboard-heading {
+  max-width: 760px;
+  display: grid;
+  gap: 12px;
+}
+
+.app-title {
+  font-size: clamp(2.5rem, 5vw, 4.6rem);
+  max-width: 11ch;
+}
+
+.metric-grid,
+.dashboard-grid {
+  display: grid;
+  gap: 18px;
+}
+
+.metric-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.metric-card {
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  display: grid;
+  gap: 8px;
+}
+
+.metric-card strong {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 2rem;
+}
+
+.metric-card.warm {
+  background: #f7dfcb;
+}
+
+.metric-card.cool {
+  background: var(--blue-soft);
+}
+
+.metric-card.neutral {
+  background: rgba(255, 255, 255, 0.62);
+}
+
+.metric-card.green {
+  background: var(--green-soft);
+}
+
+.dashboard-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dashboard-panel {
+  padding: 26px;
+  display: grid;
+  gap: 18px;
+}
+
+.panel-head,
+.event-card-head,
+.task-card-head,
+.activity-row,
+.assignment-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.event-stack,
+.task-list,
+.activity-list,
+.assignment-list {
+  display: grid;
+  gap: 14px;
+}
+
+.event-card,
+.task-card,
+.activity-row,
+.assignment-row {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.event-card,
+.task-card {
+  padding: 18px;
+  display: grid;
+  gap: 10px;
+}
+
+.assignment-row,
+.activity-row {
+  padding: 16px 18px;
+}
+
+.event-card-head p,
+.activity-row p,
+.assignment-row p,
+.task-card p,
+.event-card-location,
+.event-card-notes {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.event-card-location {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.task-card small,
+.activity-row small {
+  color: var(--ink-soft);
+}
+
 .section {
   padding: 24px 0 72px;
 }
@@ -513,7 +731,9 @@ h3 {
   .pillar-grid,
   .objection-list,
   .pain-grid,
-  .audience-list {
+  .audience-list,
+  .dashboard-grid,
+  .metric-grid {
     grid-template-columns: 1fr;
   }
 
@@ -530,6 +750,11 @@ h3 {
   }
 
   .topbar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .app-topbar {
     flex-direction: column;
     align-items: flex-start;
   }
