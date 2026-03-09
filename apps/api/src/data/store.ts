@@ -637,6 +637,8 @@ export async function createNotificationDraftRecord(input: NotificationDraftCrea
       channel: input.channel,
       audienceLabel: input.audienceLabel,
       summary: input.summary,
+      actionLabel: input.actionLabel,
+      actionUrl: input.actionUrl,
       status: "prepared",
       createdAt: new Date().toISOString(),
     };
@@ -675,6 +677,8 @@ export async function sendNotificationDraftRecord(
       channel: draft.channel,
       audienceLabel: draft.audienceLabel,
       summary: draft.summary,
+      actionLabel: draft.actionLabel,
+      actionUrl: draft.actionUrl,
       actorLabel: input.actorLabel,
       status: "sent",
       provider: "mock",

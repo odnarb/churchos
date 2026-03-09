@@ -134,6 +134,39 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
     teams: data.activity.filter((item) => activityGroup(item.type) === "teams").length,
   };
 
+  const renderNotificationAction = (
+    actionLabel: string | null,
+    actionUrl: string | null,
+    fallbackKey: string,
+  ) => {
+    if (!actionLabel || !actionUrl) {
+      return null;
+    }
+
+    if (actionUrl.startsWith("/")) {
+      return (
+        <div className="card-link-row">
+          <AppLink
+            className="inline-link"
+            href={actionUrl}
+            key={fallbackKey}
+            navigate={navigate}
+          >
+            {actionLabel}
+          </AppLink>
+        </div>
+      );
+    }
+
+    return (
+      <div className="card-link-row">
+        <a className="inline-link" href={actionUrl} key={fallbackKey} rel="noreferrer" target="_blank">
+          {actionLabel}
+        </a>
+      </div>
+    );
+  };
+
   return (
     <div className="app-shell">
       <div className="app-grid" />
@@ -183,6 +216,7 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
                       <p>
                         {item.channel.toUpperCase()} to {item.audienceLabel}
                       </p>
+                      {renderNotificationAction(item.actionLabel, item.actionUrl, item.id)}
                     </div>
                     <div className="activity-row-meta">
                       <span className="status-pill green">{item.targetType}</span>
@@ -258,17 +292,7 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
                       <p>
                         {item.channel.toUpperCase()} to {item.audienceLabel} by {item.actorLabel}
                       </p>
-                      {item.targetType === "assignment" ? (
-                        <div className="card-link-row">
-                          <AppLink
-                            className="inline-link"
-                            href={`/respond/assignments/${item.targetId}`}
-                            navigate={navigate}
-                          >
-                            Open response link
-                          </AppLink>
-                        </div>
-                      ) : null}
+                      {renderNotificationAction(item.actionLabel, item.actionUrl, item.id)}
                     </div>
                     <div className="activity-row-meta">
                       <span className="status-pill cool">{item.status}</span>

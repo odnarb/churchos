@@ -149,6 +149,8 @@ Post body:
 - `channel`
 - `audienceLabel`
 - `summary`
+- `actionLabel`
+- `actionUrl`
 
 Send body:
 
@@ -230,6 +232,8 @@ Notification execution:
 - `channel`
 - `audienceLabel`
 - `summary`
+- `actionLabel`
+- `actionUrl`
 - `actorLabel`
 - `status`
 - `provider`

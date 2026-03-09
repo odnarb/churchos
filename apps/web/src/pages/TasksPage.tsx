@@ -322,6 +322,8 @@ export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
                         task.status === "blocked"
                           ? `Reminder: ${task.title} is blocked and needs operator attention.`
                           : `Reminder: ${task.title} is still open and needs movement.`,
+                      actionLabel: null,
+                      actionUrl: null,
                     });
 
                     setData((current) => {

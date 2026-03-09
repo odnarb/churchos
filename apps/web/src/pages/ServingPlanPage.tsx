@@ -363,6 +363,8 @@ export function ServingPlanPage({
                         assignment.status === "pending"
                           ? `Reminder: ${assignment.roleName} is still pending for ${data.event!.title}.`
                           : `Reminder: ${assignment.roleName} is still unfilled for ${data.event!.title}.`,
+                      actionLabel: "Open response page",
+                      actionUrl: `/respond/assignments/${assignment.id}`,
                     });
 
                     setData((current) => {

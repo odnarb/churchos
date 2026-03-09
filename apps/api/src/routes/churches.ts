@@ -291,13 +291,17 @@ function parseNotificationDraftCreate(body: unknown): NotificationDraftCreateInp
   const audienceLabel =
     typeof candidate.audienceLabel === "string" ? candidate.audienceLabel.trim() : "";
   const summary = typeof candidate.summary === "string" ? candidate.summary.trim() : "";
+  const actionLabel = candidate.actionLabel;
+  const actionUrl = candidate.actionUrl;
 
   if (
     (targetType !== "assignment" && targetType !== "task") ||
     targetId.length === 0 ||
     (channel !== "sms" && channel !== "email") ||
     audienceLabel.length === 0 ||
-    summary.length === 0
+    summary.length === 0 ||
+    (actionLabel !== null && actionLabel !== undefined && typeof actionLabel !== "string") ||
+    (actionUrl !== null && actionUrl !== undefined && typeof actionUrl !== "string")
   ) {
     return null;
   }
@@ -308,6 +312,12 @@ function parseNotificationDraftCreate(body: unknown): NotificationDraftCreateInp
     channel,
     audienceLabel,
     summary,
+    actionLabel: typeof actionLabel === "string" && actionLabel.trim().length > 0
+      ? actionLabel.trim()
+      : null,
+    actionUrl: typeof actionUrl === "string" && actionUrl.trim().length > 0
+      ? actionUrl.trim()
+      : null,
   };
 }
 

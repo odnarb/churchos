@@ -209,6 +209,8 @@ export const demoNotificationDrafts: NotificationDraft[] = [
     channel: "sms",
     audienceLabel: "Hospitality team leads",
     summary: "Reminder: Lobby Host is still unfilled for Sunday 9 AM Service.",
+    actionLabel: "Review serving response",
+    actionUrl: "/respond/assignments/assignment-lobby-host-1",
     status: "prepared",
     createdAt: "2026-03-08T00:00:00.000Z",
   },
