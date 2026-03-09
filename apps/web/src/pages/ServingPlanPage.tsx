@@ -11,6 +11,7 @@ import {
   type EventWorkspaceData,
   updateAssignment,
 } from "../lib/api";
+import { personAudienceLabel, personDisplayLabel } from "../lib/people";
 import type { OperatorSession } from "../lib/session";
 
 interface ServingPlanPageProps {
@@ -125,7 +126,7 @@ export function ServingPlanPage({
     if ((draft.status === "pending" || draft.status === "confirmed") && assigneeUserId.length === 0) {
       setCreateState({
         status: "idle",
-        error: "Pending or confirmed roles need an assignee id.",
+        error: "Pending or confirmed roles need an assignee.",
       });
       return;
     }
@@ -265,18 +266,23 @@ export function ServingPlanPage({
               </label>
 
               <label className="field field-full">
-                <span>Assignee user id</span>
-                <input
+                <span>Assignee</span>
+                <select
                   onChange={(inputEvent) =>
                     setDraft((current) => ({
                       ...current,
                       assigneeUserId: inputEvent.target.value,
                     }))
                   }
-                  placeholder="user-maria"
-                  type="text"
                   value={draft.assigneeUserId}
-                />
+                >
+                  <option value="">No assignee yet</option>
+                  {data.people.map((person) => (
+                    <option key={person.id} value={person.id}>
+                      {person.name}
+                    </option>
+                  ))}
+                </select>
               </label>
 
               <div className="form-actions">
@@ -349,7 +355,7 @@ export function ServingPlanPage({
                       channel: "sms",
                       audienceLabel:
                         assignment.status === "pending" && assignment.assigneeUserId
-                          ? assignment.assigneeUserId
+                          ? personAudienceLabel(data.people, assignment.assigneeUserId)
                           : `${data.team?.name ?? "Serving"} coordinators`,
                       summary:
                         assignment.status === "pending"
@@ -380,6 +386,7 @@ export function ServingPlanPage({
 
                     setPreparingNotificationAssignmentId(null);
                   }}
+                  people={data.people}
                   preparingNotification={preparingNotificationAssignmentId === assignment.id}
                   saving={savingAssignmentId === assignment.id}
                 />
@@ -430,6 +437,7 @@ function AssignmentCard({
   assignment,
   onChange,
   onPrepareReminder,
+  people,
   preparingNotification,
   saving,
 }: {
@@ -439,9 +447,18 @@ function AssignmentCard({
     status: Assignment["status"];
   }) => Promise<void>;
   onPrepareReminder: () => Promise<void>;
+  people: EventWorkspaceData["people"];
   preparingNotification: boolean;
   saving: boolean;
 }) {
+  const [draftAssigneeUserId, setDraftAssigneeUserId] = useState(assignment.assigneeUserId ?? "");
+
+  useEffect(() => {
+    setDraftAssigneeUserId(assignment.assigneeUserId ?? "");
+  }, [assignment.assigneeUserId]);
+
+  const hasSelectedAssignee = draftAssigneeUserId.trim().length > 0;
+
   const label =
     assignment.status === "confirmed"
       ? "Confirmed"
@@ -465,20 +482,47 @@ function AssignmentCard({
           {label}
         </span>
       </div>
-      <p>{assignment.assigneeUserId ?? "No assignee yet"}</p>
+      <p>{personDisplayLabel(people, assignment.assigneeUserId)}</p>
+      <label className="field">
+        <span>Assignee</span>
+        <select
+          onChange={(event) => setDraftAssigneeUserId(event.target.value)}
+          value={draftAssigneeUserId}
+        >
+          <option value="">No assignee yet</option>
+          {people.map((person) => (
+            <option key={person.id} value={person.id}>
+              {person.name}
+            </option>
+          ))}
+        </select>
+      </label>
       <div className="assignment-actions">
         <button
           className="ghost-chip button-chip"
-          disabled={saving}
+          disabled={saving || !hasSelectedAssignee}
           onClick={() =>
             onChange({
-              assigneeUserId: "user-demo-volunteer",
+              assigneeUserId: draftAssigneeUserId.length > 0 ? draftAssigneeUserId : null,
               status: "confirmed",
             })
           }
           type="button"
         >
           {saving ? "Saving..." : "Confirm"}
+        </button>
+        <button
+          className="ghost-chip button-chip"
+          disabled={saving || !hasSelectedAssignee}
+          onClick={() =>
+            onChange({
+              assigneeUserId: draftAssigneeUserId.length > 0 ? draftAssigneeUserId : null,
+              status: "pending",
+            })
+          }
+          type="button"
+        >
+          Mark pending
         </button>
         <button
           className="ghost-chip button-chip"

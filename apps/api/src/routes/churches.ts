@@ -6,6 +6,8 @@ import type {
   EventCreateInput,
   EventUpdateInput,
   NotificationDraftCreateInput,
+  PersonCreateInput,
+  PersonUpdateInput,
   TaskCreateInput,
   TaskUpdateInput,
   TeamCreateInput,
@@ -16,6 +18,7 @@ import {
   createEventRecord,
   createAssignmentRecord,
   createNotificationDraftRecord,
+  createPersonRecord,
   createTaskRecord,
   createTeamRecord,
   findEvent,
@@ -24,10 +27,12 @@ import {
   listAssignmentsForEvent,
   listEvents,
   listNotificationDrafts,
+  listPeople,
   listTasks,
   listTeams,
   updateAssignmentRecord,
   updateEventRecord,
+  updatePersonRecord,
   updateTeamRecord,
   updateTaskRecord,
 } from "../data/store.js";
@@ -208,6 +213,43 @@ function parseTeamInput(body: unknown): TeamCreateInput | TeamUpdateInput | null
   return { name };
 }
 
+function parsePersonInput(body: unknown): PersonCreateInput | PersonUpdateInput | null {
+  if (!body || typeof body !== "object") {
+    return null;
+  }
+
+  const candidate = body as Record<string, unknown>;
+  const name = typeof candidate.name === "string" ? candidate.name.trim() : "";
+  const email = typeof candidate.email === "string" ? candidate.email.trim() : "";
+  const phone = typeof candidate.phone === "string" ? candidate.phone.trim() : "";
+  const rawTeamIds = candidate.teamIds;
+
+  if (
+    name.length === 0 ||
+    email.length === 0 ||
+    phone.length === 0 ||
+    !Array.isArray(rawTeamIds) ||
+    rawTeamIds.some((item) => typeof item !== "string")
+  ) {
+    return null;
+  }
+
+  const teamIds = rawTeamIds
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+
+  if (teamIds.length === 0) {
+    return null;
+  }
+
+  return {
+    name,
+    email,
+    phone,
+    teamIds,
+  };
+}
+
 function parseNotificationDraftCreate(body: unknown): NotificationDraftCreateInput | null {
   if (!body || typeof body !== "object") {
     return null;
@@ -317,6 +359,13 @@ churchesRouter.post("/events/:eventId/assignments", async (req, res) => {
     return;
   }
 
+  const peopleIds = new Set((await listPeople()).map((person) => person.id));
+
+  if (input.assigneeUserId && !peopleIds.has(input.assigneeUserId)) {
+    res.status(400).json({ error: "invalid_person_reference" });
+    return;
+  }
+
   const assignment = await createAssignmentRecord(req.params.eventId, input);
 
   if (!assignment) {
@@ -332,6 +381,13 @@ churchesRouter.patch("/events/:eventId/assignments/:assignmentId", async (req, r
 
   if (!update) {
     res.status(400).json({ error: "invalid_assignment_update" });
+    return;
+  }
+
+  const peopleIds = new Set((await listPeople()).map((person) => person.id));
+
+  if (update.assigneeUserId && !peopleIds.has(update.assigneeUserId)) {
+    res.status(400).json({ error: "invalid_person_reference" });
     return;
   }
 
@@ -396,6 +452,60 @@ churchesRouter.patch("/tasks/:taskId", async (req, res) => {
 
 churchesRouter.get("/teams", async (_req, res) => {
   res.json({ data: await listTeams() });
+});
+
+churchesRouter.get("/people", async (_req, res) => {
+  res.json({ data: await listPeople() });
+});
+
+churchesRouter.post("/people", async (req, res) => {
+  const input = parsePersonInput(req.body);
+
+  if (!input) {
+    res.status(400).json({ error: "invalid_person_create" });
+    return;
+  }
+
+  const teamIds = new Set((await listTeams()).map((team) => team.id));
+
+  if (!input.teamIds.every((teamId) => teamIds.has(teamId))) {
+    res.status(400).json({ error: "invalid_team_reference" });
+    return;
+  }
+
+  const person = await createPersonRecord(input);
+
+  if (!person) {
+    res.status(400).json({ error: "invalid_person_create" });
+    return;
+  }
+
+  res.status(201).json({ data: person });
+});
+
+churchesRouter.patch("/people/:personId", async (req, res) => {
+  const input = parsePersonInput(req.body);
+
+  if (!input) {
+    res.status(400).json({ error: "invalid_person_update" });
+    return;
+  }
+
+  const teamIds = new Set((await listTeams()).map((team) => team.id));
+
+  if (!input.teamIds.every((teamId) => teamIds.has(teamId))) {
+    res.status(400).json({ error: "invalid_team_reference" });
+    return;
+  }
+
+  const person = await updatePersonRecord(req.params.personId, input);
+
+  if (!person) {
+    res.status(404).json({ error: "person_not_found" });
+    return;
+  }
+
+  res.json({ data: person });
 });
 
 churchesRouter.post("/teams", async (req, res) => {

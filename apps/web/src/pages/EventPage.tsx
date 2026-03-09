@@ -5,6 +5,7 @@ import type { Event, EventUpdateInput, Task } from "../../../../packages/shared/
 import { AppLink } from "../components/AppLink";
 import { OperatorHeader } from "../components/OperatorHeader";
 import { loadEventWorkspace, type EventWorkspaceData, updateEvent } from "../lib/api";
+import { personDisplayLabel } from "../lib/people";
 import type { OperatorSession } from "../lib/session";
 
 interface EventPageProps {
@@ -343,7 +344,7 @@ export function EventPage({ eventId, navigate, onSignOut, session }: EventPagePr
             <dl className="detail-keylist">
               <div>
                 <dt>Owner</dt>
-                <dd>{data.event.ownerUserId}</dd>
+                <dd>{personDisplayLabel(data.people, data.event.ownerUserId)}</dd>
               </div>
               <div>
                 <dt>Related tasks</dt>

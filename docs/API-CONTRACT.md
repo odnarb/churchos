@@ -94,6 +94,26 @@ Patch body:
 
 - `name`
 
+### People
+
+- `GET /churches/:churchId/people`
+- `POST /churches/:churchId/people`
+- `PATCH /churches/:churchId/people/:personId`
+
+Post body:
+
+- `name`
+- `email`
+- `phone`
+- `teamIds`
+
+Patch body:
+
+- `name`
+- `email`
+- `phone`
+- `teamIds`
+
 ### Activity
 
 - `GET /churches/:churchId/activity`
@@ -157,6 +177,15 @@ Task:
 - `ownerUserId`
 - `dueAt`
 - `status`
+
+Person:
+
+- `id`
+- `churchId`
+- `name`
+- `email`
+- `phone`
+- `teamIds`
 
 ## Status Enums
 

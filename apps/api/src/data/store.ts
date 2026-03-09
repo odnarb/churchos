@@ -13,6 +13,9 @@ import type {
   EventUpdateInput,
   NotificationDraft,
   NotificationDraftCreateInput,
+  Person,
+  PersonCreateInput,
+  PersonUpdateInput,
   Task,
   TaskCreateInput,
   TaskUpdateInput,
@@ -34,6 +37,7 @@ function ensureDatabaseShape(database: Partial<MockDatabase>): MockDatabase {
   return {
     churchId: database.churchId ?? initial.churchId,
     teams: database.teams ?? initial.teams,
+    people: database.people ?? initial.people,
     events: database.events ?? initial.events,
     assignments: database.assignments ?? initial.assignments,
     tasks: database.tasks ?? initial.tasks,
@@ -114,6 +118,84 @@ function createUniqueTeamSlug(database: MockDatabase, baseName: string, currentT
   }
 
   return slug;
+}
+
+function normalizeTeamIds(database: MockDatabase, teamIds: string[]) {
+  const uniqueTeamIds = [...new Set(teamIds)];
+
+  if (!uniqueTeamIds.every((teamId) => database.teams.some((item) => item.id === teamId))) {
+    return null;
+  }
+
+  return uniqueTeamIds;
+}
+
+function personExists(database: MockDatabase, personId: string | null) {
+  if (!personId) {
+    return true;
+  }
+
+  return database.people.some((item) => item.id === personId);
+}
+
+export async function listPeople() {
+  const database = await getDatabase();
+
+  return database.people;
+}
+
+export async function createPersonRecord(input: PersonCreateInput) {
+  return mutateDatabase((database) => {
+    const teamIds = normalizeTeamIds(database, input.teamIds);
+
+    if (!teamIds) {
+      return null;
+    }
+
+    const now = new Date().toISOString();
+    const person: Person = {
+      id: `person-${database.people.length + 1}`,
+      churchId: database.churchId,
+      name: input.name,
+      email: input.email,
+      phone: input.phone,
+      teamIds,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    database.people.push(person);
+
+    addActivity(database, `${person.name} added to the people directory.`, "person.created");
+
+    return person;
+  });
+}
+
+export async function updatePersonRecord(personId: string, input: PersonUpdateInput) {
+  return mutateDatabase((database) => {
+    const person = database.people.find((item) => item.id === personId) ?? null;
+
+    if (!person) {
+      return null;
+    }
+
+    const teamIds = normalizeTeamIds(database, input.teamIds);
+
+    if (!teamIds) {
+      return null;
+    }
+
+    person.name = input.name;
+    person.email = input.email;
+    person.phone = input.phone;
+    person.teamIds = teamIds;
+    person.updatedAt = new Date().toISOString();
+
+    addActivity(database, `${person.name} directory profile updated.`, "person.updated");
+
+    return person;
+  });
 }
 
 export async function listEvents() {
@@ -197,7 +279,7 @@ export async function createAssignmentRecord(eventId: string, input: AssignmentC
   return mutateDatabase((database) => {
     const event = database.events.find((item) => item.id === eventId) ?? null;
 
-    if (!event) {
+    if (!event || !personExists(database, input.assigneeUserId)) {
       return null;
     }
 
@@ -235,7 +317,7 @@ export async function updateAssignmentRecord(
       (item) => item.eventId === eventId && item.id === assignmentId,
     );
 
-    if (!assignment) {
+    if (!assignment || !personExists(database, update.assigneeUserId)) {
       return null;
     }
 

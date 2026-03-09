@@ -9,6 +9,9 @@ import type {
   EventUpdateInput,
   NotificationDraft,
   NotificationDraftCreateInput,
+  Person,
+  PersonCreateInput,
+  PersonUpdateInput,
   Task,
   TaskCreateInput,
   TaskUpdateInput,
@@ -39,13 +42,14 @@ async function getJson<T>(path: string): Promise<T> {
 
 export async function loadDashboardData(): Promise<DashboardData> {
   try {
-    const [notificationDrafts, events, tasks, teams, activity] = await Promise.all([
+    const [notificationDrafts, events, tasks, teams, people, activity] = await Promise.all([
       getJson<{ data: NotificationDraft[] }>(
         `/churches/${demoChurchId}/notification-drafts`,
       ),
       getJson<{ data: Event[] }>(`/churches/${demoChurchId}/events`),
       getJson<{ data: Task[] }>(`/churches/${demoChurchId}/tasks`),
       getJson<{ data: Team[] }>(`/churches/${demoChurchId}/teams`),
+      getJson<{ data: Person[] }>(`/churches/${demoChurchId}/people`),
       getJson<{ data: ActivityItem[] }>(`/churches/${demoChurchId}/activity`),
     ]);
 
@@ -63,6 +67,7 @@ export async function loadDashboardData(): Promise<DashboardData> {
       assignments: assignmentResponses.flatMap((response) => response.data),
       tasks: tasks.data,
       teams: teams.data,
+      people: people.data,
       activity: activity.data ?? demoActivity,
       notificationDrafts: notificationDrafts.data,
     };
@@ -489,6 +494,90 @@ export async function updateTeam(
         name: payload.name,
         slug,
       } as Team,
+    };
+  }
+}
+
+export async function createPerson(
+  payload: PersonCreateInput,
+): Promise<{ source: "mock-api" | "local-fallback"; person: Person }> {
+  try {
+    const response = await fetch(`${apiBaseUrl}/churches/${demoChurchId}/people`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Request failed with ${response.status}`);
+    }
+
+    const result = (await response.json()) as { data: Person };
+
+    return {
+      source: "mock-api",
+      person: result.data,
+    };
+  } catch {
+    const now = new Date().toISOString();
+
+    return {
+      source: "local-fallback",
+      person: {
+        id: `local-person-${Date.now()}`,
+        churchId: demoChurchId,
+        name: payload.name,
+        email: payload.email,
+        phone: payload.phone,
+        teamIds: payload.teamIds,
+        createdAt: now,
+        updatedAt: now,
+      },
+    };
+  }
+}
+
+export async function updatePerson(
+  personId: string,
+  payload: PersonUpdateInput,
+): Promise<{ source: "mock-api" | "local-fallback"; person: Person }> {
+  try {
+    const response = await fetch(`${apiBaseUrl}/churches/${demoChurchId}/people/${personId}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Request failed with ${response.status}`);
+    }
+
+    const result = (await response.json()) as { data: Person };
+
+    return {
+      source: "mock-api",
+      person: result.data,
+    };
+  } catch {
+    return {
+      source: "local-fallback",
+      person: {
+        ...(demoDashboardData.people.find((item) => item.id === personId) ?? {
+          id: personId,
+          churchId: demoChurchId,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        }),
+        name: payload.name,
+        email: payload.email,
+        phone: payload.phone,
+        teamIds: payload.teamIds,
+        updatedAt: new Date().toISOString(),
+      } as Person,
     };
   }
 }

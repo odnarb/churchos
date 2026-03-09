@@ -4,6 +4,7 @@ import type {
   EarlyAccessLead,
   Event,
   NotificationDraft,
+  Person,
   Task,
   Team,
 } from "../../../../packages/shared/src/domain.js";
@@ -11,6 +12,7 @@ import type {
 export interface MockDatabase {
   churchId: string;
   teams: Team[];
+  people: Person[];
   events: Event[];
   assignments: Assignment[];
   tasks: Task[];
@@ -38,6 +40,58 @@ export function createInitialDatabase(): MockDatabase {
         name: "Youth",
         slug: "youth",
         createdAt: "2026-03-08T00:00:00.000Z",
+      },
+    ],
+    people: [
+      {
+        id: "user-admin-1",
+        churchId,
+        name: "Forge Admin",
+        email: "admin@gracecommunity.church",
+        phone: "(555) 010-1000",
+        teamIds: ["hospitality"],
+        createdAt: "2026-03-08T00:00:00.000Z",
+        updatedAt: "2026-03-08T00:00:00.000Z",
+      },
+      {
+        id: "user-ops-pastor",
+        churchId,
+        name: "Avery Cole",
+        email: "avery@gracecommunity.church",
+        phone: "(555) 010-1100",
+        teamIds: ["hospitality"],
+        createdAt: "2026-03-08T00:00:00.000Z",
+        updatedAt: "2026-03-08T00:00:00.000Z",
+      },
+      {
+        id: "user-youth-lead",
+        churchId,
+        name: "Jordan Ellis",
+        email: "jordan@gracecommunity.church",
+        phone: "(555) 010-1200",
+        teamIds: ["youth"],
+        createdAt: "2026-03-08T00:00:00.000Z",
+        updatedAt: "2026-03-08T00:00:00.000Z",
+      },
+      {
+        id: "user-maria",
+        churchId,
+        name: "Maria Santos",
+        email: "maria@gracecommunity.church",
+        phone: "(555) 010-1300",
+        teamIds: ["hospitality"],
+        createdAt: "2026-03-08T00:00:00.000Z",
+        updatedAt: "2026-03-08T00:00:00.000Z",
+      },
+      {
+        id: "user-demo-volunteer",
+        churchId,
+        name: "Noah Price",
+        email: "noah@gracecommunity.church",
+        phone: "(555) 010-1400",
+        teamIds: ["hospitality", "youth"],
+        createdAt: "2026-03-08T00:00:00.000Z",
+        updatedAt: "2026-03-08T00:00:00.000Z",
       },
     ],
     events: [

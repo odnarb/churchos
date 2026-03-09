@@ -6,6 +6,7 @@ import { AppLink } from "../components/AppLink";
 import { OperatorHeader } from "../components/OperatorHeader";
 import { loadDashboardData } from "../lib/api";
 import type { ActivityItem, DashboardData } from "../lib/demoData";
+import { personDisplayLabel } from "../lib/people";
 import type { OperatorSession } from "../lib/session";
 
 interface DashboardPageProps {
@@ -162,7 +163,11 @@ export function DashboardPage({ navigate, onSignOut, session }: DashboardPagePro
 
             <div className="assignment-list">
               {data.assignments.map((assignment) => (
-                <AssignmentRow key={assignment.id} assignment={assignment} />
+                <AssignmentRow
+                  key={assignment.id}
+                  assignment={assignment}
+                  assigneeLabel={personDisplayLabel(data.people, assignment.assigneeUserId)}
+                />
               ))}
             </div>
           </article>
@@ -264,7 +269,13 @@ function EventCard({
   );
 }
 
-function AssignmentRow({ assignment }: { assignment: Assignment }) {
+function AssignmentRow({
+  assignment,
+  assigneeLabel,
+}: {
+  assignment: Assignment;
+  assigneeLabel: string;
+}) {
   const statusLabel =
     assignment.status === "unfilled"
       ? "Unfilled"
@@ -276,7 +287,7 @@ function AssignmentRow({ assignment }: { assignment: Assignment }) {
     <article className="assignment-row">
       <div>
         <h3>{assignment.roleName}</h3>
-        <p>{assignment.assigneeUserId ?? "No assignee yet"}</p>
+        <p>{assigneeLabel}</p>
       </div>
       <span className={`status-pill ${assignment.status === "unfilled" ? "warm" : "cool"}`}>
         {statusLabel}

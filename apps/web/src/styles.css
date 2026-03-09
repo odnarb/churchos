@@ -983,6 +983,33 @@ h3 {
   color: var(--ink);
 }
 
+.selector-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.selector-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.62);
+  cursor: pointer;
+}
+
+.selector-chip input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.selector-chip span {
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
 .field-full,
 .form-actions {
   grid-column: 1 / -1;

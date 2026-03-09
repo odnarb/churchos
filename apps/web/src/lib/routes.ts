@@ -3,6 +3,7 @@ export type AppRoute =
   | { kind: "signin" }
   | { kind: "dashboard" }
   | { kind: "calendar" }
+  | { kind: "people" }
   | { kind: "teams" }
   | { kind: "event"; eventId: string }
   | { kind: "serving"; eventId: string }
@@ -22,6 +23,10 @@ export function parseAppRoute(pathname: string): AppRoute {
 
   if (normalized === "/app/calendar") {
     return { kind: "calendar" };
+  }
+
+  if (normalized === "/app/people") {
+    return { kind: "people" };
   }
 
   if (normalized === "/app/teams") {

@@ -8,6 +8,7 @@ import { TasksPage } from "./pages/TasksPage";
 import { ActivityPage } from "./pages/ActivityPage";
 import { CalendarPage } from "./pages/CalendarPage";
 import { SignInPage } from "./pages/SignInPage";
+import { PeoplePage } from "./pages/PeoplePage";
 import { TeamsPage } from "./pages/TeamsPage";
 import { parseAppRoute } from "./lib/routes";
 import {
@@ -102,6 +103,14 @@ export function App() {
     }
 
     return <CalendarPage navigate={navigate} onSignOut={onSignOut} session={session!} />;
+  }
+
+  if (route.kind === "people") {
+    if (shouldShowSignIn) {
+      return <SignInPage navigate={navigate} onSignIn={onSignIn} redirectPath={pathname} />;
+    }
+
+    return <PeoplePage navigate={navigate} onSignOut={onSignOut} session={session!} />;
   }
 
   if (route.kind === "teams") {

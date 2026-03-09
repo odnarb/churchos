@@ -38,6 +38,9 @@ export function OperatorHeader({
         <AppLink className="ghost-link" href="/app/calendar" navigate={navigate}>
           Calendar
         </AppLink>
+        <AppLink className="ghost-link" href="/app/people" navigate={navigate}>
+          People
+        </AppLink>
         <AppLink className="ghost-link" href="/app/teams" navigate={navigate}>
           Teams
         </AppLink>

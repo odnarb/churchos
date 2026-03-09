@@ -54,6 +54,31 @@ export interface TeamUpdateInput {
   name: string;
 }
 
+export interface Person {
+  id: string;
+  churchId: string;
+  name: string;
+  email: string;
+  phone: string;
+  teamIds: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PersonCreateInput {
+  name: string;
+  email: string;
+  phone: string;
+  teamIds: string[];
+}
+
+export interface PersonUpdateInput {
+  name: string;
+  email: string;
+  phone: string;
+  teamIds: string[];
+}
+
 export interface Event {
   id: string;
   churchId: string;

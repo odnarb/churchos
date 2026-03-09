@@ -6,6 +6,7 @@ import { AppLink } from "../components/AppLink";
 import { OperatorHeader } from "../components/OperatorHeader";
 import { createNotificationDraft, createTask, loadDashboardData, updateTask } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
+import { personAudienceLabel, personDisplayLabel } from "../lib/people";
 import type { OperatorSession } from "../lib/session";
 
 interface TasksPageProps {
@@ -316,7 +317,7 @@ export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
                       targetType: "task",
                       targetId: task.id,
                       channel: "email",
-                      audienceLabel: task.ownerUserId,
+                      audienceLabel: personAudienceLabel(data.people, task.ownerUserId),
                       summary:
                         task.status === "blocked"
                           ? `Reminder: ${task.title} is blocked and needs operator attention.`
@@ -366,6 +367,7 @@ export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
 
                     setSavingTaskId(null);
                   }}
+                  ownerLabel={personDisplayLabel(data.people, task.ownerUserId)}
                   preparingNotification={preparingNotificationTaskId === task.id}
                   saving={savingTaskId === task.id}
                   task={task}
@@ -394,6 +396,7 @@ function TaskCard({
   navigate,
   onChange,
   onPrepareReminder,
+  ownerLabel,
   preparingNotification,
   saving,
   task,
@@ -403,6 +406,7 @@ function TaskCard({
   navigate: (pathname: string) => void;
   onChange: (payload: TaskUpdateInput) => Promise<void>;
   onPrepareReminder: () => Promise<void>;
+  ownerLabel: string;
   preparingNotification: boolean;
   saving: boolean;
   task: Task;
@@ -438,6 +442,7 @@ function TaskCard({
         </span>
       </div>
       <p>{task.description}</p>
+      <small>{`Owner: ${ownerLabel}`}</small>
       {isEditing ? (
         <form
           className="detail-form"
