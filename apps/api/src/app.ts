@@ -1,5 +1,6 @@
 import express from "express";
 
+import { getDataStoreStatus } from "./data/storage.js";
 import { churchesRouter } from "./routes/churches.js";
 import { earlyAccessRouter } from "./routes/earlyAccess.js";
 import { publicRouter } from "./routes/public.js";
@@ -22,10 +23,13 @@ export function createApp() {
 
   app.use(express.json());
 
-  app.get("/health", (_req, res) => {
+  app.get("/health", async (_req, res) => {
+    const storage = await getDataStoreStatus();
+
     res.json({
       status: "ok",
       service: "churchos-api",
+      storage,
     });
   });
 

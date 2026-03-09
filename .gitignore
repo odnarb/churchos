@@ -8,6 +8,7 @@ logs/
 # Env
 .env
 .env.*
+k.json
 
 # Build
 dist/
@@ -15,3 +16,4 @@ coverage/
 
 # Runtime state
 data/runtime/
+apps/api/data/

@@ -15,6 +15,7 @@ This folder holds the initial product and validation docs for `churchOS`.
 9. `WEB-ROUTES.md`
 10. `AUTH-MODEL.md`
 11. `API-CONTRACT.md`
+12. `LOCAL-FIRESTORE.md`
 
 ## Intent
 

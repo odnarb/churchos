@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import type {
   ActivityItem,
@@ -30,8 +31,14 @@ import type {
 } from "../../../../packages/shared/src/domain.js";
 
 import { createInitialDatabase, type MockDatabase } from "./mock.js";
+import {
+  getDataStoreMode,
+  loadFirestoreDatabase,
+  persistFirestoreDatabase,
+} from "./storage.js";
 
-const databaseFilePath = resolve(process.cwd(), "data/runtime/mock-db.json");
+const repoRootPath = fileURLToPath(new URL("../../../../", import.meta.url));
+const databaseFilePath = resolve(repoRootPath, "data/runtime/mock-db.json");
 
 let databasePromise: Promise<MockDatabase> | null = null;
 let writeChain: Promise<void> = Promise.resolve();
@@ -144,7 +151,7 @@ function ensureDatabaseShape(database: Partial<MockDatabase>): MockDatabase {
   };
 }
 
-async function persistDatabase(database: MockDatabase) {
+async function persistMockDatabase(database: MockDatabase) {
   await mkdir(dirname(databaseFilePath), { recursive: true });
   await writeFile(databaseFilePath, JSON.stringify(database, null, 2));
 }
@@ -157,15 +164,32 @@ async function loadDatabaseFromDisk() {
     return ensureDatabaseShape(parsed);
   } catch {
     const initial = createInitialDatabase();
-    await persistDatabase(initial);
+    await persistMockDatabase(initial);
 
     return initial;
   }
 }
 
+async function persistDatabase(database: MockDatabase) {
+  if (getDataStoreMode() === "firestore") {
+    await persistFirestoreDatabase(database);
+    return;
+  }
+
+  await persistMockDatabase(database);
+}
+
+async function loadDatabaseSnapshot() {
+  if (getDataStoreMode() === "firestore") {
+    return ensureDatabaseShape(await loadFirestoreDatabase(createInitialDatabase));
+  }
+
+  return loadDatabaseFromDisk();
+}
+
 export async function getDatabase() {
   if (!databasePromise) {
-    databasePromise = loadDatabaseFromDisk();
+    databasePromise = loadDatabaseSnapshot();
   }
 
   const database = ensureDatabaseShape(await databasePromise);
