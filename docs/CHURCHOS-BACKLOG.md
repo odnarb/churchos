@@ -6,11 +6,11 @@ This is the current execution backlog from the present build state, not from the
 
 ## Priority 1: Regression Coverage
 
-- widen web smoke coverage beyond sign-in/session gating and the dashboard
+- widen web smoke coverage beyond sign-in/session gating, dashboard, tasks, and serving
 
 ## Priority 2: Demo Polish
 
-- make API-vs-demo fallback states obvious outside the dashboard and notification flow
+- make API-vs-demo fallback states obvious outside the dashboard, tasks, serving, and notification flow
 - tighten dashboard prioritization for what needs action now
 - polish empty and error states across operator pages
 - improve volunteer-facing response page copy and trust cues

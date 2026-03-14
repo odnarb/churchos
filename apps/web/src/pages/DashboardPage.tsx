@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { Assignment, Event, Task, Team } from "../../../../packages/shared/src/domain.js";
 
 import { AppLink } from "../components/AppLink";
+import { DemoFallbackNotice } from "../components/DemoFallbackNotice";
 import { OperatorHeader } from "../components/OperatorHeader";
 import { createTask, loadDashboardData, updateAssignment } from "../lib/api";
 import type { ActivityItem, DashboardData } from "../lib/demoData";
@@ -267,13 +268,7 @@ export function DashboardPage({ navigate, onSignOut, session }: DashboardPagePro
         </section>
 
         {data.source !== "mock-api" ? (
-          <section className="dashboard-warning" role="alert">
-            <strong>Backend unavailable.</strong>
-            <p>
-              The operator dashboard is showing local demo data right now. Changes here may not
-              reflect the real API until the backend is running again.
-            </p>
-          </section>
+          <DemoFallbackNotice message="The operator dashboard is showing local demo data right now. Changes here may not reflect the real API until the backend is running again." />
         ) : null}
 
         <section className="dashboard-grid">

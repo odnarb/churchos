@@ -6,6 +6,7 @@ import type {
 } from "../../../../packages/shared/src/domain.js";
 
 import { AppLink } from "../components/AppLink";
+import { DemoFallbackNotice } from "../components/DemoFallbackNotice";
 import { OperatorHeader } from "../components/OperatorHeader";
 import {
   loadDashboardData,
@@ -524,6 +525,10 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
             <DetailStat label="Sent reminders" value={String(data.notificationExecutions.length)} />
           </div>
         </section>
+
+        {data.source !== "mock-api" ? (
+          <DemoFallbackNotice message="The activity stream is showing local demo data right now. Reminder edits, tests, and sends may not reflect the backend until the API is running again." />
+        ) : null}
 
         <section className="detail-grid">
           <article className="detail-panel">

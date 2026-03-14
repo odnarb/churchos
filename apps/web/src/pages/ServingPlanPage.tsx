@@ -7,6 +7,7 @@ import type {
 } from "../../../../packages/shared/src/domain.js";
 
 import { AppLink } from "../components/AppLink";
+import { DemoFallbackNotice } from "../components/DemoFallbackNotice";
 import { OperatorHeader } from "../components/OperatorHeader";
 import {
   createAssignment,
@@ -233,6 +234,10 @@ export function ServingPlanPage({
             <DetailStat label="Coverage gaps" value={String(gapCount)} />
           </div>
         </section>
+
+        {data.source !== "mock-api" ? (
+          <DemoFallbackNotice message="The serving plan is showing local demo data right now. Coverage changes and reminder prep here may not reflect the backend until the API is running again." />
+        ) : null}
 
         <section className="detail-grid">
           <article className="detail-panel">

@@ -14,7 +14,7 @@ Inventory refresh on 2026-03-14:
 - auth and persistence are now credible enough for local demos, but still demo-grade
 - notification preparation, preview, test-send, and send exists, but delivery is still mock-only
 - backend regression coverage now exists for auth/session routes plus the core event, assignment, task, and notification flows
-- web smoke coverage now exists for operator session gating and dashboard degraded-state visibility
+- web smoke coverage now exists for operator session gating plus dashboard, tasks, and serving degraded-state visibility
 
 Implemented:
 
@@ -30,8 +30,8 @@ Implemented:
 - backend-backed demo auth with HTTP-only cookie sessions and protected operator API routes
 - durable local session persistence across API restart in the selected runtime mode
 - backend route coverage for auth/session, event create/update, assignment create/update/respond, task create/update, and notification draft update/test-send/send
-- a visible dashboard warning when the app falls back to local demo data
-- web smoke tests for App session gating and dashboard fallback warning
+- visible fallback warnings on the dashboard, tasks, serving, and activity operator pages
+- web smoke tests for App session gating plus dashboard, tasks, and serving fallback warnings
 
 ## Current Auth Posture
 
@@ -64,11 +64,12 @@ Not in scope yet:
 - `802a55d` notification confidence hardening
 - `bad56a3` durable local auth flow
 - `766a36b` route coverage and fallback warning
+- `cb344e1` web smoke coverage
 
 ## What Still Blocks A Credible V0 Demo
 
 - broader web smoke coverage across more operator surfaces
-- tighter API-vs-demo fallback behavior outside the dashboard, auth, and notification flows
+- tighter API-vs-demo fallback behavior outside the dashboard, tasks, serving, activity, auth, and notification flows
 - stronger dashboard prioritization and operator polish
 - deploy strategy only after validation and auth hardening
 
@@ -80,6 +81,6 @@ Why:
 
 - the agreed backend hardening slice is complete
 - the agreed web smoke coverage slice is complete too
-- the dashboard now exposes at least one degraded state clearly instead of hiding it
+- the main operator pages now expose degraded state more clearly instead of hiding it in the header caption
 - the remaining work is a separate pass around broader web coverage and demo polish
 - this is the right review point before widening the sprint further

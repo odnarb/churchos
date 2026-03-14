@@ -8,6 +8,7 @@ import type {
 } from "../../../../packages/shared/src/domain.js";
 
 import { AppLink } from "../components/AppLink";
+import { DemoFallbackNotice } from "../components/DemoFallbackNotice";
 import { OperatorHeader } from "../components/OperatorHeader";
 import { createNotificationDraft, createTask, loadDashboardData, updateTask } from "../lib/api";
 import {
@@ -190,6 +191,10 @@ export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
             <DetailStat label="Source" value={data.source === "mock-api" ? "Live mock" : "Demo"} />
           </div>
         </section>
+
+        {data.source !== "mock-api" ? (
+          <DemoFallbackNotice message="The task queue is showing local demo data right now. New tasks or status changes here may not reflect the backend until the API is running again." />
+        ) : null}
 
         <section className="detail-grid">
           <article className="detail-panel">

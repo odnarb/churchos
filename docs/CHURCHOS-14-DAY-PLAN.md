@@ -99,9 +99,9 @@ Completed on 2026-03-14:
 Still remaining:
 
 - add web smoke tests for:
-  - serving plan update
   - activity notification draft edit/send path
-  - additional core operator routes beyond session gating and dashboard fallback
+  - tasks and serving update interactions
+  - additional core operator routes beyond session gating and fallback visibility
 
 ### Days 11-14: Demo Polish
 
