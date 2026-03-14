@@ -14,6 +14,7 @@ Inventory refresh on 2026-03-14:
 - auth and persistence are now credible enough for local demos, but still demo-grade
 - notification preparation, preview, test-send, and send exists, but delivery is still mock-only
 - backend regression coverage now exists for auth/session routes plus the core event, assignment, task, and notification flows
+- web smoke coverage now exists for operator session gating and dashboard degraded-state visibility
 
 Implemented:
 
@@ -30,6 +31,7 @@ Implemented:
 - durable local session persistence across API restart in the selected runtime mode
 - backend route coverage for auth/session, event create/update, assignment create/update/respond, task create/update, and notification draft update/test-send/send
 - a visible dashboard warning when the app falls back to local demo data
+- web smoke tests for App session gating and dashboard fallback warning
 
 ## Current Auth Posture
 
@@ -61,21 +63,23 @@ Not in scope yet:
 - `5d0dad1` backend demo auth sessions
 - `802a55d` notification confidence hardening
 - `bad56a3` durable local auth flow
+- `766a36b` route coverage and fallback warning
 
 ## What Still Blocks A Credible V0 Demo
 
-- web smoke coverage across the operator shell
+- broader web smoke coverage across more operator surfaces
 - tighter API-vs-demo fallback behavior outside the dashboard, auth, and notification flows
 - stronger dashboard prioritization and operator polish
 - deploy strategy only after validation and auth hardening
 
 ## Recommended Next Step
 
-Stop this sprint slice and review the wedge for live demo readiness.
+Stop this sprint cycle and review the wedge for live demo readiness.
 
 Why:
 
 - the agreed backend hardening slice is complete
+- the agreed web smoke coverage slice is complete too
 - the dashboard now exposes at least one degraded state clearly instead of hiding it
 - the remaining work is a separate pass around broader web coverage and demo polish
 - this is the right review point before widening the sprint further

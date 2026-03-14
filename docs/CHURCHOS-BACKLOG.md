@@ -6,7 +6,7 @@ This is the current execution backlog from the present build state, not from the
 
 ## Priority 1: Regression Coverage
 
-- add web smoke coverage for sign-in and core operator flows
+- widen web smoke coverage beyond sign-in/session gating and the dashboard
 
 ## Priority 2: Demo Polish
 

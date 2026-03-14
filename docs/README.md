@@ -22,6 +22,17 @@ This folder holds the initial product and validation docs for `churchOS`.
 16. `OUTREACH-TRACKER.csv`
 17. `OUTREACH-TRACKER-GUIDE.md`
 
+## Current Sprint Note
+
+The current sprint has already covered:
+
+- notification preview and test-send confidence
+- durable local operator sessions
+- backend route coverage for the main weekly-coordination flows
+- initial web smoke coverage for session gating and degraded-state warning behavior
+
+The next pass should be review-driven, not feature-sprawl.
+
 ## Intent
 
 The purpose of these docs is to keep `churchOS` narrow, useful, and testable.
