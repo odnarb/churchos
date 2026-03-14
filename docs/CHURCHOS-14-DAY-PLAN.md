@@ -87,12 +87,17 @@ Completed on 2026-03-14:
 
 ### Days 7-10: Regression Coverage
 
-- add backend tests for:
+Completed on 2026-03-14:
+
+- added backend tests for:
   - sign-in / sign-out / session fetch
   - event create/update
   - assignment create/update/respond
   - task create/update
-- notification draft update/test-send/send
+  - notification draft update/test-send/send
+
+Still remaining:
+
 - add web smoke tests for:
   - sign-in
   - dashboard load
@@ -101,7 +106,7 @@ Completed on 2026-03-14:
 
 ### Days 11-14: Demo Polish
 
-- make API failure states obvious instead of quietly masking them
+- started making API failure states obvious instead of quietly masking them
 - tighten dashboard prioritization around gaps, overdue follow-up, and prepared reminders
 - improve operator copy and trust cues on the volunteer response surface
 - rehearse the existing demo script against the hardened flows

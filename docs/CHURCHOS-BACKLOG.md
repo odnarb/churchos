@@ -6,13 +6,11 @@ This is the current execution backlog from the present build state, not from the
 
 ## Priority 1: Regression Coverage
 
-- add backend coverage for auth/session routes
-- add backend coverage for events, assignments, tasks, and notifications
 - add web smoke coverage for sign-in and core operator flows
 
 ## Priority 2: Demo Polish
 
-- make API-vs-demo fallback states obvious outside the notification flow
+- make API-vs-demo fallback states obvious outside the dashboard and notification flow
 - tighten dashboard prioritization for what needs action now
 - polish empty and error states across operator pages
 - improve volunteer-facing response page copy and trust cues

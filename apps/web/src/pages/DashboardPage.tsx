@@ -266,6 +266,16 @@ export function DashboardPage({ navigate, onSignOut, session }: DashboardPagePro
           </div>
         </section>
 
+        {data.source !== "mock-api" ? (
+          <section className="dashboard-warning" role="alert">
+            <strong>Backend unavailable.</strong>
+            <p>
+              The operator dashboard is showing local demo data right now. Changes here may not
+              reflect the real API until the backend is running again.
+            </p>
+          </section>
+        ) : null}
+
         <section className="dashboard-grid">
           <article className="dashboard-panel">
             <div className="panel-head">
