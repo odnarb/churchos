@@ -13,7 +13,7 @@ What exists today:
 - backend demo auth with HTTP-only cookie sessions
 - protected operator routes
 - event, assignment, task, team, and people flows
-- notification draft editing and mock send execution
+- notification draft editing, preview, test-send, and mock send execution
 - public volunteer assignment response flow
 - mock-file or local Firestore persistence
 
@@ -21,7 +21,7 @@ What is still weak:
 
 - sessions are in-memory and reset on API restart
 - notification send is still a mock execution path
-- there are no automated tests in the repo
+- only the notification execution path has automated regression coverage so far
 - the web silently falls back to demo data when the API is unavailable
 
 ## Recommendation
@@ -70,10 +70,12 @@ At the end of the next push, Brandon should be able to run a serious church demo
 
 ### Days 1-3: Notification Confidence
 
-- add explicit preview state for prepared reminders
-- add test-send action separate from full send
-- make execution logs show exact channel, content summary, actor, and destination
-- keep delivery mocked, but make the operator confidence loop real
+Completed on 2026-03-14:
+
+- added explicit preview state for prepared reminders
+- added test-send action separate from full send
+- made execution logs show exact channel, content summary, actor, destination, and tested-vs-sent state
+- made the activity notification flow warn when it falls back to local demo data
 
 ### Days 4-6: Durable Local Auth
 
@@ -89,7 +91,7 @@ At the end of the next push, Brandon should be able to run a serious church demo
   - event create/update
   - assignment create/update/respond
   - task create/update
-  - notification draft update/send
+- notification draft update/test-send/send
 - add web smoke tests for:
   - sign-in
   - dashboard load
@@ -116,4 +118,3 @@ At the end of the next push, Brandon should be able to run a serious church demo
 Once the above is done, stop and run live validation.
 
 Do not expand the wedge until there is real buyer/user feedback from church conversations.
-

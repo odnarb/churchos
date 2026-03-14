@@ -35,8 +35,8 @@ export function SignInPage({ navigate, onSignIn, redirectPath }: SignInPageProps
             <h1>Church operations, without the scramble.</h1>
             <p className="hero-text">
               {isRouteGuard
-                ? "Sign in to continue to the requested operator workspace. This is still a prototype session flow, but the route gate is now real."
-                : "This is the staff-side sign-in surface. For now it creates a local operator session and carries you into the dashboard demo."}
+                ? "The app is currently running in demo mode. Use this screen only if you want to switch between seeded operator personas."
+                : "Demo mode is active. Use a seeded operator persona below if you want to preview a different staff perspective."}
             </p>
           </div>
 
@@ -135,9 +135,9 @@ export function SignInPage({ navigate, onSignIn, redirectPath }: SignInPageProps
                 type="submit"
               >
                 {isSubmitting
-                  ? "Signing in..."
+                  ? "Switching..."
                   : isRouteGuard
-                    ? "Continue to workspace"
+                    ? "Switch operator"
                     : "Continue to dashboard demo"}
               </button>
               <AppLink className="secondary-button" href="/" navigate={navigate}>

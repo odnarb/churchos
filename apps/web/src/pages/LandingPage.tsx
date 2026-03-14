@@ -167,8 +167,8 @@ export function LandingPage({ navigate }: LandingPageProps) {
             </div>
           </div>
           <div className="topbar-actions">
-            <AppLink className="ghost-link" href="/signin" navigate={navigate}>
-              Staff sign in
+            <AppLink className="ghost-link" href="/app" navigate={navigate}>
+              Open operator workspace
             </AppLink>
             <AppLink className="ghost-link" href="/app" navigate={navigate}>
               Preview the operator dashboard

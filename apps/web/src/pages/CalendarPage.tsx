@@ -14,6 +14,8 @@ interface CalendarPageProps {
   session: OperatorSession;
 }
 
+type CalendarViewMode = "day" | "week" | "month";
+
 function formatDay(value: string) {
   return new Intl.DateTimeFormat("en-US", {
     weekday: "short",
@@ -29,12 +31,72 @@ function formatTime(value: string) {
   }).format(new Date(value));
 }
 
+function startOfDay(value: string | Date) {
+  const date = new Date(value);
+  date.setHours(0, 0, 0, 0);
+  return date;
+}
+
 function getDayKey(value: string) {
-  return new Date(value).toISOString().slice(0, 10);
+  return startOfDay(value).toISOString().slice(0, 10);
+}
+
+function startOfWeek(value: string | Date) {
+  const date = startOfDay(value);
+  const day = date.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  date.setDate(date.getDate() + diff);
+  return date;
+}
+
+function startOfMonth(value: string | Date) {
+  const date = startOfDay(value);
+  date.setDate(1);
+  return date;
+}
+
+function formatWeekLabel(value: string) {
+  const start = startOfWeek(value);
+  const end = new Date(start);
+  end.setDate(start.getDate() + 6);
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+  return `${formatter.format(start)} - ${formatter.format(end)}`;
+}
+
+function formatMonthLabel(value: string) {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    year: "numeric",
+  }).format(new Date(value));
+}
+
+function getGroupMeta(viewMode: CalendarViewMode, value: string) {
+  if (viewMode === "day") {
+    return {
+      key: getDayKey(value),
+      label: formatDay(value),
+    };
+  }
+
+  if (viewMode === "week") {
+    return {
+      key: startOfWeek(value).toISOString().slice(0, 10),
+      label: formatWeekLabel(value),
+    };
+  }
+
+  return {
+    key: startOfMonth(value).toISOString().slice(0, 7),
+    label: formatMonthLabel(value),
+  };
 }
 
 export function CalendarPage({ navigate, onSignOut, session }: CalendarPageProps) {
   const [data, setData] = useState<DashboardData | null>(null);
+  const [viewMode, setViewMode] = useState<CalendarViewMode>("week");
   const [createState, setCreateState] = useState<{
     error: string | null;
     status: "idle" | "saving";
@@ -70,23 +132,23 @@ export function CalendarPage({ navigate, onSignOut, session }: CalendarPageProps
       return [];
     }
 
-    const groups = new Map<string, Event[]>();
+    const groups = new Map<string, { events: Event[]; label: string }>();
 
     for (const event of data.events) {
-      const key = getDayKey(event.startsAt);
-      const existing = groups.get(key) ?? [];
-      existing.push(event);
-      groups.set(key, existing);
+      const meta = getGroupMeta(viewMode, event.startsAt);
+      const existing = groups.get(meta.key) ?? { events: [], label: meta.label };
+      existing.events.push(event);
+      groups.set(meta.key, existing);
     }
 
     return [...groups.entries()]
       .sort(([left], [right]) => left.localeCompare(right))
-      .map(([key, events]) => ({
+      .map(([key, group]) => ({
         key,
-        label: formatDay(events[0]!.startsAt),
-        events: events.sort((left, right) => left.startsAt.localeCompare(right.startsAt)),
+        label: group.label,
+        events: group.events.sort((left, right) => left.startsAt.localeCompare(right.startsAt)),
       }));
-  }, [data]);
+  }, [data, viewMode]);
 
   if (!data) {
     return (
@@ -228,7 +290,7 @@ export function CalendarPage({ navigate, onSignOut, session }: CalendarPageProps
           <div className="detail-stat-grid">
             <DetailStat label="Events" value={String(data.events.length)} />
             <DetailStat label="Teams" value={String(data.teams.length)} />
-            <DetailStat label="Days in view" value={String(grouped.length)} />
+            <DetailStat label="Periods in view" value={String(grouped.length)} />
             <DetailStat label="Source" value={data.source === "mock-api" ? "Live mock" : "Demo"} />
           </div>
         </section>
@@ -379,8 +441,25 @@ export function CalendarPage({ navigate, onSignOut, session }: CalendarPageProps
           <article className="detail-panel detail-panel-wide">
             <div className="panel-head">
               <div>
-                <p className="section-label">Weekly timeline</p>
-                <h2>Upcoming events by day</h2>
+                <p className="section-label">Calendar timeline</p>
+                <h2>Upcoming events by {viewMode}</h2>
+              </div>
+              <div className="calendar-view-toggle" role="tablist" aria-label="Calendar views">
+                <CalendarViewButton
+                  active={viewMode === "day"}
+                  label="Day"
+                  onClick={() => setViewMode("day")}
+                />
+                <CalendarViewButton
+                  active={viewMode === "week"}
+                  label="Week"
+                  onClick={() => setViewMode("week")}
+                />
+                <CalendarViewButton
+                  active={viewMode === "month"}
+                  label="Month"
+                  onClick={() => setViewMode("month")}
+                />
               </div>
             </div>
 
@@ -418,6 +497,27 @@ function DetailStat({ label, value }: { label: string; value: string }) {
       <p className="section-label">{label}</p>
       <strong>{value}</strong>
     </article>
+  );
+}
+
+function CalendarViewButton({
+  active,
+  label,
+  onClick,
+}: {
+  active: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      aria-pressed={active}
+      className={`button-chip ghost-chip ${active ? "calendar-view-active" : ""}`}
+      onClick={onClick}
+      type="button"
+    >
+      {label}
+    </button>
   );
 }
 

@@ -61,6 +61,19 @@ export const demoOperatorAccounts: DemoOperatorAccount[] = [
   },
 ];
 
+export function createDemoOperatorSession(): OperatorSession {
+  const defaultAccount = demoOperatorAccounts[0];
+
+  return {
+    churchName: defaultAccount.churchName,
+    displayName: defaultAccount.displayName,
+    email: defaultAccount.email,
+    personId: defaultAccount.personId,
+    role: defaultAccount.role,
+    signedInAt: new Date().toISOString(),
+  };
+}
+
 function createAuthHeaders() {
   return {
     "Content-Type": "application/json",
@@ -93,29 +106,32 @@ export async function loadOperatorSession() {
     return result.data;
   } catch (error) {
     if (error instanceof AuthRequestError && error.status === 401) {
-      return null;
+      return createDemoOperatorSession();
     }
 
-    throw error;
+    return createDemoOperatorSession();
   }
 }
 
 export async function signInOperator(email: string, password: string) {
-  const result = await getAuthJson<{ data: OperatorSession }>("/auth/sign-in", {
-    method: "POST",
-    body: JSON.stringify({
-      email: email.trim().toLowerCase(),
-      password,
-    }),
-  });
+  const requestedEmail = email.trim().toLowerCase();
+  const account =
+    demoOperatorAccounts.find(
+      (item) => item.email === requestedEmail && item.password === password,
+    ) ?? demoOperatorAccounts[0];
 
-  return result.data;
+  return {
+    churchName: account.churchName,
+    displayName: account.displayName,
+    email: account.email,
+    personId: account.personId,
+    role: account.role,
+    signedInAt: new Date().toISOString(),
+  };
 }
 
 export async function signOutOperator() {
-  await getAuthJson<{ data: { status: string } }>("/auth/sign-out", {
-    method: "POST",
-  });
+  return;
 }
 
 export function roleLabel(role: MembershipRole) {

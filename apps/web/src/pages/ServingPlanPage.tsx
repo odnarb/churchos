@@ -1,6 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 
-import type { Assignment, AssignmentCreateInput } from "../../../../packages/shared/src/domain.js";
+import type {
+  Assignment,
+  AssignmentCreateInput,
+  NotificationChannel,
+} from "../../../../packages/shared/src/domain.js";
 
 import { AppLink } from "../components/AppLink";
 import { OperatorHeader } from "../components/OperatorHeader";
@@ -12,6 +16,11 @@ import {
   type EventWorkspaceData,
   updateAssignment,
 } from "../lib/api";
+import {
+  notificationChannelGuides,
+  notificationChannelOptions,
+  truncateForChannel,
+} from "../lib/notificationChannels";
 import { personAudienceLabel, personDisplayLabel } from "../lib/people";
 import type { OperatorSession } from "../lib/session";
 
@@ -348,27 +357,43 @@ export function ServingPlanPage({
 
                     setSavingAssignmentId(null);
                   }}
-                  onPrepareReminder={async () => {
+                  onPrepareReminder={async (channel) => {
                     setPreparingNotificationAssignmentId(assignment.id);
+
+                    const summary =
+                      assignment.status === "pending"
+                        ? `Reminder: ${assignment.roleName} is still pending for ${data.event!.title}.`
+                        : `Reminder: ${assignment.roleName} is still unfilled for ${data.event!.title}.`;
+                    const messageBody =
+                      assignment.status === "pending"
+                        ? `${assignment.roleName} for ${data.event!.title} is still waiting on confirmation. Please open the response page and confirm or decline this role.`
+                        : `${assignment.roleName} for ${data.event!.title} is still unfilled. Open the response page to review coverage and lock in a volunteer before event day.`;
+                    const limitedSummary = truncateForChannel(channel, summary, "subject");
+                    const limitedBody = truncateForChannel(channel, messageBody, "body");
 
                     const result = await createNotificationDraft({
                       targetType: "assignment",
                       targetId: assignment.id,
-                      channel: "sms",
+                      channel,
                       audienceLabel:
                         assignment.status === "pending" && assignment.assigneeUserId
                           ? personAudienceLabel(data.people, assignment.assigneeUserId)
                           : `${data.team?.name ?? "Serving"} coordinators`,
-                      summary:
-                        assignment.status === "pending"
-                          ? `Reminder: ${assignment.roleName} is still pending for ${data.event!.title}.`
-                          : `Reminder: ${assignment.roleName} is still unfilled for ${data.event!.title}.`,
-                      emailSubject: null,
-                      emailBody: null,
-                      smsText:
-                        assignment.status === "pending"
-                          ? `${assignment.roleName} for ${data.event!.title} is still waiting on confirmation. Please open the response page and confirm or decline this role.`
-                          : `${assignment.roleName} for ${data.event!.title} is still unfilled. Open the response page to review coverage and lock in a volunteer before event day.`,
+                      summary: limitedSummary,
+                      messageSubject:
+                        channel === "push" || channel === "webhook" ? limitedSummary : null,
+                      messageBody:
+                        channel !== "email" && channel !== "sms" ? limitedBody : null,
+                      emailSubject:
+                        channel === "email"
+                          ? truncateForChannel(
+                              channel,
+                              `churchOS serving: ${assignment.roleName}`,
+                              "subject",
+                            )
+                          : null,
+                      emailBody: channel === "email" ? limitedBody : null,
+                      smsText: channel === "sms" ? limitedBody : null,
                       actionLabel: "Open response page",
                       actionUrl: `/respond/assignments/${assignment.id}`,
                     });
@@ -553,7 +578,7 @@ function AssignmentCard({
     assigneeUserId: string | null;
     status: Assignment["status"];
   }) => Promise<void>;
-  onPrepareReminder: () => Promise<void>;
+  onPrepareReminder: (channel: NotificationChannel) => Promise<void>;
   onRecordResponse: (response: "confirmed" | "declined") => Promise<void>;
   people: EventWorkspaceData["people"];
   preparingNotification: boolean;
@@ -562,6 +587,8 @@ function AssignmentCard({
   saving: boolean;
 }) {
   const [draftAssigneeUserId, setDraftAssigneeUserId] = useState(assignment.assigneeUserId ?? "");
+  const [reminderChannel, setReminderChannel] = useState<NotificationChannel>("sms");
+  const reminderGuide = notificationChannelGuides[reminderChannel];
 
   useEffect(() => {
     setDraftAssigneeUserId(assignment.assigneeUserId ?? "");
@@ -610,6 +637,20 @@ function AssignmentCard({
           ))}
         </select>
       </label>
+      <label className="field">
+        <span>Reminder channel</span>
+        <select
+          onChange={(event) => setReminderChannel(event.target.value as NotificationChannel)}
+          value={reminderChannel}
+        >
+          {notificationChannelOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <small>{`${reminderGuide.note}${reminderGuide.bodyLimit ? ` Body limit ${reminderGuide.bodyLimit} chars.` : ""}`}</small>
+      </label>
       <div className="assignment-actions">
         <button
           className="ghost-chip button-chip"
@@ -654,7 +695,7 @@ function AssignmentCard({
           <button
             className="ghost-chip button-chip"
             disabled={preparingNotification || saving}
-            onClick={() => void onPrepareReminder()}
+            onClick={() => void onPrepareReminder(reminderChannel)}
             type="button"
           >
             {preparingNotification ? "Preparing reminder..." : "Prepare reminder"}

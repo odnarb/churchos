@@ -52,7 +52,7 @@ export function OperatorHeader({
         <span className="status-pill neutral">{roleLabel(session.role)}</span>
         <span className="ghost-chip">{session.displayName}</span>
         <button className="ghost-link" onClick={onSignOut} type="button">
-          Sign out
+          Reset demo
         </button>
       </div>
     </header>

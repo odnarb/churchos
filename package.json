@@ -13,6 +13,7 @@
     "build:web": "npm --workspace @churchos/web run build",
     "dev:api": "npm --workspace @churchos/api run dev",
     "dev:api:firestore": "CHURCHOS_DATA_MODE=firestore FIRESTORE_SERVICE_ACCOUNT_PATH=./k.json npm --workspace @churchos/api run dev",
-    "build:api": "npm --workspace @churchos/api run build"
+    "build:api": "npm --workspace @churchos/api run build",
+    "test:api": "npm --workspace @churchos/api run test"
   }
 }

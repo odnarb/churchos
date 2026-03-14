@@ -23,6 +23,16 @@ export const taskStatuses = [
 
 export type TaskStatus = (typeof taskStatuses)[number];
 
+export const notificationChannels = [
+  "sms",
+  "email",
+  "push",
+  "in_app",
+  "webhook",
+] as const;
+
+export type NotificationChannel = (typeof notificationChannels)[number];
+
 export interface Church {
   id: string;
   name: string;
@@ -124,9 +134,11 @@ export interface NotificationDraft {
   churchId: string;
   targetType: "assignment" | "task";
   targetId: string;
-  channel: "sms" | "email";
+  channel: NotificationChannel;
   audienceLabel: string;
   summary: string;
+  messageSubject?: string | null;
+  messageBody?: string | null;
   emailSubject: string | null;
   emailBody: string | null;
   smsText: string | null;
@@ -139,9 +151,11 @@ export interface NotificationDraft {
 export interface NotificationDraftCreateInput {
   targetType: "assignment" | "task";
   targetId: string;
-  channel: "sms" | "email";
+  channel: NotificationChannel;
   audienceLabel: string;
   summary: string;
+  messageSubject?: string | null;
+  messageBody?: string | null;
   emailSubject: string | null;
   emailBody: string | null;
   smsText: string | null;
@@ -152,6 +166,8 @@ export interface NotificationDraftCreateInput {
 export interface NotificationDraftUpdateInput {
   audienceLabel: string;
   summary: string;
+  messageSubject?: string | null;
+  messageBody?: string | null;
   emailSubject: string | null;
   emailBody: string | null;
   smsText: string | null;
@@ -169,9 +185,11 @@ export interface NotificationExecution {
   draftId: string;
   targetType: "assignment" | "task";
   targetId: string;
-  channel: "sms" | "email";
+  channel: NotificationChannel;
   audienceLabel: string;
   summary: string;
+  messageSubject?: string | null;
+  messageBody?: string | null;
   emailSubject: string | null;
   emailBody: string | null;
   smsText: string | null;
@@ -179,7 +197,7 @@ export interface NotificationExecution {
   actionUrl: string | null;
   actorLabel: string;
   deliveryTarget: string;
-  status: "sent";
+  status: "sent" | "tested";
   provider: "mock";
   providerReference: string;
   sentAt: string;

@@ -1,5 +1,8 @@
 import { Router } from "express";
 
+import { notificationChannels } from "../../../../packages/shared/src/domain.js";
+import { notificationInputHasChannelContent } from "../notifications/channels.js";
+
 import type {
   AssignmentCreateInput,
   AssignmentRespondInput,
@@ -37,6 +40,7 @@ import {
   listPeople,
   listTasks,
   listTeams,
+  testSendNotificationDraftRecord,
   updateAssignmentRecord,
   respondToAssignmentRecord,
   updateEventRecord,
@@ -298,19 +302,31 @@ function parseNotificationDraftCreate(body: unknown): NotificationDraftCreateInp
   const emailBody =
     typeof candidate.emailBody === "string" ? candidate.emailBody.trim() : null;
   const smsText = typeof candidate.smsText === "string" ? candidate.smsText.trim() : null;
+  const messageSubject =
+    typeof candidate.messageSubject === "string" ? candidate.messageSubject.trim() : null;
+  const messageBody =
+    typeof candidate.messageBody === "string" ? candidate.messageBody.trim() : null;
   const actionLabel = candidate.actionLabel;
   const actionUrl = candidate.actionUrl;
-  const channelHasContent =
-    channel === "email"
-      ? Boolean(emailSubject && emailBody)
-      : channel === "sms"
-        ? Boolean(smsText)
-        : false;
+  const normalizedChannel =
+    typeof channel === "string" &&
+    notificationChannels.includes(channel as (typeof notificationChannels)[number])
+      ? (channel as (typeof notificationChannels)[number])
+      : null;
+  const channelHasContent = normalizedChannel
+    ? notificationInputHasChannelContent(normalizedChannel, {
+        emailBody,
+        emailSubject,
+        messageBody,
+        summary,
+        smsText,
+      })
+    : false;
 
   if (
     (targetType !== "assignment" && targetType !== "task") ||
     targetId.length === 0 ||
-    (channel !== "sms" && channel !== "email") ||
+    !normalizedChannel ||
     audienceLabel.length === 0 ||
     summary.length === 0 ||
     !channelHasContent ||
@@ -323,12 +339,19 @@ function parseNotificationDraftCreate(body: unknown): NotificationDraftCreateInp
   return {
     targetType,
     targetId,
-    channel,
+    channel: normalizedChannel,
     audienceLabel,
     summary,
-    emailSubject: channel === "email" ? emailSubject : null,
-    emailBody: channel === "email" ? emailBody : null,
-    smsText: channel === "sms" ? smsText : null,
+    messageSubject: normalizedChannel === "email" ? emailSubject : messageSubject,
+    messageBody:
+      normalizedChannel === "email"
+        ? emailBody
+        : normalizedChannel === "sms"
+          ? smsText
+          : messageBody ?? summary,
+    emailSubject: normalizedChannel === "email" ? emailSubject : null,
+    emailBody: normalizedChannel === "email" ? emailBody : null,
+    smsText: normalizedChannel === "sms" ? smsText : null,
     actionLabel: typeof actionLabel === "string" && actionLabel.trim().length > 0
       ? actionLabel.trim()
       : null,
@@ -367,6 +390,10 @@ function parseNotificationDraftUpdate(body: unknown): NotificationDraftUpdateInp
   const emailBody =
     typeof candidate.emailBody === "string" ? candidate.emailBody.trim() : null;
   const smsText = typeof candidate.smsText === "string" ? candidate.smsText.trim() : null;
+  const messageSubject =
+    typeof candidate.messageSubject === "string" ? candidate.messageSubject.trim() : null;
+  const messageBody =
+    typeof candidate.messageBody === "string" ? candidate.messageBody.trim() : null;
   const actionLabel = candidate.actionLabel;
   const actionUrl = candidate.actionUrl;
 
@@ -382,6 +409,8 @@ function parseNotificationDraftUpdate(body: unknown): NotificationDraftUpdateInp
   return {
     audienceLabel,
     summary,
+    messageSubject,
+    messageBody,
     emailSubject,
     emailBody,
     smsText,
@@ -734,6 +763,24 @@ churchesRouter.post("/notification-drafts/:draftId/send", async (req, res) => {
   }
 
   const result = await sendNotificationDraftRecord(req.params.draftId, input);
+
+  if (!result) {
+    res.status(404).json({ error: "notification_draft_not_found_or_not_sendable" });
+    return;
+  }
+
+  res.status(201).json({ data: result });
+});
+
+churchesRouter.post("/notification-drafts/:draftId/test-send", async (req, res) => {
+  const input = parseNotificationDraftSend(req.body);
+
+  if (!input) {
+    res.status(400).json({ error: "invalid_notification_test_send" });
+    return;
+  }
+
+  const result = await testSendNotificationDraftRecord(req.params.draftId, input);
 
   if (!result) {
     res.status(404).json({ error: "notification_draft_not_found_or_not_sendable" });

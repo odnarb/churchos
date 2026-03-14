@@ -36,9 +36,20 @@ import {
   loadFirestoreDatabase,
   persistFirestoreDatabase,
 } from "./storage.js";
+import {
+  getNotificationChannelAdapter,
+  notificationInputHasChannelContent,
+} from "../notifications/channels.js";
 
 const repoRootPath = fileURLToPath(new URL("../../../../", import.meta.url));
-const databaseFilePath = resolve(repoRootPath, "data/runtime/mock-db.json");
+
+function getDatabaseFilePath() {
+  const configuredPath = process.env.CHURCHOS_MOCK_DB_PATH?.trim();
+
+  return configuredPath && configuredPath.length > 0
+    ? resolve(repoRootPath, configuredPath)
+    : resolve(repoRootPath, "data/runtime/mock-db.json");
+}
 
 let databasePromise: Promise<MockDatabase> | null = null;
 let writeChain: Promise<void> = Promise.resolve();
@@ -71,6 +82,20 @@ function normalizeNotificationDraftRecord(
 
   return {
     ...record,
+    messageSubject:
+      typeof record.messageSubject === "string"
+        ? record.messageSubject
+        : typeof record.emailSubject === "string"
+          ? record.emailSubject
+          : null,
+    messageBody:
+      typeof record.messageBody === "string" && record.messageBody.trim().length > 0
+        ? record.messageBody
+        : typeof record.emailBody === "string" && record.emailBody.trim().length > 0
+          ? record.emailBody
+          : typeof record.smsText === "string" && record.smsText.trim().length > 0
+            ? record.smsText
+            : legacyBody,
     emailSubject:
       typeof record.emailSubject === "string"
         ? record.emailSubject
@@ -102,6 +127,20 @@ function normalizeNotificationExecutionRecord(
 
   return {
     ...record,
+    messageSubject:
+      typeof record.messageSubject === "string"
+        ? record.messageSubject
+        : typeof record.emailSubject === "string"
+          ? record.emailSubject
+          : null,
+    messageBody:
+      typeof record.messageBody === "string" && record.messageBody.trim().length > 0
+        ? record.messageBody
+        : typeof record.emailBody === "string" && record.emailBody.trim().length > 0
+          ? record.emailBody
+          : typeof record.smsText === "string" && record.smsText.trim().length > 0
+            ? record.smsText
+            : legacyBody,
     emailSubject:
       typeof record.emailSubject === "string"
         ? record.emailSubject
@@ -124,6 +163,7 @@ function normalizeNotificationExecutionRecord(
       typeof record.deliveryTarget === "string" && record.deliveryTarget.trim().length > 0
         ? record.deliveryTarget
         : record.audienceLabel,
+    status: record.status === "tested" ? "tested" : "sent",
     providerReference:
       typeof record.providerReference === "string" && record.providerReference.trim().length > 0
         ? record.providerReference
@@ -152,12 +192,14 @@ function ensureDatabaseShape(database: Partial<MockDatabase>): MockDatabase {
 }
 
 async function persistMockDatabase(database: MockDatabase) {
+  const databaseFilePath = getDatabaseFilePath();
   await mkdir(dirname(databaseFilePath), { recursive: true });
   await writeFile(databaseFilePath, JSON.stringify(database, null, 2));
 }
 
 async function loadDatabaseFromDisk() {
   try {
+    const databaseFilePath = getDatabaseFilePath();
     const raw = await readFile(databaseFilePath, "utf8");
     const parsed = JSON.parse(raw) as Partial<MockDatabase>;
 
@@ -294,13 +336,46 @@ function resolveNotificationDeliveryTarget(
     ? database.people.find((item) => item.id === personId) ?? null
     : null;
 
-  if (!person) {
-    return draft.audienceLabel;
-  }
+  return getNotificationChannelAdapter(draft.channel).buildDeliveryTarget(
+    person,
+    draft.audienceLabel,
+  );
+}
 
-  return draft.channel === "email"
-    ? `${person.name} <${person.email}>`
-    : `${person.name} ${person.phone}`;
+function createNotificationExecutionRecord(
+  database: MockDatabase,
+  draft: NotificationDraft,
+  input: NotificationDraftSendInput,
+  options: {
+    deliveryTarget: string;
+    status: NotificationExecution["status"];
+  },
+): NotificationExecution {
+  const adapter = getNotificationChannelAdapter(draft.channel);
+
+  return {
+    id: `notification-execution-${database.notificationExecutions.length + 1}`,
+    churchId: database.churchId,
+    draftId: draft.id,
+    targetType: draft.targetType,
+    targetId: draft.targetId,
+    channel: draft.channel,
+    audienceLabel: draft.audienceLabel,
+    summary: draft.summary,
+    messageSubject: adapter.buildMessageSubject(draft),
+    messageBody: adapter.buildMessageBody(draft),
+    emailSubject: draft.emailSubject,
+    emailBody: draft.emailBody,
+    smsText: draft.smsText,
+    actionLabel: draft.actionLabel,
+    actionUrl: draft.actionUrl,
+    actorLabel: input.actorLabel,
+    deliveryTarget: options.deliveryTarget,
+    status: options.status,
+    provider: "mock",
+    providerReference: `mock-${options.status}-${draft.channel}-${Date.now()}`,
+    sentAt: new Date().toISOString(),
+  };
 }
 
 export async function listPeople() {
@@ -787,6 +862,8 @@ export async function createNotificationDraftRecord(input: NotificationDraftCrea
       channel: input.channel,
       audienceLabel: input.audienceLabel,
       summary: input.summary,
+      messageSubject: input.messageSubject ?? null,
+      messageBody: input.messageBody ?? input.emailBody ?? input.smsText ?? input.summary,
       emailSubject: input.emailSubject,
       emailBody: input.emailBody,
       smsText: input.smsText,
@@ -819,9 +896,13 @@ export async function updateNotificationDraftRecord(
       return null;
     }
 
-    const hasChannelContent = draft.channel === "email"
-      ? Boolean(input.emailSubject && input.emailBody)
-      : Boolean(input.smsText);
+    const hasChannelContent = notificationInputHasChannelContent(draft.channel, {
+      emailBody: input.emailBody,
+      emailSubject: input.emailSubject,
+      messageBody: input.messageBody ?? draft.messageBody ?? null,
+      summary: input.summary,
+      smsText: input.smsText,
+    });
 
     if (!hasChannelContent) {
       return null;
@@ -829,6 +910,13 @@ export async function updateNotificationDraftRecord(
 
     draft.audienceLabel = input.audienceLabel;
     draft.summary = input.summary;
+    draft.messageSubject = input.messageSubject ?? draft.messageSubject ?? null;
+    draft.messageBody =
+      draft.channel === "email"
+        ? input.emailBody
+        : draft.channel === "sms"
+          ? input.smsText
+          : input.messageBody ?? draft.messageBody ?? input.summary;
     draft.emailSubject = draft.channel === "email" ? input.emailSubject : null;
     draft.emailBody = draft.channel === "email" ? input.emailBody : null;
     draft.smsText = draft.channel === "sms" ? input.smsText : null;
@@ -858,28 +946,10 @@ export async function sendNotificationDraftRecord(
 
     draft.status = "sent";
     const deliveryTarget = resolveNotificationDeliveryTarget(database, draft);
-
-    const execution: NotificationExecution = {
-      id: `notification-execution-${database.notificationExecutions.length + 1}`,
-      churchId: database.churchId,
-      draftId: draft.id,
-      targetType: draft.targetType,
-      targetId: draft.targetId,
-      channel: draft.channel,
-      audienceLabel: draft.audienceLabel,
-      summary: draft.summary,
-      emailSubject: draft.emailSubject,
-      emailBody: draft.emailBody,
-      smsText: draft.smsText,
-      actionLabel: draft.actionLabel,
-      actionUrl: draft.actionUrl,
-      actorLabel: input.actorLabel,
+    const execution = createNotificationExecutionRecord(database, draft, input, {
       deliveryTarget,
       status: "sent",
-      provider: "mock",
-      providerReference: `mock-${draft.channel}-${Date.now()}`,
-      sentAt: new Date().toISOString(),
-    };
+    });
 
     database.notificationExecutions.unshift(execution);
 
@@ -887,6 +957,37 @@ export async function sendNotificationDraftRecord(
       database,
       `Notification sent to ${draft.audienceLabel} by ${input.actorLabel}.`,
       "notification.sent",
+    );
+
+    return {
+      draft,
+      execution,
+    };
+  });
+}
+
+export async function testSendNotificationDraftRecord(
+  draftId: string,
+  input: NotificationDraftSendInput,
+) {
+  return mutateDatabase((database) => {
+    const draft = database.notificationDrafts.find((item) => item.id === draftId) ?? null;
+
+    if (!draft || draft.status !== "prepared") {
+      return null;
+    }
+
+    const execution = createNotificationExecutionRecord(database, draft, input, {
+      deliveryTarget: `Operator test inbox for ${input.actorLabel}`,
+      status: "tested",
+    });
+
+    database.notificationExecutions.unshift(execution);
+
+    addActivity(
+      database,
+      `Notification test sent by ${input.actorLabel} for ${draft.audienceLabel}.`,
+      "notification.tested",
     );
 
     return {
@@ -923,4 +1024,9 @@ export async function getChurchId() {
   return database.churchId;
 }
 
-export { databaseFilePath };
+export function resetDataStoreForTests() {
+  databasePromise = null;
+  writeChain = Promise.resolve();
+}
+
+export { getDatabaseFilePath };

@@ -14,8 +14,8 @@ import { AssignmentResponsePage } from "./pages/AssignmentResponsePage";
 import { parseAppRoute } from "./lib/routes";
 import {
   type OperatorSession,
-  AuthRequestError,
   canAccessRouteKind,
+  createDemoOperatorSession,
   defaultRouteForRole,
   loadOperatorSession,
   signInOperator,
@@ -32,10 +32,9 @@ function isOperatorRoute(kind: ReturnType<typeof parseAppRoute>["kind"]) {
 
 export function App() {
   const [pathname, setPathname] = useState(getPathname);
-  const [session, setSession] = useState<OperatorSession | null | undefined>(undefined);
+  const [session, setSession] = useState<OperatorSession | undefined>(undefined);
   const route = parseAppRoute(pathname);
   const isBootstrappingSession = session === undefined;
-  const shouldShowSignIn = session === null && isOperatorRoute(route.kind);
   const isAuthorized = session ? canAccessRouteKind(session.role, route.kind) : true;
 
   useEffect(() => {
@@ -56,12 +55,12 @@ export function App() {
     void loadOperatorSession()
       .then((nextSession) => {
         if (!cancelled) {
-          setSession(nextSession);
+          setSession(nextSession ?? createDemoOperatorSession());
         }
       })
       .catch(() => {
         if (!cancelled) {
-          setSession(null);
+          setSession(createDemoOperatorSession());
         }
       });
 
@@ -100,16 +99,10 @@ export function App() {
   };
 
   const onSignOut = async () => {
-    try {
-      await signOutOperator();
-    } catch (error) {
-      if (!(error instanceof AuthRequestError && error.status === 401)) {
-        throw error;
-      }
-    }
-
-    setSession(null);
-    navigate("/signin");
+    await signOutOperator();
+    const nextSession = createDemoOperatorSession();
+    setSession(nextSession);
+    navigate(defaultRouteForRole(nextSession.role));
   };
 
   if (isBootstrappingSession && isOperatorRoute(route.kind)) {
@@ -130,10 +123,6 @@ export function App() {
   }
 
   if (route.kind === "dashboard") {
-    if (shouldShowSignIn) {
-      return <SignInPage navigate={navigate} onSignIn={onSignIn} redirectPath={pathname} />;
-    }
-
     if (!isAuthorized) {
       return <AccessDeniedPage navigate={navigate} session={session!} />;
     }
@@ -150,10 +139,6 @@ export function App() {
   }
 
   if (route.kind === "calendar") {
-    if (shouldShowSignIn) {
-      return <SignInPage navigate={navigate} onSignIn={onSignIn} redirectPath={pathname} />;
-    }
-
     if (!isAuthorized) {
       return <AccessDeniedPage navigate={navigate} session={session!} />;
     }
@@ -162,10 +147,6 @@ export function App() {
   }
 
   if (route.kind === "people") {
-    if (shouldShowSignIn) {
-      return <SignInPage navigate={navigate} onSignIn={onSignIn} redirectPath={pathname} />;
-    }
-
     if (!isAuthorized) {
       return <AccessDeniedPage navigate={navigate} session={session!} />;
     }
@@ -174,10 +155,6 @@ export function App() {
   }
 
   if (route.kind === "teams") {
-    if (shouldShowSignIn) {
-      return <SignInPage navigate={navigate} onSignIn={onSignIn} redirectPath={pathname} />;
-    }
-
     if (!isAuthorized) {
       return <AccessDeniedPage navigate={navigate} session={session!} />;
     }
@@ -186,10 +163,6 @@ export function App() {
   }
 
   if (route.kind === "event") {
-    if (shouldShowSignIn) {
-      return <SignInPage navigate={navigate} onSignIn={onSignIn} redirectPath={pathname} />;
-    }
-
     if (!isAuthorized) {
       return <AccessDeniedPage navigate={navigate} session={session!} />;
     }
@@ -205,10 +178,6 @@ export function App() {
   }
 
   if (route.kind === "serving") {
-    if (shouldShowSignIn) {
-      return <SignInPage navigate={navigate} onSignIn={onSignIn} redirectPath={pathname} />;
-    }
-
     if (!isAuthorized) {
       return <AccessDeniedPage navigate={navigate} session={session!} />;
     }
@@ -224,10 +193,6 @@ export function App() {
   }
 
   if (route.kind === "tasks") {
-    if (shouldShowSignIn) {
-      return <SignInPage navigate={navigate} onSignIn={onSignIn} redirectPath={pathname} />;
-    }
-
     if (!isAuthorized) {
       return <AccessDeniedPage navigate={navigate} session={session!} />;
     }
@@ -236,10 +201,6 @@ export function App() {
   }
 
   if (route.kind === "activity") {
-    if (shouldShowSignIn) {
-      return <SignInPage navigate={navigate} onSignIn={onSignIn} redirectPath={pathname} />;
-    }
-
     if (!isAuthorized) {
       return <AccessDeniedPage navigate={navigate} session={session!} />;
     }

@@ -7,8 +7,14 @@ import type {
 
 import { AppLink } from "../components/AppLink";
 import { OperatorHeader } from "../components/OperatorHeader";
-import { loadDashboardData, sendNotificationDraft, updateNotificationDraft } from "../lib/api";
+import {
+  loadDashboardData,
+  sendNotificationDraft,
+  testSendNotificationDraft,
+  updateNotificationDraft,
+} from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
+import { notificationChannelGuides, truncateForChannel } from "../lib/notificationChannels";
 import type { OperatorSession } from "../lib/session";
 
 interface ActivityPageProps {
@@ -70,12 +76,98 @@ function buildDraftEditorState(draft: NotificationDraft): NotificationDraftUpdat
   return {
     audienceLabel: draft.audienceLabel,
     summary: draft.summary,
+    messageSubject: draft.messageSubject ?? null,
+    messageBody: draft.messageBody ?? null,
     emailSubject: draft.emailSubject,
     emailBody: draft.emailBody,
     smsText: draft.smsText,
     actionLabel: draft.actionLabel,
     actionUrl: draft.actionUrl,
   };
+}
+
+function buildPreviewContent(
+  item: DashboardData["notificationDrafts"][number] | DashboardData["notificationExecutions"][number],
+  editor: NotificationDraftUpdateInput | null,
+  isEditing: boolean,
+) {
+  const source = isEditing && editor
+    ? {
+        ...item,
+        summary: editor.summary,
+        messageSubject: editor.messageSubject ?? item.messageSubject ?? null,
+        messageBody: editor.messageBody ?? item.messageBody ?? null,
+        emailSubject: editor.emailSubject ?? item.emailSubject ?? null,
+        emailBody: editor.emailBody ?? item.emailBody ?? null,
+        smsText: editor.smsText ?? item.smsText ?? null,
+      }
+    : item;
+
+  return {
+    summary: source.summary,
+    subject:
+      source.channel === "email"
+        ? source.emailSubject ?? source.summary
+        : source.messageSubject ?? source.summary,
+    body:
+      source.channel === "email"
+        ? source.emailBody ?? source.summary
+        : source.channel === "sms"
+          ? source.smsText ?? source.summary
+          : source.messageBody ?? source.summary,
+  };
+}
+
+function NotificationPreview({
+  body,
+  channel,
+  subject,
+}: {
+  body: string;
+  channel: NotificationDraft["channel"];
+  subject: string | null;
+}) {
+  if (channel === "sms") {
+    return (
+      <div className="notification-preview notification-preview-sms">
+        <div className="notification-bubble">{body}</div>
+      </div>
+    );
+  }
+
+  if (channel === "email") {
+    return (
+      <div className="notification-preview notification-preview-email">
+        <strong>{subject}</strong>
+        <p>{body}</p>
+      </div>
+    );
+  }
+
+  if (channel === "push") {
+    return (
+      <div className="notification-preview notification-preview-push">
+        <span className="section-label">Lock Screen Preview</span>
+        <strong>{subject}</strong>
+        <p>{body}</p>
+      </div>
+    );
+  }
+
+  if (channel === "webhook") {
+    return (
+      <pre className="notification-preview notification-preview-webhook">
+        {JSON.stringify({ channel, subject, body }, null, 2)}
+      </pre>
+    );
+  }
+
+  return (
+    <div className="notification-preview notification-preview-in-app">
+      <strong>{subject}</strong>
+      <p>{body}</p>
+    </div>
+  );
 }
 
 export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps) {
@@ -88,6 +180,8 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
   const [savingDraftId, setSavingDraftId] = useState<string | null>(null);
   const [draftEditor, setDraftEditor] = useState<NotificationDraftUpdateInput | null>(null);
   const [draftEditorError, setDraftEditorError] = useState<string | null>(null);
+  const [draftActionNotice, setDraftActionNotice] = useState<string | null>(null);
+  const [draftActionError, setDraftActionError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -200,6 +294,11 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
         </>
       ) : item.smsText ? (
         <p>SMS: {item.smsText}</p>
+      ) : item.messageBody ? (
+        <>
+          {item.messageSubject ? <p>Subject: {item.messageSubject}</p> : null}
+          <p>{item.channel}: {item.messageBody}</p>
+        </>
       ) : null}
     </>
   );
@@ -214,6 +313,83 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
     setEditingDraftId(null);
     setDraftEditor(null);
     setDraftEditorError(null);
+  };
+
+  const recordDraftExecution = (
+    result: Awaited<ReturnType<typeof sendNotificationDraft>>,
+    item: NotificationDraft,
+  ) => {
+    setData((current) => {
+      if (!current) {
+        return current;
+      }
+
+      return {
+        ...current,
+        notificationDrafts: current.notificationDrafts.map((draft) =>
+          draft.id === result.draft.id ? result.draft : draft,
+        ),
+        notificationExecutions: [
+          result.execution,
+          ...current.notificationExecutions,
+        ],
+        activity: [
+          {
+            id: `local-activity-notification-${result.execution.status}-${result.execution.id}`,
+            churchId: result.execution.churchId,
+            type:
+              result.execution.status === "tested"
+                ? "notification.tested"
+                : "notification.sent",
+            message:
+              result.execution.status === "tested"
+                ? `Notification test sent by ${result.execution.actorLabel} for ${result.execution.audienceLabel}.`
+                : `Notification sent to ${result.execution.audienceLabel} by ${result.execution.actorLabel}.`,
+            createdAt: result.execution.sentAt,
+          },
+          ...current.activity,
+        ],
+      };
+    });
+
+    setDraftActionError(null);
+    setDraftActionNotice(
+      result.source === "local-fallback"
+        ? `${item.channel.toUpperCase()} ${result.execution.status === "tested" ? "test send" : "send"} fell back to local demo data because the API was unavailable.`
+        : result.execution.status === "tested"
+          ? `Test send recorded for ${item.audienceLabel}. The draft is still prepared.`
+          : `Reminder sent to ${item.audienceLabel}.`,
+    );
+  };
+
+  const onExecuteDraft = async (
+    item: NotificationDraft,
+    mode: "test" | "live",
+  ) => {
+    setSendingDraftId(item.id);
+    setDraftActionNotice(null);
+    setDraftActionError(null);
+
+    try {
+      const result =
+        mode === "test"
+          ? await testSendNotificationDraft(item.id, {
+              actorLabel: session.displayName,
+            })
+          : await sendNotificationDraft(item.id, {
+              actorLabel: session.displayName,
+            });
+
+      recordDraftExecution(result, item);
+    } catch {
+      setDraftActionError(
+        mode === "test"
+          ? "Test send failed. Make sure the API is running and try again."
+          : "Send failed. Make sure the API is running and try again.",
+      );
+    } finally {
+      setSendingDraftId(null);
+    }
   };
 
   const onSaveDraft = async (event: FormEvent<HTMLFormElement>, draft: NotificationDraft) => {
@@ -246,23 +422,39 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
       return;
     }
 
+    if (
+      draft.channel !== "email" &&
+      draft.channel !== "sms" &&
+      (!draftEditor.messageBody || draftEditor.messageBody.trim().length === 0)
+    ) {
+      setDraftEditorError("This channel needs a message body.");
+      return;
+    }
+
     setSavingDraftId(draft.id);
     setDraftEditorError(null);
-
     const payload: NotificationDraftUpdateInput = {
       audienceLabel: draftEditor.audienceLabel.trim(),
-      summary: draftEditor.summary.trim(),
+      summary: truncateForChannel(draft.channel, draftEditor.summary.trim(), "subject"),
+      messageSubject:
+        draft.channel !== "email" && draftEditor.messageSubject
+          ? truncateForChannel(draft.channel, draftEditor.messageSubject.trim(), "subject")
+          : null,
+      messageBody:
+        draft.channel !== "email" && draft.channel !== "sms" && draftEditor.messageBody
+          ? truncateForChannel(draft.channel, draftEditor.messageBody.trim(), "body")
+          : null,
       emailSubject:
         draft.channel === "email" && draftEditor.emailSubject
-          ? draftEditor.emailSubject.trim()
+          ? truncateForChannel(draft.channel, draftEditor.emailSubject.trim(), "subject")
           : null,
       emailBody:
         draft.channel === "email" && draftEditor.emailBody
-          ? draftEditor.emailBody.trim()
+          ? truncateForChannel(draft.channel, draftEditor.emailBody.trim(), "body")
           : null,
       smsText:
         draft.channel === "sms" && draftEditor.smsText
-          ? draftEditor.smsText.trim()
+          ? truncateForChannel(draft.channel, draftEditor.smsText.trim(), "body")
           : null,
       actionLabel: draftEditor.actionLabel?.trim() ? draftEditor.actionLabel.trim() : null,
       actionUrl: draftEditor.actionUrl?.trim() ? draftEditor.actionUrl.trim() : null,
@@ -342,6 +534,17 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
               </div>
             </div>
 
+            {draftActionNotice ? (
+              <p className="form-success" role="status">
+                {draftActionNotice}
+              </p>
+            ) : null}
+            {draftActionError ? (
+              <p className="form-error" role="alert">
+                {draftActionError}
+              </p>
+            ) : null}
+
             <div className="activity-list">
               {preparedDrafts.length > 0 ? (
                 preparedDrafts.map((item) => (
@@ -351,9 +554,29 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
                       <p>
                         {item.channel.toUpperCase()} to {item.audienceLabel}
                       </p>
+                      <NotificationPreview
+                        body={
+                          buildPreviewContent(
+                            item,
+                            editingDraftId === item.id ? draftEditor : null,
+                            editingDraftId === item.id,
+                          ).body
+                        }
+                        channel={item.channel}
+                        subject={
+                          buildPreviewContent(
+                            item,
+                            editingDraftId === item.id ? draftEditor : null,
+                            editingDraftId === item.id,
+                          ).subject
+                        }
+                      />
                       {renderNotificationAction(item.actionLabel, item.actionUrl, item.id)}
                       {editingDraftId === item.id && draftEditor ? (
                         <form className="detail-form" onSubmit={(event) => void onSaveDraft(event, item)}>
+                          <p className="field-note">
+                            {`${notificationChannelGuides[item.channel].note}${notificationChannelGuides[item.channel].subjectLimit ? ` Subject limit ${notificationChannelGuides[item.channel].subjectLimit} chars.` : ""}${notificationChannelGuides[item.channel].bodyLimit ? ` Body limit ${notificationChannelGuides[item.channel].bodyLimit} chars.` : ""}`}
+                          </p>
                           <label className="field">
                             <span>Audience label</span>
                             <input
@@ -426,23 +649,64 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
                               </label>
                             </>
                           ) : (
-                            <label className="field field-full">
-                              <span>SMS text</span>
-                              <textarea
-                                onChange={(event) =>
-                                  setDraftEditor((current) =>
-                                    current
-                                      ? {
-                                          ...current,
-                                          smsText: event.target.value,
-                                        }
-                                      : current,
-                                  )
-                                }
-                                rows={4}
-                                value={draftEditor.smsText ?? ""}
-                              />
-                            </label>
+                            <>
+                              {item.channel === "sms" ? (
+                                <label className="field field-full">
+                                  <span>SMS text</span>
+                                  <textarea
+                                    onChange={(event) =>
+                                      setDraftEditor((current) =>
+                                        current
+                                          ? {
+                                              ...current,
+                                              smsText: event.target.value,
+                                            }
+                                          : current,
+                                      )
+                                    }
+                                    rows={4}
+                                    value={draftEditor.smsText ?? ""}
+                                  />
+                                </label>
+                              ) : (
+                                <>
+                                  <label className="field">
+                                    <span>Message subject</span>
+                                    <input
+                                      onChange={(event) =>
+                                        setDraftEditor((current) =>
+                                          current
+                                            ? {
+                                                ...current,
+                                                messageSubject: event.target.value,
+                                              }
+                                            : current,
+                                        )
+                                      }
+                                      type="text"
+                                      value={draftEditor.messageSubject ?? ""}
+                                    />
+                                  </label>
+                                  <label className="field field-full">
+                                    <span>Message body</span>
+                                    <textarea
+                                      onChange={(event) =>
+                                        setDraftEditor((current) =>
+                                          current
+                                            ? {
+                                                ...current,
+                                                messageBody: event.target.value,
+                                              }
+                                            : current,
+                                        )
+                                      }
+                                      rows={4}
+                                      value={draftEditor.messageBody ?? ""}
+                                    />
+                                  </label>
+                                </>
+                              )}
+                            </>
                           )}
                           <label className="field">
                             <span>Action label</span>
@@ -524,45 +788,18 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
                       <button
                         className="ghost-chip button-chip"
                         disabled={sendingDraftId === item.id || savingDraftId === item.id}
-                        onClick={async () => {
-                          setSendingDraftId(item.id);
-
-                          const result = await sendNotificationDraft(item.id, {
-                            actorLabel: session.displayName,
-                          });
-
-                          setData((current) => {
-                            if (!current) {
-                              return current;
-                            }
-
-                            return {
-                              ...current,
-                              notificationDrafts: current.notificationDrafts.map((draft) =>
-                                draft.id === result.draft.id ? result.draft : draft,
-                              ),
-                              notificationExecutions: [
-                                result.execution,
-                                ...current.notificationExecutions,
-                              ],
-                              activity: [
-                                {
-                                  id: `local-activity-notification-send-${result.execution.id}`,
-                                  churchId: result.execution.churchId,
-                                  type: "notification.sent",
-                                  message: `Notification sent to ${result.execution.audienceLabel} by ${result.execution.actorLabel}.`,
-                                  createdAt: result.execution.sentAt,
-                                },
-                                ...current.activity,
-                              ],
-                            };
-                          });
-
-                          setSendingDraftId(null);
-                        }}
+                        onClick={() => void onExecuteDraft(item, "test")}
                         type="button"
                       >
-                        {sendingDraftId === item.id ? "Sending..." : "Send now"}
+                        {sendingDraftId === item.id ? "Working..." : "Test send"}
+                      </button>
+                      <button
+                        className="ghost-chip button-chip"
+                        disabled={sendingDraftId === item.id || savingDraftId === item.id}
+                        onClick={() => void onExecuteDraft(item, "live")}
+                        type="button"
+                      >
+                        {sendingDraftId === item.id ? "Working..." : "Send now"}
                       </button>
                       <small>{formatDate(item.createdAt)}</small>
                     </div>
@@ -600,7 +837,9 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
                       {renderNotificationAction(item.actionLabel, item.actionUrl, item.id)}
                     </div>
                     <div className="activity-row-meta">
-                      <span className="status-pill cool">{item.status}</span>
+                      <span className={`status-pill ${item.status === "tested" ? "neutral" : "cool"}`}>
+                        {item.status}
+                      </span>
                       <small>{formatDate(item.sentAt)}</small>
                     </div>
                   </article>

@@ -4,7 +4,7 @@ import type { Assignment, Event, Task, Team } from "../../../../packages/shared/
 
 import { AppLink } from "../components/AppLink";
 import { OperatorHeader } from "../components/OperatorHeader";
-import { loadDashboardData } from "../lib/api";
+import { createTask, loadDashboardData, updateAssignment } from "../lib/api";
 import type { ActivityItem, DashboardData } from "../lib/demoData";
 import { personDisplayLabel } from "../lib/people";
 import type { OperatorSession } from "../lib/session";
@@ -42,8 +42,18 @@ function coverageGapCount(assignments: Assignment[]) {
   return assignments.filter((item) => item.status === "unfilled").length;
 }
 
+function assignmentStatusLabel(assignment: Assignment) {
+  return assignment.status === "unfilled"
+    ? "Open"
+    : assignment.status === "confirmed"
+      ? "Confirmed"
+      : "Pending";
+}
+
 export function DashboardPage({ navigate, onSignOut, session }: DashboardPageProps) {
   const [data, setData] = useState<DashboardData | null>(null);
+  const [savingAssignmentId, setSavingAssignmentId] = useState<string | null>(null);
+  const [creatingTaskAssignmentId, setCreatingTaskAssignmentId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -79,6 +89,135 @@ export function DashboardPage({ navigate, onSignOut, session }: DashboardPagePro
   const gapCount = coverageGapCount(data.assignments);
   const openTaskCount = dueTaskCount(data.tasks);
   const nextEvent = data.events[0];
+
+  const onQuickAssign = async (event: Event, assignment: Assignment) => {
+    const teamPeople = data.people.filter((person) => person.teamIds.includes(event.teamId));
+    const fallbackPerson = data.people[0] ?? null;
+    const nextAssignee =
+      teamPeople.find((person) => person.id !== assignment.assigneeUserId) ??
+      teamPeople[0] ??
+      fallbackPerson;
+
+    if (!nextAssignee) {
+      return;
+    }
+
+    setSavingAssignmentId(assignment.id);
+
+    try {
+      const result = await updateAssignment(event.id, assignment.id, {
+        assigneeUserId: nextAssignee.id,
+        status: "pending",
+      });
+
+      setData((current) => {
+        if (!current) {
+          return current;
+        }
+
+        return {
+          ...current,
+          assignments: current.assignments.map((item) =>
+            item.id === assignment.id ? result.assignment : item,
+          ),
+          activity: [
+            {
+              id: `local-activity-assign-${assignment.id}-${Date.now()}`,
+              churchId: result.assignment.churchId,
+              type: "assignment.pending",
+              message: `${result.assignment.roleName} moved to ${nextAssignee.name} for follow-up.`,
+              createdAt: new Date().toISOString(),
+            },
+            ...current.activity,
+          ],
+        };
+      });
+    } finally {
+      setSavingAssignmentId(null);
+    }
+  };
+
+  const onToggleAssignmentStatus = async (event: Event, assignment: Assignment) => {
+    const nextStatus = assignment.status === "confirmed" ? "unfilled" : "confirmed";
+    const assigneeUserId =
+      nextStatus === "confirmed"
+        ? assignment.assigneeUserId ?? data.people.find((person) => person.teamIds.includes(event.teamId))?.id ?? null
+        : null;
+
+    setSavingAssignmentId(assignment.id);
+
+    try {
+      const result = await updateAssignment(event.id, assignment.id, {
+        assigneeUserId,
+        status: nextStatus,
+      });
+
+      setData((current) => {
+        if (!current) {
+          return current;
+        }
+
+        return {
+          ...current,
+          assignments: current.assignments.map((item) =>
+            item.id === assignment.id ? result.assignment : item,
+          ),
+          activity: [
+            {
+              id: `local-activity-status-${assignment.id}-${Date.now()}`,
+              churchId: result.assignment.churchId,
+              type:
+                nextStatus === "confirmed" ? "assignment.confirmed" : "assignment.unfilled",
+              message:
+                nextStatus === "confirmed"
+                  ? `${result.assignment.roleName} is now marked confirmed.`
+                  : `${result.assignment.roleName} has been reopened.`,
+              createdAt: new Date().toISOString(),
+            },
+            ...current.activity,
+          ],
+        };
+      });
+    } finally {
+      setSavingAssignmentId(null);
+    }
+  };
+
+  const onCreateFollowUpTask = async (event: Event, assignment: Assignment) => {
+    setCreatingTaskAssignmentId(assignment.id);
+
+    try {
+      const result = await createTask({
+        title: `Fill ${assignment.roleName} for ${event.title}`,
+        description: `Follow up with team leads and lock coverage for ${assignment.roleName}.`,
+        dueAt: event.startsAt,
+        eventId: event.id,
+      });
+
+      setData((current) => {
+        if (!current) {
+          return current;
+        }
+
+        return {
+          ...current,
+          tasks: [result.task, ...current.tasks],
+          activity: [
+            {
+              id: `local-activity-task-${assignment.id}-${Date.now()}`,
+              churchId: result.task.churchId,
+              type: "task.created",
+              message: `Follow-up task created for ${assignment.roleName}.`,
+              createdAt: result.task.createdAt,
+            },
+            ...current.activity,
+          ],
+        };
+      });
+    } finally {
+      setCreatingTaskAssignmentId(null);
+    }
+  };
 
   return (
     <div className="app-shell">
@@ -155,18 +294,28 @@ export function DashboardPage({ navigate, onSignOut, session }: DashboardPagePro
           <article className="dashboard-panel">
             <div className="panel-head">
               <div>
-                <p className="section-label">Coverage</p>
-                <h2>Serving gaps and assignment status</h2>
+                <p className="section-label">Serving Board</p>
+                <h2>Line up the week role by role</h2>
               </div>
-              <span className="ghost-chip">{gapCount} need attention</span>
+              <AppLink className="ghost-chip" href="/app/serving" navigate={navigate}>
+                {gapCount} open roles
+              </AppLink>
             </div>
 
-            <div className="assignment-list">
-              {data.assignments.map((assignment) => (
-                <AssignmentRow
-                  key={assignment.id}
-                  assignment={assignment}
-                  assigneeLabel={personDisplayLabel(data.people, assignment.assigneeUserId)}
+            <div className="serving-board-list">
+              {data.events.map((event) => (
+                <ServingBoardCard
+                  key={event.id}
+                  assignments={findAssignmentsForEvent(event.id, data.assignments)}
+                  event={event}
+                  navigate={navigate}
+                  onCreateFollowUpTask={onCreateFollowUpTask}
+                  onQuickAssign={onQuickAssign}
+                  onToggleAssignmentStatus={onToggleAssignmentStatus}
+                  people={data.people}
+                  savingAssignmentId={savingAssignmentId}
+                  creatingTaskAssignmentId={creatingTaskAssignmentId}
+                  team={data.teams.find((item) => item.id === event.teamId) ?? null}
                 />
               ))}
             </div>
@@ -263,6 +412,100 @@ function EventCard({
         </AppLink>
         <AppLink className="inline-link" href={`/app/serving/${event.id}`} navigate={navigate}>
           Open serving plan
+        </AppLink>
+      </div>
+    </article>
+  );
+}
+
+function ServingBoardCard({
+  creatingTaskAssignmentId,
+  assignments,
+  event,
+  navigate,
+  onCreateFollowUpTask,
+  onQuickAssign,
+  onToggleAssignmentStatus,
+  people,
+  savingAssignmentId,
+  team,
+}: {
+  creatingTaskAssignmentId: string | null;
+  assignments: Assignment[];
+  event: Event;
+  navigate: (pathname: string) => void;
+  onCreateFollowUpTask: (event: Event, assignment: Assignment) => Promise<void>;
+  onQuickAssign: (event: Event, assignment: Assignment) => Promise<void>;
+  onToggleAssignmentStatus: (event: Event, assignment: Assignment) => Promise<void>;
+  people: DashboardData["people"];
+  savingAssignmentId: string | null;
+  team: Team | null;
+}) {
+  const gapCount = assignments.filter((item) => item.status === "unfilled").length;
+
+  return (
+    <article className="event-card serving-board-card">
+      <div className="event-card-head">
+        <div>
+          <h3>{event.title}</h3>
+          <p>{formatDate(event.startsAt)}</p>
+        </div>
+        <span className={gapCount > 0 ? "status-pill warm" : "status-pill cool"}>
+          {gapCount > 0 ? `${gapCount} open` : "Ready"}
+        </span>
+      </div>
+      <p className="event-card-meta">{team ? `${team.name} team` : "Shared coordination"}</p>
+      <div className="serving-role-list">
+        {assignments.map((assignment) => (
+          <article key={assignment.id} className="serving-role-row">
+            <div>
+              <h3>{assignment.roleName}</h3>
+              <p>{personDisplayLabel(people, assignment.assigneeUserId)}</p>
+            </div>
+            <div className="serving-role-meta">
+              <span
+                className={`status-pill ${assignment.status === "unfilled" ? "warm" : assignment.status === "confirmed" ? "green" : "neutral"}`}
+              >
+                {assignmentStatusLabel(assignment)}
+              </span>
+              <div className="assignment-actions">
+                <button
+                  className="button-chip ghost-chip"
+                  disabled={savingAssignmentId === assignment.id}
+                  onClick={() => void onQuickAssign(event, assignment)}
+                  type="button"
+                >
+                  {savingAssignmentId === assignment.id && assignment.status !== "confirmed"
+                    ? "Saving..."
+                    : "Assign"}
+                </button>
+                <button
+                  className="button-chip ghost-chip"
+                  disabled={savingAssignmentId === assignment.id}
+                  onClick={() => void onToggleAssignmentStatus(event, assignment)}
+                  type="button"
+                >
+                  {assignment.status === "confirmed" ? "Reopen" : "Confirm"}
+                </button>
+                <button
+                  className="button-chip ghost-chip"
+                  disabled={creatingTaskAssignmentId === assignment.id}
+                  onClick={() => void onCreateFollowUpTask(event, assignment)}
+                  type="button"
+                >
+                  {creatingTaskAssignmentId === assignment.id ? "Creating..." : "Task"}
+                </button>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+      <div className="card-link-row">
+        <AppLink className="inline-link" href={`/app/serving/${event.id}`} navigate={navigate}>
+          Open serving plan
+        </AppLink>
+        <AppLink className="inline-link" href={`/app/events/${event.id}`} navigate={navigate}>
+          Open event detail
         </AppLink>
       </div>
     </article>

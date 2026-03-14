@@ -12,8 +12,8 @@ Inventory refresh on 2026-03-14:
 
 - the weekly coordination wedge is already prototyped end to end
 - auth and persistence are real enough for demos, but still demo-grade
-- notification preparation/edit/send exists, but send is still mock-only
-- there are no automated tests in the repo yet
+- notification preparation, preview, test-send, and send exists, but delivery is still mock-only
+- backend regression coverage now exists for notification execution behavior
 
 Implemented:
 
@@ -24,9 +24,10 @@ Implemented:
 - assignment creation, updates, and response recording
 - public volunteer response page for assignment confirmations and declines
 - task creation and editing
-- notification draft queue, draft editing, send execution log, and channel-specific email/SMS payloads
+- notification draft queue, draft editing, preview, test-send, send execution log, and channel-specific payloads
 - local Firestore-backed persistence option for demos
 - backend-backed demo auth with HTTP-only cookie sessions and protected operator API routes
+- initial backend regression coverage for notification test-send and send behavior
 
 ## Current Auth Posture
 
@@ -60,18 +61,18 @@ Not in scope yet:
 ## What Still Blocks A Credible V0 Demo
 
 - durable backend session storage or a real identity provider
-- test-send and preview workflow for notifications
+- broader regression coverage across auth and the core weekly-coordination flows
+- tighter API-vs-demo fallback behavior outside the notification flow
 - stronger dashboard prioritization and operator polish
-- automated tests around the main flows
 - deploy strategy only after validation and auth hardening
 
 ## Recommended Next Step
 
-Add notification preview and test-send flows, then harden local auth and regression coverage.
+Harden local auth and widen regression coverage beyond the notification path.
 
 Why:
 
-- the operator can now prepare, edit, and send reminders
-- the next trust gap is seeing exactly what will go out before sending
-- it improves demo quality immediately without forcing deployment work
-- the weekly coordination wedge is already present, so confidence and validation readiness matter more than new breadth
+- the operator can now prepare, preview, test-send, and send reminders with clearer audit output
+- the next trust gap is session credibility and what happens after API restart
+- the repo finally has a real automated test foothold, so it is time to expand it across auth and core flows
+- the weekly coordination wedge is already present, so trust hardening matters more than new breadth

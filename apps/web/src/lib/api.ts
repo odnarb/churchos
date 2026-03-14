@@ -815,6 +815,8 @@ export async function createNotificationDraft(
         channel: payload.channel,
         audienceLabel: payload.audienceLabel,
         summary: payload.summary,
+        messageSubject: payload.messageSubject ?? null,
+        messageBody: payload.messageBody ?? payload.emailBody ?? payload.smsText ?? payload.summary,
         emailSubject: payload.emailSubject,
         emailBody: payload.emailBody,
         smsText: payload.smsText,
@@ -867,6 +869,15 @@ export async function updateNotificationDraft(
         ...currentDraft,
         audienceLabel: payload.audienceLabel,
         summary: payload.summary,
+        messageSubject: payload.messageSubject ?? currentDraft.messageSubject ?? null,
+        messageBody:
+          payload.messageBody ??
+          (currentDraft.channel === "email"
+            ? payload.emailBody
+            : currentDraft.channel === "sms"
+              ? payload.smsText
+              : currentDraft.messageBody) ??
+          payload.summary,
         emailSubject: currentDraft.channel === "email" ? payload.emailSubject : null,
         emailBody: currentDraft.channel === "email" ? payload.emailBody : null,
         smsText: currentDraft.channel === "sms" ? payload.smsText : null,
@@ -920,6 +931,12 @@ export async function sendNotificationDraft(
 
     const draft: NotificationDraft = {
       ...currentDraft,
+      messageSubject: currentDraft.messageSubject ?? null,
+      messageBody:
+        currentDraft.messageBody ??
+        currentDraft.emailBody ??
+        currentDraft.smsText ??
+        currentDraft.summary,
       status: "sent",
     };
 
@@ -935,6 +952,8 @@ export async function sendNotificationDraft(
         channel: draft.channel,
         audienceLabel: draft.audienceLabel,
         summary: draft.summary,
+        messageSubject: draft.messageSubject ?? null,
+        messageBody: draft.messageBody ?? draft.emailBody ?? draft.smsText ?? draft.summary,
         emailSubject: draft.emailSubject,
         emailBody: draft.emailBody,
         smsText: draft.smsText,
@@ -945,6 +964,89 @@ export async function sendNotificationDraft(
         status: "sent",
         provider: "mock",
         providerReference: `mock-${draft.channel}-${Date.now()}`,
+        sentAt: new Date().toISOString(),
+      },
+    };
+  }
+}
+
+export async function testSendNotificationDraft(
+  draftId: string,
+  payload: NotificationDraftSendInput,
+): Promise<{
+  source: "mock-api" | "local-fallback";
+  draft: NotificationDraft;
+  execution: NotificationExecution;
+}> {
+  try {
+    const response = await apiFetch(
+      `/churches/${demoChurchId}/notification-drafts/${draftId}/test-send`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      },
+    );
+
+    if (!response.ok) {
+      throw new Error(`Request failed with ${response.status}`);
+    }
+
+    const result = (await response.json()) as {
+      data: { draft: NotificationDraft; execution: NotificationExecution };
+    };
+
+    return {
+      source: "mock-api",
+      draft: result.data.draft,
+      execution: result.data.execution,
+    };
+  } catch {
+    const currentDraft =
+      demoDashboardData.notificationDrafts.find((item) => item.id === draftId) ?? null;
+
+    if (!currentDraft) {
+      throw new Error("Notification draft not found.");
+    }
+
+    return {
+      source: "local-fallback",
+      draft: {
+        ...currentDraft,
+        messageSubject: currentDraft.messageSubject ?? null,
+        messageBody:
+          currentDraft.messageBody ??
+          currentDraft.emailBody ??
+          currentDraft.smsText ??
+          currentDraft.summary,
+      },
+      execution: {
+        id: `local-notification-test-execution-${Date.now()}`,
+        churchId: demoChurchId,
+        draftId: currentDraft.id,
+        targetType: currentDraft.targetType,
+        targetId: currentDraft.targetId,
+        channel: currentDraft.channel,
+        audienceLabel: currentDraft.audienceLabel,
+        summary: currentDraft.summary,
+        messageSubject: currentDraft.messageSubject ?? null,
+        messageBody:
+          currentDraft.messageBody ??
+          currentDraft.emailBody ??
+          currentDraft.smsText ??
+          currentDraft.summary,
+        emailSubject: currentDraft.emailSubject,
+        emailBody: currentDraft.emailBody,
+        smsText: currentDraft.smsText,
+        actionLabel: currentDraft.actionLabel,
+        actionUrl: currentDraft.actionUrl,
+        actorLabel: payload.actorLabel,
+        deliveryTarget: `Operator test inbox for ${payload.actorLabel}`,
+        status: "tested",
+        provider: "mock",
+        providerReference: `mock-tested-${currentDraft.channel}-${Date.now()}`,
         sentAt: new Date().toISOString(),
       },
     };

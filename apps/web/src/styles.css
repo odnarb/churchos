@@ -618,6 +618,12 @@ h3 {
   gap: 14px;
 }
 
+.serving-board-list,
+.serving-role-list {
+  display: grid;
+  gap: 14px;
+}
+
 .event-card,
 .task-card,
 .activity-row,
@@ -639,6 +645,27 @@ h3 {
   padding: 16px 18px;
 }
 
+.serving-board-card {
+  gap: 14px;
+}
+
+.serving-role-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: rgba(247, 242, 231, 0.78);
+}
+
+.serving-role-meta {
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+}
+
 .activity-row-meta {
   display: grid;
   justify-items: end;
@@ -652,6 +679,11 @@ h3 {
 .event-card-location,
 .event-card-notes {
   margin: 0;
+  color: var(--ink-soft);
+}
+
+.serving-role-row p {
+  margin: 4px 0 0;
   color: var(--ink-soft);
 }
 
@@ -786,6 +818,18 @@ h3 {
 .calendar-event-list {
   display: grid;
   gap: 18px;
+}
+
+.calendar-view-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.calendar-view-active {
+  background: rgba(196, 103, 45, 0.16);
+  border-color: rgba(143, 63, 20, 0.18);
+  color: var(--accent-deep);
 }
 
 .calendar-day-group {
@@ -1040,9 +1084,70 @@ h3 {
   gap: 16px;
 }
 
+.field-note {
+  margin: 0;
+  color: var(--ink-soft);
+  line-height: 1.6;
+}
+
+.notification-preview {
+  margin-top: 12px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: rgba(247, 242, 231, 0.72);
+  padding: 14px;
+}
+
+.notification-preview p,
+.notification-preview strong,
+.notification-bubble {
+  margin: 0;
+}
+
+.notification-preview-email,
+.notification-preview-in-app,
+.notification-preview-push {
+  display: grid;
+  gap: 10px;
+}
+
+.notification-preview-sms {
+  display: flex;
+}
+
+.notification-bubble {
+  max-width: 34ch;
+  border-radius: 18px 18px 18px 6px;
+  background: rgba(196, 103, 45, 0.14);
+  color: var(--ink);
+  padding: 12px 14px;
+  line-height: 1.55;
+}
+
+.notification-preview-push {
+  background: rgba(220, 230, 234, 0.7);
+}
+
+.notification-preview-in-app {
+  background: rgba(220, 231, 211, 0.62);
+}
+
+.notification-preview-webhook {
+  overflow-x: auto;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
 .form-error {
   margin: 0;
   color: var(--accent-deep);
+  font-weight: 700;
+}
+
+.form-success {
+  margin: 0;
+  color: #1f5f38;
   font-weight: 700;
 }
 

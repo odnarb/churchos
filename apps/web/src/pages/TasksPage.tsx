@@ -1,10 +1,20 @@
 import { useEffect, useState, type FormEvent } from "react";
 
-import type { Task, TaskCreateInput, TaskUpdateInput } from "../../../../packages/shared/src/domain.js";
+import type {
+  NotificationChannel,
+  Task,
+  TaskCreateInput,
+  TaskUpdateInput,
+} from "../../../../packages/shared/src/domain.js";
 
 import { AppLink } from "../components/AppLink";
 import { OperatorHeader } from "../components/OperatorHeader";
 import { createNotificationDraft, createTask, loadDashboardData, updateTask } from "../lib/api";
+import {
+  notificationChannelGuides,
+  notificationChannelOptions,
+  truncateForChannel,
+} from "../lib/notificationChannels";
 import type { DashboardData } from "../lib/demoData";
 import { personAudienceLabel, personDisplayLabel } from "../lib/people";
 import type { OperatorSession } from "../lib/session";
@@ -310,24 +320,36 @@ export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
                   eventTitle={data.events.find((item) => item.id === task.eventId)?.title ?? null}
                   key={task.id}
                   navigate={navigate}
-                  onPrepareReminder={async () => {
+                  onPrepareReminder={async (channel) => {
                     setPreparingNotificationTaskId(task.id);
+
+                    const summary =
+                      task.status === "blocked"
+                        ? `Reminder: ${task.title} is blocked and needs operator attention.`
+                        : `Reminder: ${task.title} is still open and needs movement.`;
+                    const messageBody =
+                      task.status === "blocked"
+                        ? `${task.title} is currently blocked.${task.description ? ` Context: ${task.description}` : ""} Please review the blocker and move the task forward.`
+                        : `${task.title} is still open in churchOS.${task.description ? ` Context: ${task.description}` : ""} Please take the next action and update the queue.`;
+                    const limitedSummary = truncateForChannel(channel, summary, "subject");
+                    const limitedBody = truncateForChannel(channel, messageBody, "body");
 
                     const result = await createNotificationDraft({
                       targetType: "task",
                       targetId: task.id,
-                      channel: "email",
+                      channel,
                       audienceLabel: personAudienceLabel(data.people, task.ownerUserId),
-                      summary:
-                        task.status === "blocked"
-                          ? `Reminder: ${task.title} is blocked and needs operator attention.`
-                          : `Reminder: ${task.title} is still open and needs movement.`,
-                      emailSubject: `churchOS follow-up: ${task.title}`,
-                      emailBody:
-                        task.status === "blocked"
-                          ? `${task.title} is currently blocked.${task.description ? ` Context: ${task.description}` : ""} Please review the blocker and move the task forward.`
-                          : `${task.title} is still open in churchOS.${task.description ? ` Context: ${task.description}` : ""} Please take the next action and update the queue.`,
-                      smsText: null,
+                      summary: limitedSummary,
+                      messageSubject:
+                        channel === "push" || channel === "webhook" ? limitedSummary : null,
+                      messageBody:
+                        channel !== "email" && channel !== "sms" ? limitedBody : null,
+                      emailSubject:
+                        channel === "email"
+                          ? truncateForChannel(channel, `churchOS follow-up: ${task.title}`, "subject")
+                          : null,
+                      emailBody: channel === "email" ? limitedBody : null,
+                      smsText: channel === "sms" ? limitedBody : null,
                       actionLabel: null,
                       actionUrl: null,
                     });
@@ -413,13 +435,15 @@ function TaskCard({
   eventTitle: string | null;
   navigate: (pathname: string) => void;
   onChange: (payload: TaskUpdateInput) => Promise<void>;
-  onPrepareReminder: () => Promise<void>;
+  onPrepareReminder: (channel: NotificationChannel) => Promise<void>;
   ownerLabel: string;
   preparingNotification: boolean;
   saving: boolean;
   task: Task;
 }) {
   const [isEditing, setIsEditing] = useState(false);
+  const [reminderChannel, setReminderChannel] = useState<NotificationChannel>("email");
+  const reminderGuide = notificationChannelGuides[reminderChannel];
   const [draft, setDraft] = useState({
     title: task.title,
     description: task.description,
@@ -451,6 +475,20 @@ function TaskCard({
       </div>
       <p>{task.description}</p>
       <small>{`Owner: ${ownerLabel}`}</small>
+      <label className="field">
+        <span>Reminder channel</span>
+        <select
+          onChange={(event) => setReminderChannel(event.target.value as NotificationChannel)}
+          value={reminderChannel}
+        >
+          {notificationChannelOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <small>{`${reminderGuide.note}${reminderGuide.bodyLimit ? ` Body limit ${reminderGuide.bodyLimit} chars.` : ""}`}</small>
+      </label>
       {isEditing ? (
         <form
           className="detail-form"
@@ -597,7 +635,7 @@ function TaskCard({
         <button
           className="ghost-chip button-chip"
           disabled={preparingNotification || saving}
-          onClick={() => void onPrepareReminder()}
+          onClick={() => void onPrepareReminder(reminderChannel)}
           type="button"
         >
           {preparingNotification ? "Preparing reminder..." : "Prepare reminder"}
