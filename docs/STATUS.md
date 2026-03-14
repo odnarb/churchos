@@ -8,6 +8,13 @@ Capture the current build state so progress is visible in-repo and the next move
 
 `churchOS` is now a strong local-demo prototype for church operations.
 
+Inventory refresh on 2026-03-14:
+
+- the weekly coordination wedge is already prototyped end to end
+- auth and persistence are real enough for demos, but still demo-grade
+- notification preparation/edit/send exists, but send is still mock-only
+- there are no automated tests in the repo yet
+
 Implemented:
 
 - landing page and early-access flow
@@ -60,10 +67,11 @@ Not in scope yet:
 
 ## Recommended Next Step
 
-Add notification preview and test-send flows.
+Add notification preview and test-send flows, then harden local auth and regression coverage.
 
 Why:
 
 - the operator can now prepare, edit, and send reminders
 - the next trust gap is seeing exactly what will go out before sending
 - it improves demo quality immediately without forcing deployment work
+- the weekly coordination wedge is already present, so confidence and validation readiness matter more than new breadth

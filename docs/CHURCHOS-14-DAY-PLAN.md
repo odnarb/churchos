@@ -1,0 +1,119 @@
+# churchOS 14-Day Plan
+
+## Purpose
+
+Turn the current local-demo prototype into a validation-ready v0 slice without broadening the product.
+
+## Current Truth
+
+`churchOS` is already beyond the blank-slate phase.
+
+What exists today:
+
+- backend demo auth with HTTP-only cookie sessions
+- protected operator routes
+- event, assignment, task, team, and people flows
+- notification draft editing and mock send execution
+- public volunteer assignment response flow
+- mock-file or local Firestore persistence
+
+What is still weak:
+
+- sessions are in-memory and reset on API restart
+- notification send is still a mock execution path
+- there are no automated tests in the repo
+- the web silently falls back to demo data when the API is unavailable
+
+## Recommendation
+
+Do not start a new feature wedge.
+
+The weekly coordination wedge already exists:
+
+- shared calendar
+- serving plans
+- follow-up tracking
+
+The next push should be **notification confidence plus demo hardening** so the product becomes believable in live validation conversations.
+
+## 14-Day Goal
+
+At the end of the next push, Brandon should be able to run a serious church demo where:
+
+- operators can sign in reliably
+- dashboard, event, serving, and task flows work against the backend
+- reminder content can be previewed before send
+- reminder delivery can be test-sent without ambiguity
+- the core flows are covered by basic automated regression tests
+
+## Scope
+
+### In
+
+- notification preview flow
+- notification test-send flow
+- clearer execution log and delivery target visibility
+- durable session storage for local demos
+- backend smoke coverage for auth and core CRUD flows
+- web smoke coverage for sign-in and main operator paths
+- tighter API-vs-demo fallback behavior so failures are more obvious
+
+### Out
+
+- production deployment
+- full identity provider integration
+- real email/SMS provider integration for production
+- giving, budgeting, or church-member social features
+- mobile app work
+
+## Execution Plan
+
+### Days 1-3: Notification Confidence
+
+- add explicit preview state for prepared reminders
+- add test-send action separate from full send
+- make execution logs show exact channel, content summary, actor, and destination
+- keep delivery mocked, but make the operator confidence loop real
+
+### Days 4-6: Durable Local Auth
+
+- move sessions out of in-memory `Map`
+- persist sessions in the same local data mode used by the rest of the app
+- keep the demo account model for now
+- tighten session loading and sign-out behavior across restart boundaries
+
+### Days 7-10: Regression Coverage
+
+- add backend tests for:
+  - sign-in / sign-out / session fetch
+  - event create/update
+  - assignment create/update/respond
+  - task create/update
+  - notification draft update/send
+- add web smoke tests for:
+  - sign-in
+  - dashboard load
+  - serving plan update
+  - activity notification draft edit/send path
+
+### Days 11-14: Demo Polish
+
+- make API failure states obvious instead of quietly masking them
+- tighten dashboard prioritization around gaps, overdue follow-up, and prepared reminders
+- improve operator copy and trust cues on the volunteer response surface
+- rehearse the existing demo script against the hardened flows
+
+## Exit Criteria
+
+- session survives API restart in local demo mode, or the replacement path is equally credible
+- operator can preview and test-send a reminder before final send
+- notification execution log is explicit enough for a live walkthrough
+- automated coverage exists for the main auth and weekly coordination flows
+- the product is ready for real church validation calls without apology-driven caveats
+
+## Stop Line
+
+Once the above is done, stop and run live validation.
+
+Do not expand the wedge until there is real buyer/user feedback from church conversations.
+

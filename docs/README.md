@@ -17,9 +17,10 @@ This folder holds the initial product and validation docs for `churchOS`.
 11. `API-CONTRACT.md`
 12. `LOCAL-FIRESTORE.md`
 13. `STATUS.md`
-14. `DEMO-SCRIPT.md`
-15. `OUTREACH-TRACKER.csv`
-16. `OUTREACH-TRACKER-GUIDE.md`
+14. `CHURCHOS-14-DAY-PLAN.md`
+15. `DEMO-SCRIPT.md`
+16. `OUTREACH-TRACKER.csv`
+17. `OUTREACH-TRACKER-GUIDE.md`
 
 ## Intent
 
