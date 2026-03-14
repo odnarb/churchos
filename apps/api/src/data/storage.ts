@@ -89,28 +89,42 @@ async function getFirestoreClient() {
   return firestorePromise;
 }
 
-function getRuntimeDocumentRef(db: Firestore) {
-  return db.collection(firestoreCollectionName).doc(firestoreDocumentId);
+function getRuntimeDocumentRef(db: Firestore, documentId = firestoreDocumentId) {
+  return db.collection(firestoreCollectionName).doc(documentId);
 }
 
 export async function loadFirestoreDatabase(createInitialDatabase: () => MockDatabase) {
+  return loadFirestoreRuntimeDocument(firestoreDocumentId, createInitialDatabase);
+}
+
+export async function persistFirestoreDatabase(database: MockDatabase) {
+  await persistFirestoreRuntimeDocument(firestoreDocumentId, database);
+}
+
+export async function loadFirestoreRuntimeDocument<T extends object>(
+  documentId: string,
+  createInitialValue: () => T,
+) {
   const db = await getFirestoreClient();
-  const snapshot = await getRuntimeDocumentRef(db).get();
+  const snapshot = await getRuntimeDocumentRef(db, documentId).get();
 
   if (snapshot.exists) {
-    return snapshot.data() as Partial<MockDatabase>;
+    return snapshot.data() as Partial<T>;
   }
 
-  const initial = createInitialDatabase();
-  await getRuntimeDocumentRef(db).set(initial);
+  const initial = createInitialValue();
+  await getRuntimeDocumentRef(db, documentId).set(initial);
 
   return initial;
 }
 
-export async function persistFirestoreDatabase(database: MockDatabase) {
+export async function persistFirestoreRuntimeDocument<T extends object>(
+  documentId: string,
+  value: T,
+) {
   const db = await getFirestoreClient();
 
-  await getRuntimeDocumentRef(db).set(database);
+  await getRuntimeDocumentRef(db, documentId).set(value as Record<string, unknown>);
 }
 
 export async function getDataStoreStatus() {

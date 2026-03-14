@@ -19,9 +19,8 @@ What exists today:
 
 What is still weak:
 
-- sessions are in-memory and reset on API restart
 - notification send is still a mock execution path
-- only the notification execution path has automated regression coverage so far
+- automated coverage is still narrow relative to the full wedge
 - the web silently falls back to demo data when the API is unavailable
 
 ## Recommendation
@@ -79,10 +78,12 @@ Completed on 2026-03-14:
 
 ### Days 4-6: Durable Local Auth
 
-- move sessions out of in-memory `Map`
-- persist sessions in the same local data mode used by the rest of the app
-- keep the demo account model for now
-- tighten session loading and sign-out behavior across restart boundaries
+Completed on 2026-03-14:
+
+- moved sessions out of the in-memory `Map`
+- persisted sessions in the same local data mode used by the rest of the app
+- kept the seeded demo account model for now
+- tightened session loading and sign-out behavior so the web requires a real backend session
 
 ### Days 7-10: Regression Coverage
 

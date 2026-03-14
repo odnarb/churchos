@@ -30,8 +30,8 @@ function parseSignInBody(body: unknown) {
   };
 }
 
-authRouter.get("/session", (req, res) => {
-  const session = getOperatorSessionFromRequest(req.headers.cookie);
+authRouter.get("/session", async (req, res) => {
+  const session = await getOperatorSessionFromRequest(req.headers.cookie);
 
   if (!session) {
     res.status(401).json({ error: "session_not_found" });
@@ -41,7 +41,7 @@ authRouter.get("/session", (req, res) => {
   res.json({ data: session });
 });
 
-authRouter.post("/sign-in", (req, res) => {
+authRouter.post("/sign-in", async (req, res) => {
   const input = parseSignInBody(req.body);
 
   if (!input) {
@@ -49,7 +49,7 @@ authRouter.post("/sign-in", (req, res) => {
     return;
   }
 
-  const result = createOperatorSessionForCredentials(input.email, input.password);
+  const result = await createOperatorSessionForCredentials(input.email, input.password);
 
   if (!result) {
     res.status(401).json({ error: "invalid_credentials" });
@@ -60,8 +60,8 @@ authRouter.post("/sign-in", (req, res) => {
   res.json({ data: result.session });
 });
 
-authRouter.post("/sign-out", (req, res) => {
-  clearOperatorSession(readOperatorSessionToken(req.headers.cookie));
+authRouter.post("/sign-out", async (req, res) => {
+  await clearOperatorSession(readOperatorSessionToken(req.headers.cookie));
   res.setHeader("Set-Cookie", clearSessionCookie());
   res.json({ data: { status: "signed_out" } });
 });

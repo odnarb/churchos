@@ -31,6 +31,13 @@ export class AuthRequestError extends Error {
   }
 }
 
+export class AuthUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AuthUnavailableError";
+  }
+}
+
 export const demoOperatorAccounts: DemoOperatorAccount[] = [
   {
     label: "Admin",
@@ -81,14 +88,20 @@ function createAuthHeaders() {
 }
 
 async function getAuthJson<T>(path: string, init?: RequestInit) {
-  const response = await fetch(`${apiBaseUrl}${path}`, {
-    credentials: "include",
-    ...init,
-    headers: {
-      ...createAuthHeaders(),
-      ...(init?.headers ?? {}),
-    },
-  });
+  let response: Response;
+
+  try {
+    response = await fetch(`${apiBaseUrl}${path}`, {
+      credentials: "include",
+      ...init,
+      headers: {
+        ...createAuthHeaders(),
+        ...(init?.headers ?? {}),
+      },
+    });
+  } catch {
+    throw new AuthUnavailableError("Unable to reach the churchOS API.");
+  }
 
   if (!response.ok) {
     throw new AuthRequestError(`Request failed with ${response.status}`, response.status);
@@ -106,32 +119,37 @@ export async function loadOperatorSession() {
     return result.data;
   } catch (error) {
     if (error instanceof AuthRequestError && error.status === 401) {
-      return createDemoOperatorSession();
+      return null;
     }
 
-    return createDemoOperatorSession();
+    throw error;
   }
 }
 
 export async function signInOperator(email: string, password: string) {
-  const requestedEmail = email.trim().toLowerCase();
-  const account =
-    demoOperatorAccounts.find(
-      (item) => item.email === requestedEmail && item.password === password,
-    ) ?? demoOperatorAccounts[0];
+  const result = await getAuthJson<{ data: OperatorSession }>("/auth/sign-in", {
+    method: "POST",
+    body: JSON.stringify({
+      email: email.trim().toLowerCase(),
+      password,
+    }),
+  });
 
-  return {
-    churchName: account.churchName,
-    displayName: account.displayName,
-    email: account.email,
-    personId: account.personId,
-    role: account.role,
-    signedInAt: new Date().toISOString(),
-  };
+  return result.data;
 }
 
 export async function signOutOperator() {
-  return;
+  try {
+    await getAuthJson<{ data: { status: string } }>("/auth/sign-out", {
+      method: "POST",
+    });
+  } catch (error) {
+    if (error instanceof AuthRequestError && error.status === 401) {
+      return;
+    }
+
+    throw error;
+  }
 }
 
 export function roleLabel(role: MembershipRole) {

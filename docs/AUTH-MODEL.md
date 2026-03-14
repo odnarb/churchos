@@ -11,7 +11,7 @@ Define the current prototype auth and authorization posture.
 - operator access is seeded through demo accounts
 - route gating is role-aware in the web app
 - `/churches/:churchId/*` now requires a valid operator session
-- session storage is currently in-memory on the API, so restart clears active sessions
+- operator sessions are now persisted in the local runtime data mode, so restart no longer clears active sessions
 
 ## Seeded Demo Roles
 
@@ -37,4 +37,4 @@ It is a backend-backed prototype control layer so the operator portal behaves mo
 
 ## Next Step
 
-Replace the seeded demo accounts and in-memory session store with a durable identity provider and backend role enforcement that survives API restarts.
+Keep the seeded demo accounts for now, but expand regression coverage around sign-in, sign-out, and session fetch so the local auth posture is trustworthy in demos.

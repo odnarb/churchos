@@ -1,15 +1,26 @@
 import { useState } from "react";
 
 import { AppLink } from "../components/AppLink";
-import { AuthRequestError, demoOperatorAccounts, roleLabel } from "../lib/session";
+import {
+  AuthRequestError,
+  AuthUnavailableError,
+  demoOperatorAccounts,
+  roleLabel,
+} from "../lib/session";
 
 interface SignInPageProps {
+  apiStatusMessage?: string | null;
   navigate: (pathname: string) => void;
   onSignIn: (email: string, password: string, redirectPath: string) => Promise<void>;
   redirectPath: string;
 }
 
-export function SignInPage({ navigate, onSignIn, redirectPath }: SignInPageProps) {
+export function SignInPage({
+  apiStatusMessage = null,
+  navigate,
+  onSignIn,
+  redirectPath,
+}: SignInPageProps) {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -35,10 +46,16 @@ export function SignInPage({ navigate, onSignIn, redirectPath }: SignInPageProps
             <h1>Church operations, without the scramble.</h1>
             <p className="hero-text">
               {isRouteGuard
-                ? "The app is currently running in demo mode. Use this screen only if you want to switch between seeded operator personas."
-                : "Demo mode is active. Use a seeded operator persona below if you want to preview a different staff perspective."}
+                ? "Use one of the seeded operator personas below to continue into the staff workspace."
+                : "Use a seeded operator persona below to preview a different staff perspective."}
             </p>
           </div>
+
+          {apiStatusMessage ? (
+            <p className="form-error" role="alert">
+              {apiStatusMessage}
+            </p>
+          ) : null}
 
           <form
             className="signin-form"
@@ -56,6 +73,8 @@ export function SignInPage({ navigate, onSignIn, redirectPath }: SignInPageProps
               } catch (signInError) {
                 if (signInError instanceof AuthRequestError && signInError.status === 401) {
                   setError("Use one of the seeded demo operator accounts shown below.");
+                } else if (signInError instanceof AuthUnavailableError) {
+                  setError("The API is unavailable. Start it and try signing in again.");
                 } else {
                   setError("Sign-in failed. Make sure the API is running and try again.");
                 }

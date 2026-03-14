@@ -13,9 +13,9 @@ import { TeamsPage } from "./pages/TeamsPage";
 import { AssignmentResponsePage } from "./pages/AssignmentResponsePage";
 import { parseAppRoute } from "./lib/routes";
 import {
+  AuthUnavailableError,
   type OperatorSession,
   canAccessRouteKind,
-  createDemoOperatorSession,
   defaultRouteForRole,
   loadOperatorSession,
   signInOperator,
@@ -32,10 +32,11 @@ function isOperatorRoute(kind: ReturnType<typeof parseAppRoute>["kind"]) {
 
 export function App() {
   const [pathname, setPathname] = useState(getPathname);
-  const [session, setSession] = useState<OperatorSession | undefined>(undefined);
+  const [session, setSession] = useState<OperatorSession | null | undefined>(undefined);
+  const [sessionError, setSessionError] = useState<string | null>(null);
   const route = parseAppRoute(pathname);
   const isBootstrappingSession = session === undefined;
-  const isAuthorized = session ? canAccessRouteKind(session.role, route.kind) : true;
+  const isAuthorized = session ? canAccessRouteKind(session.role, route.kind) : false;
 
   useEffect(() => {
     const onPopState = () => {
@@ -55,12 +56,18 @@ export function App() {
     void loadOperatorSession()
       .then((nextSession) => {
         if (!cancelled) {
-          setSession(nextSession ?? createDemoOperatorSession());
+          setSession(nextSession);
+          setSessionError(null);
         }
       })
-      .catch(() => {
+      .catch((error) => {
         if (!cancelled) {
-          setSession(createDemoOperatorSession());
+          setSession(null);
+          setSessionError(
+            error instanceof AuthUnavailableError
+              ? "The churchOS API is unavailable. Start the API to sign in."
+              : "Operator session check failed. Try refreshing after the API is healthy.",
+          );
         }
       });
 
@@ -95,14 +102,15 @@ export function App() {
         : defaultRouteForRole(nextSession.role);
 
     setSession(nextSession);
+    setSessionError(null);
     navigate(nextPath);
   };
 
   const onSignOut = async () => {
     await signOutOperator();
-    const nextSession = createDemoOperatorSession();
-    setSession(nextSession);
-    navigate(defaultRouteForRole(nextSession.role));
+    setSession(null);
+    setSessionError(null);
+    navigate("/signin");
   };
 
   if (isBootstrappingSession && isOperatorRoute(route.kind)) {
@@ -123,6 +131,17 @@ export function App() {
   }
 
   if (route.kind === "dashboard") {
+    if (!session) {
+      return (
+        <SignInPage
+          apiStatusMessage={sessionError}
+          navigate={navigate}
+          onSignIn={onSignIn}
+          redirectPath={pathname}
+        />
+      );
+    }
+
     if (!isAuthorized) {
       return <AccessDeniedPage navigate={navigate} session={session!} />;
     }
@@ -131,7 +150,14 @@ export function App() {
   }
 
   if (route.kind === "signin") {
-    return <SignInPage navigate={navigate} onSignIn={onSignIn} redirectPath="/app" />;
+    return (
+      <SignInPage
+        apiStatusMessage={sessionError}
+        navigate={navigate}
+        onSignIn={onSignIn}
+        redirectPath="/app"
+      />
+    );
   }
 
   if (route.kind === "assignmentResponse") {
@@ -139,6 +165,17 @@ export function App() {
   }
 
   if (route.kind === "calendar") {
+    if (!session) {
+      return (
+        <SignInPage
+          apiStatusMessage={sessionError}
+          navigate={navigate}
+          onSignIn={onSignIn}
+          redirectPath={pathname}
+        />
+      );
+    }
+
     if (!isAuthorized) {
       return <AccessDeniedPage navigate={navigate} session={session!} />;
     }
@@ -147,6 +184,17 @@ export function App() {
   }
 
   if (route.kind === "people") {
+    if (!session) {
+      return (
+        <SignInPage
+          apiStatusMessage={sessionError}
+          navigate={navigate}
+          onSignIn={onSignIn}
+          redirectPath={pathname}
+        />
+      );
+    }
+
     if (!isAuthorized) {
       return <AccessDeniedPage navigate={navigate} session={session!} />;
     }
@@ -155,6 +203,17 @@ export function App() {
   }
 
   if (route.kind === "teams") {
+    if (!session) {
+      return (
+        <SignInPage
+          apiStatusMessage={sessionError}
+          navigate={navigate}
+          onSignIn={onSignIn}
+          redirectPath={pathname}
+        />
+      );
+    }
+
     if (!isAuthorized) {
       return <AccessDeniedPage navigate={navigate} session={session!} />;
     }
@@ -163,6 +222,17 @@ export function App() {
   }
 
   if (route.kind === "event") {
+    if (!session) {
+      return (
+        <SignInPage
+          apiStatusMessage={sessionError}
+          navigate={navigate}
+          onSignIn={onSignIn}
+          redirectPath={pathname}
+        />
+      );
+    }
+
     if (!isAuthorized) {
       return <AccessDeniedPage navigate={navigate} session={session!} />;
     }
@@ -178,6 +248,17 @@ export function App() {
   }
 
   if (route.kind === "serving") {
+    if (!session) {
+      return (
+        <SignInPage
+          apiStatusMessage={sessionError}
+          navigate={navigate}
+          onSignIn={onSignIn}
+          redirectPath={pathname}
+        />
+      );
+    }
+
     if (!isAuthorized) {
       return <AccessDeniedPage navigate={navigate} session={session!} />;
     }
@@ -193,6 +274,17 @@ export function App() {
   }
 
   if (route.kind === "tasks") {
+    if (!session) {
+      return (
+        <SignInPage
+          apiStatusMessage={sessionError}
+          navigate={navigate}
+          onSignIn={onSignIn}
+          redirectPath={pathname}
+        />
+      );
+    }
+
     if (!isAuthorized) {
       return <AccessDeniedPage navigate={navigate} session={session!} />;
     }
@@ -201,6 +293,17 @@ export function App() {
   }
 
   if (route.kind === "activity") {
+    if (!session) {
+      return (
+        <SignInPage
+          apiStatusMessage={sessionError}
+          navigate={navigate}
+          onSignIn={onSignIn}
+          redirectPath={pathname}
+        />
+      );
+    }
+
     if (!isAuthorized) {
       return <AccessDeniedPage navigate={navigate} session={session!} />;
     }
