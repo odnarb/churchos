@@ -80,3 +80,46 @@ test("auth routes sign in, persist session across reset, and sign out cleanly", 
     assert.equal(clearedSession.statusCode, 401);
   });
 });
+
+test("auth routes reject malformed sign-in payloads and missing sessions", async () => {
+  await withIsolatedApiState(async () => {
+    const invalidPayload = await invokeRouter(authRouter, {
+      body: {
+        email: "   ",
+        password: "   ",
+      },
+      method: "POST",
+      url: "/sign-in",
+    });
+    assert.equal(invalidPayload.statusCode, 400);
+    assert.deepEqual(invalidPayload.body, { error: "invalid_sign_in" });
+
+    const nullPayload = await invokeRouter(authRouter, {
+      body: null,
+      method: "POST",
+      url: "/sign-in",
+    });
+    assert.equal(nullPayload.statusCode, 400);
+    assert.deepEqual(nullPayload.body, { error: "invalid_sign_in" });
+
+    const anonymousSignOut = await invokeRouter(authRouter, {
+      method: "POST",
+      url: "/sign-out",
+    });
+    assert.equal(anonymousSignOut.statusCode, 200);
+    assert.equal(
+      anonymousSignOut.headers["set-cookie"],
+      "churchos_operator_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0",
+    );
+
+    const missingSession = await invokeRouter(authRouter, {
+      headers: {
+        cookie: "churchos_operator_session=missing-token",
+      },
+      method: "GET",
+      url: "/session",
+    });
+    assert.equal(missingSession.statusCode, 401);
+    assert.deepEqual(missingSession.body, { error: "session_not_found" });
+  });
+});

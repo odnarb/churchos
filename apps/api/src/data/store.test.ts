@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import test from "node:test";
 
 import {
+  createNotificationDraftRecord,
   listActivity,
   listNotificationDrafts,
   listNotificationExecutions,
@@ -80,5 +81,41 @@ test("live send records a sent execution and marks the draft sent", async () => 
     assert.equal(drafts[0]?.status, "sent");
     assert.equal(executions[0]?.status, "sent");
     assert.equal(activity[0]?.type, "notification.sent");
+  });
+});
+
+test("sent drafts cannot be sent again", async () => {
+  await withIsolatedMockStore(async () => {
+    const firstSend = await sendNotificationDraftRecord("notification-1", {
+      actorLabel: "Avery Cole",
+    });
+
+    assert.ok(firstSend);
+
+    const secondSend = await sendNotificationDraftRecord("notification-1", {
+      actorLabel: "Avery Cole",
+    });
+    assert.equal(secondSend, null);
+  });
+});
+
+test("notification drafts reject invalid targets", async () => {
+  await withIsolatedMockStore(async () => {
+    const draft = await createNotificationDraftRecord({
+      targetType: "assignment",
+      targetId: "missing-assignment",
+      channel: "sms",
+      audienceLabel: "Hospitality team leads",
+      summary: "Need coverage",
+      messageSubject: null,
+      messageBody: null,
+      emailSubject: null,
+      emailBody: null,
+      smsText: "Need coverage",
+      actionLabel: null,
+      actionUrl: null,
+    });
+
+    assert.equal(draft, null);
   });
 });

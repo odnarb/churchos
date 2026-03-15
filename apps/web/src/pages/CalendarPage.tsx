@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Event, EventCreateInput, Team } from "../../../../packages/shared/src/domain.js";
 
 import { AppLink } from "../components/AppLink";
+import { DemoFallbackNotice } from "../components/DemoFallbackNotice";
 import { OperatorHeader } from "../components/OperatorHeader";
 import { createEvent, loadDashboardData } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
@@ -294,6 +295,10 @@ export function CalendarPage({ navigate, onSignOut, session }: CalendarPageProps
             <DetailStat label="Source" value={data.source === "mock-api" ? "Live mock" : "Demo"} />
           </div>
         </section>
+
+        {data.source !== "mock-api" ? (
+          <DemoFallbackNotice message="The calendar is showing local demo data right now. New events and schedule changes here may not reflect the backend until the API is running again." />
+        ) : null}
 
         <section className="detail-grid">
           <article className="detail-panel">

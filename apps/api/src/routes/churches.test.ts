@@ -171,3 +171,122 @@ test("church routes update, test-send, and send a notification draft", async () 
     );
   });
 });
+
+test("church routes reject invalid church and bad resource references", async () => {
+  await withIsolatedApiState(async () => {
+    const wrongChurch = await invokeRouter(churchesRouter, {
+      method: "GET",
+      params: {
+        churchId: "wrong-church",
+      },
+      url: "/events",
+    });
+    assert.equal(wrongChurch.statusCode, 404);
+    assert.deepEqual(wrongChurch.body, {
+      error: "church_not_found",
+      message: "No mock church found for wrong-church.",
+    });
+
+    const invalidEventTeam = await invokeChurchRoute("POST", "/events", {
+      title: "Prayer Night",
+      teamId: "missing-team",
+      startsAt: "2026-03-22T01:00:00.000Z",
+      endsAt: "2026-03-22T02:30:00.000Z",
+      location: "Chapel",
+      notes: "Need prayer team coverage.",
+    });
+    assert.equal(invalidEventTeam.statusCode, 400);
+    assert.deepEqual(invalidEventTeam.body, { error: "invalid_team_reference" });
+
+    const invalidAssignmentPerson = await invokeChurchRoute(
+      "POST",
+      "/events/sun-9am-service/assignments",
+      {
+        roleName: "Usher",
+        assigneeUserId: "missing-person",
+        status: "pending",
+      },
+    );
+    assert.equal(invalidAssignmentPerson.statusCode, 400);
+    assert.deepEqual(invalidAssignmentPerson.body, { error: "invalid_person_reference" });
+
+    const invalidTaskEvent = await invokeChurchRoute("POST", "/tasks", {
+      title: "Call new volunteers",
+      description: "Confirm availability for Sunday.",
+      eventId: "missing-event",
+      dueAt: "2026-03-16T18:00:00.000Z",
+    });
+    assert.equal(invalidTaskEvent.statusCode, 400);
+    assert.deepEqual(invalidTaskEvent.body, { error: "invalid_event_reference" });
+  });
+});
+
+test("church routes reject invalid notification transitions and unrespondable assignments", async () => {
+  await withIsolatedApiState(async () => {
+    const missingDraftTestSend = await invokeChurchRoute(
+      "POST",
+      "/notification-drafts/missing-draft/test-send",
+      {
+        actorLabel: "Brandon Admin",
+      },
+    );
+    assert.equal(missingDraftTestSend.statusCode, 404);
+    assert.deepEqual(missingDraftTestSend.body, {
+      error: "notification_draft_not_found_or_not_sendable",
+    });
+
+    const invalidNotificationUpdate = await invokeChurchRoute(
+      "PATCH",
+      "/notification-drafts/notification-1",
+      {
+        audienceLabel: "Hospitality leads",
+        summary: "Lobby Host is still open for Sunday.",
+        messageSubject: null,
+        messageBody: null,
+        emailSubject: null,
+        emailBody: null,
+        smsText: null,
+        actionLabel: "Review response page",
+        actionUrl: "/respond/assignments/assignment-lobby-host-1",
+      },
+    );
+    assert.equal(invalidNotificationUpdate.statusCode, 404);
+    assert.deepEqual(invalidNotificationUpdate.body, {
+      error: "notification_draft_not_found",
+    });
+
+    const sendResponse = await invokeChurchRoute("POST", "/notification-drafts/notification-1/send", {
+      actorLabel: "Brandon Admin",
+    });
+    assert.equal(sendResponse.statusCode, 201);
+
+    const resendResponse = await invokeChurchRoute("POST", "/notification-drafts/notification-1/send", {
+      actorLabel: "Brandon Admin",
+    });
+    assert.equal(resendResponse.statusCode, 404);
+    assert.deepEqual(resendResponse.body, {
+      error: "notification_draft_not_found_or_not_sendable",
+    });
+
+    const createUnfilledAssignment = await invokeChurchRoute("POST", "/events/sun-9am-service/assignments", {
+      roleName: "Parking Lead",
+      assigneeUserId: null,
+      status: "unfilled",
+    });
+    assert.equal(createUnfilledAssignment.statusCode, 201);
+    const assignmentId = (createUnfilledAssignment.body as { data: { id: string } }).data.id;
+
+    const invalidConfirm = await invokeChurchRoute(
+      "POST",
+      `/events/sun-9am-service/assignments/${assignmentId}/respond`,
+      {
+        responderLabel: "Noah Price",
+        response: "confirmed",
+      },
+    );
+    assert.equal(invalidConfirm.statusCode, 404);
+    assert.deepEqual(invalidConfirm.body, {
+      error: "assignment_not_found_or_not_respondable",
+    });
+  });
+});

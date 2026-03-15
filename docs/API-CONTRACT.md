@@ -152,6 +152,7 @@ Patch body:
 - `GET /churches/:churchId/notification-executions`
 - `POST /churches/:churchId/notification-drafts`
 - `PATCH /churches/:churchId/notification-drafts/:draftId`
+- `POST /churches/:churchId/notification-drafts/:draftId/test-send`
 - `POST /churches/:churchId/notification-drafts/:draftId/send`
 
 Post body:
@@ -178,6 +179,10 @@ Patch body:
 - `actionUrl`
 
 Send body:
+
+- `actorLabel`
+
+Test-send body:
 
 - `actorLabel`
 

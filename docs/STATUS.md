@@ -13,8 +13,8 @@ Inventory refresh on 2026-03-14:
 - the weekly coordination wedge is already prototyped end to end
 - auth and persistence are now credible enough for local demos, but still demo-grade
 - notification preparation, preview, test-send, and send exists, but delivery is still mock-only
-- backend regression coverage now exists for auth/session routes plus the core event, assignment, task, and notification flows
-- web smoke coverage now exists for operator session gating plus dashboard, tasks, and serving degraded-state visibility
+- backend regression coverage now exists for auth/session routes plus the core event, assignment, task, and notification flows, including bad-reference and sendability edges
+- web smoke coverage now exists for operator session gating plus dashboard, calendar, tasks, and serving degraded-state visibility
 
 Implemented:
 
@@ -30,8 +30,9 @@ Implemented:
 - backend-backed demo auth with HTTP-only cookie sessions and protected operator API routes
 - durable local session persistence across API restart in the selected runtime mode
 - backend route coverage for auth/session, event create/update, assignment create/update/respond, task create/update, and notification draft update/test-send/send
-- visible fallback warnings on the dashboard, tasks, serving, and activity operator pages
-- web smoke tests for App session gating plus dashboard, tasks, and serving fallback warnings
+- backend edge-case coverage for invalid sign-in payloads, wrong church IDs, bad resource references, non-sendable notification transitions, and unrespondable assignments
+- visible fallback warnings on the dashboard, calendar, tasks, serving, and activity operator pages
+- web smoke tests for App session gating plus dashboard, calendar, tasks, and serving fallback warnings
 
 ## Current Auth Posture
 
@@ -69,7 +70,7 @@ Not in scope yet:
 ## What Still Blocks A Credible V0 Demo
 
 - broader web smoke coverage across more operator surfaces
-- tighter API-vs-demo fallback behavior outside the dashboard, tasks, serving, activity, auth, and notification flows
+- tighter API-vs-demo fallback behavior outside the dashboard, calendar, tasks, serving, activity, auth, and notification flows
 - stronger dashboard prioritization and operator polish
 - deploy strategy only after validation and auth hardening
 

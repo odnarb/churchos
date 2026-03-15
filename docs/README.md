@@ -28,8 +28,8 @@ The current sprint has already covered:
 
 - notification preview and test-send confidence
 - durable local operator sessions
-- backend route coverage for the main weekly-coordination flows
-- web smoke coverage for session gating plus degraded-state warning behavior on dashboard, tasks, and serving
+- backend route coverage for the main weekly-coordination flows plus key bad-reference/sendability edges
+- web smoke coverage for session gating plus degraded-state warning behavior on dashboard, calendar, tasks, and serving
 
 The next pass should be review-driven, not feature-sprawl.
 
