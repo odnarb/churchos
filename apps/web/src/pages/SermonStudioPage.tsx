@@ -1,5 +1,12 @@
+import { useState } from "react";
+
 import { AppLink } from "../components/AppLink";
-import { getPrimarySermonStudioOutput, summarizeAssetMix } from "../lib/sermonStudioService";
+import {
+  buildSermonStudioOutput,
+  getDefaultSermonWorkflowInput,
+  summarizeAssetMix,
+  updateWorkflowAssetStatus,
+} from "../lib/sermonStudioService";
 
 interface SermonStudioPageProps {
   navigate: (pathname: string) => void;
@@ -12,8 +19,17 @@ const operatorNotes = [
 ];
 
 export function SermonStudioPage({ navigate }: SermonStudioPageProps) {
-  const studio = getPrimarySermonStudioOutput();
+  const [input, setInput] = useState(getDefaultSermonWorkflowInput);
+  const [studio, setStudio] = useState(() => buildSermonStudioOutput(getDefaultSermonWorkflowInput()));
+  const [selectedAssetId, setSelectedAssetId] = useState(() => studio.assets[0]?.id ?? "");
   const assetMix = summarizeAssetMix(studio.assets);
+  const selectedAsset = studio.assets.find((asset) => asset.id === selectedAssetId) ?? studio.assets[0];
+
+  const regenerate = () => {
+    const nextStudio = buildSermonStudioOutput(input);
+    setStudio(nextStudio);
+    setSelectedAssetId(nextStudio.assets[0]?.id ?? "");
+  };
 
   return (
     <div className="page-shell sermon-shell">
@@ -40,14 +56,14 @@ export function SermonStudioPage({ navigate }: SermonStudioPageProps) {
         <section className="sermon-hero-grid">
           <div className="sermon-copy">
             <p className="tag">Strong Wedge: Sermon in, media system out</p>
-            <h1>Upload one sermon. Leave with the whole week built.</h1>
+            <h1>Upload one sermon. Review the week. Publish with confidence.</h1>
             <p className="hero-text">
               churchOS starts where the weekly pain is sharpest: pastors and operators turning one
               sermon into clips, recaps, devotionals, podcast packaging, and small-group follow-up.
             </p>
             <div className="hero-actions">
-              <a className="primary-button" href="#asset-pipeline">
-                Review the pipeline
+              <a className="primary-button" href="#sermon-workflow">
+                Work the studio
               </a>
               <AppLink className="secondary-button" href="/app/dashboard" navigate={navigate}>
                 See later modules
@@ -63,10 +79,10 @@ export function SermonStudioPage({ navigate }: SermonStudioPageProps) {
           <aside className="sermon-console">
             <div className="sermon-console-head">
               <div>
-                <p className="card-label">Live Concept</p>
+                <p className="card-label">Live Workflow</p>
                 <h2>Sermon Studio</h2>
               </div>
-              <span className="card-status">Approval before publish</span>
+              <span className="card-status">{`${assetMix.reviewCount} in review`}</span>
             </div>
 
             <div className="sermon-upload-card">
@@ -91,52 +107,158 @@ export function SermonStudioPage({ navigate }: SermonStudioPageProps) {
       </header>
 
       <main>
-        <section className="section section-tight" id="asset-pipeline">
+        <section className="section section-tight" id="sermon-workflow">
           <div className="section-heading">
-            <p className="section-label">Pipeline</p>
-            <h2>The wedge is a weekly content machine, not a generic dashboard.</h2>
-            <p>
-              Start with one sermon input and generate the assets churches actually struggle to make
-              every week.
-            </p>
+            <p className="section-label">Workflow</p>
+            <h2>Generate a review queue from one sermon input.</h2>
+            <p>Change the sermon framing, regenerate the weekly asset pack, and approve outputs.</p>
           </div>
 
-          <div className="sermon-pipeline-grid">
-            {studio.assets.map((asset) => (
-              <article className={`sermon-asset-card sermon-asset-${asset.type}`} key={asset.id}>
-                <p className="section-label">{asset.type}</p>
-                <h3>{asset.label}</h3>
-                <p>{asset.body}</p>
-              </article>
-            ))}
+          <div className="detail-grid">
+            <article className="detail-panel">
+              <div className="panel-head">
+                <div>
+                  <p className="section-label">Sermon input</p>
+                  <h2>Define the message and weekly goal</h2>
+                </div>
+              </div>
+              <form className="detail-form" onSubmit={(event) => {
+                event.preventDefault();
+                regenerate();
+              }}>
+                <label className="field field-full">
+                  <span>Title</span>
+                  <input
+                    onChange={(event) => setInput((current) => ({ ...current, title: event.target.value }))}
+                    type="text"
+                    value={input.title}
+                  />
+                </label>
+                <label className="field">
+                  <span>Speaker</span>
+                  <input
+                    onChange={(event) => setInput((current) => ({ ...current, speaker: event.target.value }))}
+                    type="text"
+                    value={input.speaker}
+                  />
+                </label>
+                <label className="field">
+                  <span>Scripture</span>
+                  <input
+                    onChange={(event) => setInput((current) => ({ ...current, scripture: event.target.value }))}
+                    type="text"
+                    value={input.scripture}
+                  />
+                </label>
+                <label className="field field-full">
+                  <span>Primary goal</span>
+                  <select
+                    onChange={(event) =>
+                      setInput((current) => ({
+                        ...current,
+                        primaryGoal: event.target.value as typeof current.primaryGoal,
+                      }))
+                    }
+                    value={input.primaryGoal}
+                  >
+                    <option value="reach">Reach</option>
+                    <option value="discipleship">Discipleship</option>
+                    <option value="follow-up">Follow-up</option>
+                  </select>
+                </label>
+                <div className="form-actions">
+                  <button className="primary-button" type="submit">
+                    Generate asset pack
+                  </button>
+                  <p>The service layer rebuilds the review queue from this sermon framing.</p>
+                </div>
+              </form>
+            </article>
+
+            <article className="detail-panel">
+              <div className="panel-head">
+                <div>
+                  <p className="section-label">Review queue</p>
+                  <h2>Approve the outputs that fit this week</h2>
+                </div>
+              </div>
+              <div className="activity-list">
+                {studio.assets.map((asset) => (
+                  <article
+                    className={`activity-row sermon-review-row ${asset.id === selectedAssetId ? "sermon-review-row-active" : ""}`}
+                    key={asset.id}
+                  >
+                    <div>
+                      <h3>{asset.label}</h3>
+                      <p>{asset.body}</p>
+                    </div>
+                    <div className="activity-row-meta">
+                      <span className={`status-pill ${asset.reviewStatus === "approved" ? "green" : "warm"}`}>
+                        {asset.reviewStatus === "approved" ? "Approved" : "Needs review"}
+                      </span>
+                      <button
+                        className="ghost-chip button-chip"
+                        onClick={() => setSelectedAssetId(asset.id)}
+                        type="button"
+                      >
+                        Review
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </article>
           </div>
         </section>
 
-        <section className="section">
-          <div className="sermon-band">
-            <div>
-              <p className="section-label">Why This Wedge Wins</p>
-              <h2>Visible value, weekly pain, almost no migration.</h2>
+        {selectedAsset ? (
+          <section className="section">
+            <div className="sermon-band">
+              <div>
+                <p className="section-label">Asset review</p>
+                <h2>{selectedAsset.label}</h2>
+              </div>
+              <div className="detail-grid">
+                <article className="detail-panel">
+                  <p className="detail-copy">{selectedAsset.body}</p>
+                  <div className="form-actions">
+                    <button
+                      className="primary-button"
+                      onClick={() =>
+                        setStudio((current) => ({
+                          ...current,
+                          assets: updateWorkflowAssetStatus(current.assets, selectedAsset.id, "approved"),
+                        }))
+                      }
+                      type="button"
+                    >
+                      Approve asset
+                    </button>
+                    <button
+                      className="secondary-button"
+                      onClick={() =>
+                        setStudio((current) => ({
+                          ...current,
+                          assets: updateWorkflowAssetStatus(current.assets, selectedAsset.id, "needs-review"),
+                        }))
+                      }
+                      type="button"
+                    >
+                      Hold for changes
+                    </button>
+                  </div>
+                </article>
+                <article className="detail-panel detail-panel-contrast">
+                  <p className="section-label">Workflow signal</p>
+                  <h3>{selectedAsset.reviewStatus === "approved" ? "Ready to publish" : "Still needs review"}</h3>
+                  <p className="detail-copy">
+                    The wedge gets stronger when operators can review each output instead of trusting a black box.
+                  </p>
+                </article>
+              </div>
             </div>
-            <div className="sermon-band-grid">
-              <article className="status-panel warm">
-                <p className="status-kicker">Clip Output</p>
-                <strong>{assetMix.clipCount} short-form assets</strong>
-                <span>Enough to feed reels, shorts, and story cutdowns from one message.</span>
-              </article>
-              <article className="status-panel cool">
-                <p className="status-kicker">Follow-On Content</p>
-                <strong>{assetMix.followOnCount} discipleship pieces</strong>
-                <span>Move the sermon into groups, devotionals, and site content immediately.</span>
-              </article>
-              <article className="status-panel neutral">
-                <p className="status-kicker">Publishing Surface</p>
-                <strong>{assetMix.publishCount} ready-to-publish packages</strong>
-                <span>Operators approve the summary and podcast framing without tool switching.</span>
-              </article>
-            </div>
-          </div>
-        </section>
+          </section>
+        ) : null}
 
         <section className="section">
           <div className="section-heading">

@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import React from "react";
+import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { describe, expect, it } from "vitest";
 
@@ -14,10 +15,27 @@ describe("SermonStudioPage", () => {
     render(<SermonStudioPage navigate={() => undefined} />);
 
     expect(
-      screen.getByText("Upload one sermon. Leave with the whole week built."),
+      screen.getByText("Upload one sermon. Review the week. Publish with confidence."),
     ).toBeInTheDocument();
     expect(screen.getByText("Sermon Studio")).toBeInTheDocument();
     expect(screen.getByText("Small Group Guide")).toBeInTheDocument();
-    expect(screen.getByText("Approval before publish")).toBeInTheDocument();
+    expect(screen.getByText(/in review/i)).toBeInTheDocument();
+  });
+
+  it("regenerates and approves assets through the workflow", async () => {
+    const user = userEvent.setup();
+
+    render(<SermonStudioPage navigate={() => undefined} />);
+
+    await user.clear(screen.getByLabelText("Title"));
+    await user.type(screen.getByLabelText("Title"), "Faithful Presence in a Restless City");
+    await user.click(screen.getByRole("button", { name: "Generate asset pack" }));
+
+    expect(screen.getByText("Faithful Presence in a Restless City")).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole("button", { name: "Review" })[2]!);
+    await user.click(screen.getByRole("button", { name: "Approve asset" }));
+
+    expect(screen.getAllByText("Approved").length).toBeGreaterThan(1);
   });
 });

@@ -377,6 +377,18 @@ button {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.sermon-review-row {
+  cursor: pointer;
+  transition: transform 150ms ease, border-color 150ms ease, background 150ms ease;
+}
+
+.sermon-review-row:hover,
+.sermon-review-row-active {
+  transform: translateY(-1px);
+  border-color: rgba(196, 103, 45, 0.32);
+  background: rgba(255, 249, 240, 0.96);
+}
+
 .hero-copy,
 .hero-card,
 .panel,
