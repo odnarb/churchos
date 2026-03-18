@@ -1,0 +1,32 @@
+{
+  "name": "nest-poc",
+  "version": "0.1.0",
+  "description": "Standalone Nest + React PoC workspace",
+  "private": true,
+  "scripts": {
+    "dev:api": "npm --workspace @nest-poc/api run start:dev",
+    "dev:web": "npm --workspace @nest-poc/web run dev",
+    "build:api": "npm --workspace @nest-poc/api run build",
+    "build:web": "npm --workspace @nest-poc/web run build",
+    "test:api": "npm --workspace @nest-poc/api run test",
+    "test:api:e2e": "npm --workspace @nest-poc/api run test:e2e",
+    "lint:api": "npm --workspace @nest-poc/api run lint",
+    "lint:web": "npm --workspace @nest-poc/web run lint",
+    "emulator:firestore": "firebase emulators:start --only firestore --project demo-churchos-nest-poc",
+    "emulator:firestore:ci": "firebase emulators:exec --only firestore --project demo-churchos-nest-poc \"npm run test:api\""
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "keywords": [
+    "nest",
+    "react",
+    "firestore",
+    "poc"
+  ],
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "firebase-tools": "^14.3.1"
+  }
+}
