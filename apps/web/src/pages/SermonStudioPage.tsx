@@ -5,7 +5,9 @@ import {
   buildSermonStudioOutput,
   getDefaultSermonWorkflowInput,
   summarizeAssetMix,
-  updateWorkflowAssetStatus,
+  updateWorkflowAssetDestination,
+  updateWorkflowAssetPublishStatus,
+  updateWorkflowAssetReviewStatus,
 } from "../lib/sermonStudioService";
 
 interface SermonStudioPageProps {
@@ -82,7 +84,7 @@ export function SermonStudioPage({ navigate }: SermonStudioPageProps) {
                 <p className="card-label">Live Workflow</p>
                 <h2>Sermon Studio</h2>
               </div>
-              <span className="card-status">{`${assetMix.reviewCount} in review`}</span>
+              <span className="card-status">{`${assetMix.scheduledCount} scheduled`}</span>
             </div>
 
             <div className="sermon-upload-card">
@@ -193,9 +195,26 @@ export function SermonStudioPage({ navigate }: SermonStudioPageProps) {
                       <p>{asset.body}</p>
                     </div>
                     <div className="activity-row-meta">
-                      <span className={`status-pill ${asset.reviewStatus === "approved" ? "green" : "warm"}`}>
-                        {asset.reviewStatus === "approved" ? "Approved" : "Needs review"}
+                      <span
+                        className={`status-pill ${
+                          asset.publishStatus === "published"
+                            ? "green"
+                            : asset.publishStatus === "scheduled"
+                              ? "cool"
+                              : asset.reviewStatus === "approved"
+                                ? "neutral"
+                                : "warm"
+                        }`}
+                      >
+                        {asset.publishStatus === "published"
+                          ? "Published"
+                          : asset.publishStatus === "scheduled"
+                            ? "Scheduled"
+                            : asset.reviewStatus === "approved"
+                              ? "Approved"
+                              : "Needs review"}
                       </span>
+                      <small>{asset.publishDestination}</small>
                       <button
                         className="ghost-chip button-chip"
                         onClick={() => setSelectedAssetId(asset.id)}
@@ -221,13 +240,39 @@ export function SermonStudioPage({ navigate }: SermonStudioPageProps) {
               <div className="detail-grid">
                 <article className="detail-panel">
                   <p className="detail-copy">{selectedAsset.body}</p>
+                  <label className="field field-full">
+                    <span>Destination</span>
+                    <select
+                      onChange={(event) =>
+                        setStudio((current) => ({
+                          ...current,
+                          assets: updateWorkflowAssetDestination(
+                            current.assets,
+                            selectedAsset.id,
+                            event.target.value as typeof selectedAsset.publishDestination,
+                          ),
+                        }))
+                      }
+                      value={selectedAsset.publishDestination}
+                    >
+                      <option value="social">Social</option>
+                      <option value="youtube">YouTube</option>
+                      <option value="podcast">Podcast</option>
+                      <option value="website">Website</option>
+                      <option value="email">Email</option>
+                    </select>
+                  </label>
                   <div className="form-actions">
                     <button
                       className="primary-button"
                       onClick={() =>
                         setStudio((current) => ({
                           ...current,
-                          assets: updateWorkflowAssetStatus(current.assets, selectedAsset.id, "approved"),
+                          assets: updateWorkflowAssetReviewStatus(
+                            current.assets,
+                            selectedAsset.id,
+                            "approved",
+                          ),
                         }))
                       }
                       type="button"
@@ -239,20 +284,64 @@ export function SermonStudioPage({ navigate }: SermonStudioPageProps) {
                       onClick={() =>
                         setStudio((current) => ({
                           ...current,
-                          assets: updateWorkflowAssetStatus(current.assets, selectedAsset.id, "needs-review"),
+                          assets: updateWorkflowAssetPublishStatus(
+                            current.assets,
+                            selectedAsset.id,
+                            "scheduled",
+                          ),
+                        }))
+                      }
+                      type="button"
+                    >
+                      Schedule publish
+                    </button>
+                    <button
+                      className="secondary-button"
+                      onClick={() =>
+                        setStudio((current) => ({
+                          ...current,
+                          assets: updateWorkflowAssetReviewStatus(
+                            current.assets,
+                            selectedAsset.id,
+                            "needs-review",
+                          ),
                         }))
                       }
                       type="button"
                     >
                       Hold for changes
                     </button>
+                    <button
+                      className="ghost-chip button-chip"
+                      onClick={() =>
+                        setStudio((current) => ({
+                          ...current,
+                          assets: updateWorkflowAssetPublishStatus(
+                            current.assets,
+                            selectedAsset.id,
+                            "published",
+                          ),
+                        }))
+                      }
+                      type="button"
+                    >
+                      Mark published
+                    </button>
                   </div>
                 </article>
                 <article className="detail-panel detail-panel-contrast">
                   <p className="section-label">Workflow signal</p>
-                  <h3>{selectedAsset.reviewStatus === "approved" ? "Ready to publish" : "Still needs review"}</h3>
+                  <h3>
+                    {selectedAsset.publishStatus === "published"
+                      ? "Already published"
+                      : selectedAsset.publishStatus === "scheduled"
+                        ? "Queued for release"
+                        : selectedAsset.reviewStatus === "approved"
+                          ? "Ready to schedule"
+                          : "Still needs review"}
+                  </h3>
                   <p className="detail-copy">
-                    The wedge gets stronger when operators can review each output instead of trusting a black box.
+                    {`Destination: ${selectedAsset.publishDestination}. The wedge gets stronger when operators can review each output and route it to the right channel.`}
                   </p>
                 </article>
               </div>
@@ -278,4 +367,3 @@ export function SermonStudioPage({ navigate }: SermonStudioPageProps) {
     </div>
   );
 }
-

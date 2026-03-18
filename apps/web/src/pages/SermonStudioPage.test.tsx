@@ -19,7 +19,7 @@ describe("SermonStudioPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Sermon Studio")).toBeInTheDocument();
     expect(screen.getByText("Small Group Guide")).toBeInTheDocument();
-    expect(screen.getByText(/in review/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/scheduled/i).length).toBeGreaterThan(0);
   });
 
   it("regenerates and approves assets through the workflow", async () => {
@@ -37,5 +37,21 @@ describe("SermonStudioPage", () => {
     await user.click(screen.getByRole("button", { name: "Approve asset" }));
 
     expect(screen.getAllByText("Approved").length).toBeGreaterThan(1);
+  });
+
+  it("allows scheduling and publishing the selected asset", async () => {
+    const user = userEvent.setup();
+
+    render(<SermonStudioPage navigate={() => undefined} />);
+
+    await user.click(screen.getAllByRole("button", { name: "Review" })[1]!);
+    await user.selectOptions(screen.getByLabelText("Destination"), "youtube");
+    await user.click(screen.getByRole("button", { name: "Schedule publish" }));
+
+    expect(screen.getByText("Queued for release")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Mark published" }));
+
+    expect(screen.getByText("Already published")).toBeInTheDocument();
   });
 });

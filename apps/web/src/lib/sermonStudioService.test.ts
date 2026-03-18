@@ -4,7 +4,9 @@ import {
   buildSermonStudioOutput,
   getDefaultSermonWorkflowInput,
   summarizeAssetMix,
-  updateWorkflowAssetStatus,
+  updateWorkflowAssetDestination,
+  updateWorkflowAssetPublishStatus,
+  updateWorkflowAssetReviewStatus,
 } from "./sermonStudioService";
 
 describe("sermonStudioService", () => {
@@ -13,7 +15,7 @@ describe("sermonStudioService", () => {
 
     expect(output.sermon.title).toContain("Kingdom");
     expect(output.assets).toHaveLength(6);
-    expect(output.heroMetrics.map((item) => item.label)).toContain("Review Queue");
+    expect(output.heroMetrics.map((item) => item.label)).toContain("Publish Queue");
   });
 
   it("summarizes asset mix for wedge messaging", () => {
@@ -28,8 +30,17 @@ describe("sermonStudioService", () => {
 
   it("updates individual asset review states", () => {
     const output = buildSermonStudioOutput(getDefaultSermonWorkflowInput());
-    const updatedAssets = updateWorkflowAssetStatus(output.assets, "asset-guide", "approved");
+    const updatedAssets = updateWorkflowAssetReviewStatus(output.assets, "asset-guide", "approved");
 
     expect(updatedAssets.find((asset) => asset.id === "asset-guide")?.reviewStatus).toBe("approved");
+  });
+
+  it("updates publish destination and publish state", () => {
+    const output = buildSermonStudioOutput(getDefaultSermonWorkflowInput());
+    const redirectedAssets = updateWorkflowAssetDestination(output.assets, "asset-podcast", "youtube");
+    const publishedAssets = updateWorkflowAssetPublishStatus(redirectedAssets, "asset-podcast", "published");
+
+    expect(publishedAssets.find((asset) => asset.id === "asset-podcast")?.publishDestination).toBe("youtube");
+    expect(publishedAssets.find((asset) => asset.id === "asset-podcast")?.publishStatus).toBe("published");
   });
 });
