@@ -63,6 +63,13 @@ button {
   overflow: hidden;
 }
 
+.sermon-shell {
+  background:
+    radial-gradient(circle at top left, rgba(196, 103, 45, 0.22), transparent 24%),
+    radial-gradient(circle at top right, rgba(73, 111, 137, 0.18), transparent 22%),
+    linear-gradient(180deg, #f6efe3 0%, #ead8bf 48%, #e4d0b4 100%);
+}
+
 .page-grid {
   position: absolute;
   inset: 0;
@@ -236,6 +243,138 @@ button {
   grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
   gap: 24px;
   align-items: stretch;
+}
+
+.sermon-hero {
+  padding-bottom: 48px;
+}
+
+.sermon-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(340px, 0.85fr);
+  gap: 24px;
+  align-items: stretch;
+}
+
+.sermon-copy,
+.sermon-console,
+.sermon-band,
+.sermon-asset-card,
+.sermon-metric-card {
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.sermon-copy,
+.sermon-console,
+.sermon-band {
+  border-radius: var(--radius-xl);
+  backdrop-filter: blur(14px);
+}
+
+.sermon-copy {
+  background:
+    linear-gradient(140deg, rgba(255, 248, 239, 0.9), rgba(255, 243, 230, 0.72)),
+    radial-gradient(circle at top right, rgba(196, 103, 45, 0.18), transparent 30%);
+  padding: 42px;
+}
+
+.sermon-console {
+  background: rgba(34, 39, 36, 0.92);
+  color: #f8eee1;
+  padding: 24px;
+  display: grid;
+  gap: 18px;
+}
+
+.sermon-console .section-label,
+.sermon-console .card-label,
+.sermon-console p {
+  color: rgba(248, 238, 225, 0.8);
+  margin: 0;
+}
+
+.sermon-console-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.sermon-upload-card {
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 18px;
+  display: grid;
+  gap: 8px;
+}
+
+.sermon-upload-card strong,
+.sermon-metric-card strong {
+  font-family: "Fraunces", Georgia, serif;
+}
+
+.sermon-upload-card strong {
+  font-size: 1.45rem;
+  line-height: 1.1;
+}
+
+.sermon-metric-grid,
+.sermon-pipeline-grid,
+.sermon-band-grid,
+.sermon-sequence-grid {
+  display: grid;
+  gap: 18px;
+}
+
+.sermon-metric-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.sermon-metric-card {
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 18px;
+  display: grid;
+  gap: 6px;
+}
+
+.sermon-metric-card strong {
+  font-size: 1.4rem;
+}
+
+.sermon-pipeline-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.sermon-asset-card {
+  border-radius: var(--radius-lg);
+  background: rgba(255, 250, 243, 0.76);
+  padding: 24px;
+  display: grid;
+  gap: 12px;
+}
+
+.sermon-asset-card p {
+  margin: 0;
+}
+
+.sermon-band {
+  background: rgba(35, 42, 38, 0.95);
+  color: #f7f0e6;
+  padding: 36px;
+  display: grid;
+  gap: 24px;
+}
+
+.sermon-band .section-label,
+.sermon-band span {
+  color: rgba(247, 240, 230, 0.8);
+}
+
+.sermon-band-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .hero-copy,
@@ -1178,6 +1317,7 @@ h3 {
 }
 
 @media (max-width: 1080px) {
+  .sermon-hero-grid,
   .hero-panel,
   .signup-shell,
   .dual-panel,
@@ -1191,12 +1331,16 @@ h3 {
   .detail-stat-grid,
   .serving-grid,
   .detail-keylist,
+  .sermon-pipeline-grid,
+  .sermon-band-grid,
+  .sermon-metric-grid,
   .calendar-event-card {
     grid-template-columns: 1fr;
   }
 
   .hero-copy,
-  .hero-card {
+  .hero-card,
+  .sermon-copy {
     padding: 28px;
   }
 }

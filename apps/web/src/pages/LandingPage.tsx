@@ -5,77 +5,50 @@ import type { EarlyAccessLeadInput } from "../../../../packages/shared/src/domai
 import { AppLink } from "../components/AppLink";
 import { submitEarlyAccessLead } from "../lib/api";
 
-const audience = [
-  "Church admins",
-  "Executive pastors",
-  "Operations pastors",
-  "Lead pastors at smaller churches",
+const wedgeProof = [
+  "One sermon becomes clips, recap, devotional, guide, and podcast packaging",
+  "Zero member-data migration required to start",
+  "Operators approve the output before anything ships",
 ];
 
-const pains = [
-  "Staffing gaps discovered too late",
-  "Follow-up items that vanish after Sunday",
-  "Too many updates trapped in text threads",
-  "No shared view of who owns what this week",
+const wedgeAudience = [
+  "Lead pastors who want more reach from the same sermon",
+  "Communications directors buried in weekly content work",
+  "Church operators tired of stitching YouTube, email, social, and site updates together",
 ];
 
-const pillars = [
+const wedgeOutputs = [
   {
-    title: "One Weekly Command Center",
-    body: "See events, assignments, and follow-up in one church workspace.",
+    title: "Clip Pack",
+    body: "Vertical sermon cutdowns with captions ready for shorts, reels, and story formats.",
   },
   {
-    title: "Fewer Dropped Handoffs",
-    body: "Make ownership visible so tasks do not disappear between staff and ministry leaders.",
+    title: "Discussion Guide",
+    body: "Small-group prompts and reflection questions built from the message structure.",
   },
   {
-    title: "Clear Serving Coordination",
-    body: "Track who is serving, what is still unfilled, and where the gaps are before they become last-minute problems.",
-  },
-];
-
-const proof = [
-  "Shared calendar, serving plans, and follow-up in one view",
-  "Built for weekly ministry operations, not generic church software bloat",
-  "Web-first for operators now, mobile quick actions later",
-];
-
-const objections = [
-  {
-    prompt: "We already use texting and spreadsheets.",
-    answer:
-      "That is the point. churchOS is for churches that already have tools, but no shared operating system.",
+    title: "Devotional Flow",
+    body: "A 3-5 day follow-on so the sermon lives past Sunday instead of disappearing.",
   },
   {
-    prompt: "We do not need a massive platform.",
-    answer:
-      "Neither do we. The first version is intentionally narrow and focused on weekly coordination.",
-  },
-  {
-    prompt: "Our church is not very technical.",
-    answer:
-      "The product is designed to feel calm and legible for staff who are already overloaded.",
+    title: "Podcast + Article",
+    body: "Audio-ready framing plus a site-friendly article for archive, SEO, and replay.",
   },
 ];
 
 const fields: Array<{
   key: keyof EarlyAccessLeadInput;
   label: string;
-  type: string;
   placeholder: string;
+  type: string;
 }> = [
   { key: "name", label: "Name", type: "text", placeholder: "Your name" },
-  {
-    key: "churchName",
-    label: "Church Name",
-    type: "text",
-    placeholder: "Grace Community Church",
-  },
-  { key: "role", label: "Role", type: "text", placeholder: "Executive Pastor" },
+  { key: "churchName", label: "Church name", type: "text", placeholder: "Grace Community" },
+  { key: "role", label: "Role", type: "text", placeholder: "Lead Pastor" },
   { key: "email", label: "Email", type: "email", placeholder: "you@church.org" },
   {
     key: "churchSizeRange",
-    label: "Church Size Range",
+    label: "Church size",
     type: "text",
     placeholder: "100-300 attendees",
   },
@@ -111,10 +84,7 @@ export function LandingPage({ navigate }: LandingPageProps) {
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const values = Object.values(form).map((value) => value.trim());
-    const hasEmptyField = values.some((value) => value.length === 0);
-
-    if (hasEmptyField) {
+    if (Object.values(form).some((value) => value.trim().length === 0)) {
       setSubmitState({
         status: "error",
         message: "Fill out all fields before joining early access.",
@@ -134,10 +104,7 @@ export function LandingPage({ navigate }: LandingPageProps) {
         biggestPain: form.biggestPain.trim(),
       });
 
-      setSubmitState({
-        status: "success",
-        source: result.source,
-      });
+      setSubmitState({ status: "success", source: result.source });
       setForm({
         name: "",
         churchName: "",
@@ -155,23 +122,23 @@ export function LandingPage({ navigate }: LandingPageProps) {
   };
 
   return (
-    <div className="page-shell">
+    <div className="page-shell sermon-shell">
       <div className="page-grid" />
-      <header className="hero">
+      <header className="hero sermon-hero">
         <nav className="topbar">
           <div className="brand-block">
             <span className="brand-mark">CO</span>
             <div>
               <p className="eyebrow">churchOS</p>
-              <p className="brand-caption">Weekly church operations, clarified.</p>
+              <p className="brand-caption">Strong wedge for modern church media</p>
             </div>
           </div>
           <div className="topbar-actions">
             <AppLink className="ghost-link" href="/app" navigate={navigate}>
-              Open operator workspace
+              Open Sermon Studio
             </AppLink>
-            <AppLink className="ghost-link" href="/app" navigate={navigate}>
-              Preview the operator dashboard
+            <AppLink className="ghost-link" href="/app/dashboard" navigate={navigate}>
+              View later modules
             </AppLink>
             <a className="ghost-link" href="#early-access">
               Join early access
@@ -179,56 +146,59 @@ export function LandingPage({ navigate }: LandingPageProps) {
           </div>
         </nav>
 
-        <section className="hero-panel">
-          <div className="hero-copy">
-            <p className="tag">Web-first operations portal for church staff and ministry leaders</p>
-            <h1>Run your church week without the scramble.</h1>
+        <section className="sermon-hero-grid">
+          <div className="sermon-copy">
+            <p className="tag">Wedge: Sermon in, media engine out</p>
+            <h1>Most churches do not need more software. They need the sermon multiplied.</h1>
             <p className="hero-text">
-              Replace scattered texts, spreadsheets, and last-minute confusion with a calm
-              system for scheduling, serving coordination, and follow-up.
+              churchOS now starts with the weekly bottleneck that actually hurts: turning one sermon
+              into a full content pipeline without a media team, tool sprawl, or migration project.
             </p>
-
             <div className="hero-actions">
-              <a className="primary-button" href="#early-access">
-                Join the early access list
-              </a>
-              <a className="secondary-button" href="#discovery">
-                Book a short discovery call
+              <AppLink className="primary-button" href="/app" navigate={navigate}>
+                Enter Sermon Studio
+              </AppLink>
+              <a className="secondary-button" href="#early-access">
+                Join early access
               </a>
             </div>
-
-            <ul className="proof-strip" aria-label="Core benefits">
-              {proof.map((item) => (
+            <ul className="proof-strip" aria-label="Sermon wedge proof">
+              {wedgeProof.map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
           </div>
 
-          <aside className="hero-card" aria-label="Weekly command center preview">
-            <div className="card-header">
+          <aside className="sermon-console">
+            <div className="sermon-console-head">
               <div>
                 <p className="card-label">This Week</p>
-                <h2>Command Center</h2>
+                <h2>Sermon Studio</h2>
               </div>
-              <span className="card-status">3 gaps need attention</span>
+              <span className="card-status">6 assets generated</span>
             </div>
-
-            <div className="card-stack">
-              <section className="status-panel warm">
-                <p className="status-kicker">Serving coverage</p>
-                <strong>Sunday 9 AM</strong>
-                <span>Hospitality still needs 2 volunteers</span>
-              </section>
-              <section className="status-panel cool">
-                <p className="status-kicker">Follow-up queue</p>
-                <strong>6 open tasks</strong>
-                <span>2 care notes and 4 ministry follow-ups due by Tuesday</span>
-              </section>
-              <section className="status-panel neutral">
-                <p className="status-kicker">Recent update</p>
-                <strong>Youth night moved to Room B</strong>
-                <span>Calendar, event notes, and serving roles updated together</span>
-              </section>
+            <div className="sermon-upload-card">
+              <p className="section-label">Input</p>
+              <strong>How the Kingdom Brings Peace into Chaos</strong>
+              <p>1 sermon upload becomes the whole downstream content system.</p>
+            </div>
+            <div className="sermon-metric-grid">
+              <article className="sermon-metric-card">
+                <p className="section-label">Clips</p>
+                <strong>5 short-form cuts</strong>
+              </article>
+              <article className="sermon-metric-card">
+                <p className="section-label">Discipleship</p>
+                <strong>Guide + devotional</strong>
+              </article>
+              <article className="sermon-metric-card">
+                <p className="section-label">Publishing</p>
+                <strong>Article + podcast pack</strong>
+              </article>
+              <article className="sermon-metric-card">
+                <p className="section-label">Review</p>
+                <strong>Approve before publish</strong>
+              </article>
             </div>
           </aside>
         </section>
@@ -237,157 +207,113 @@ export function LandingPage({ navigate }: LandingPageProps) {
       <main>
         <section className="section section-tight">
           <div className="section-heading">
-            <p className="section-label">Built For</p>
-            <h2>The people who feel weekly church chaos first.</h2>
+            <p className="section-label">Who This Is For</p>
+            <h2>The churches that feel content drag every single week.</h2>
           </div>
-          <div className="audience-list">
-            {audience.map((item) => (
+          <div className="audience-list sermon-sequence-grid">
+            {wedgeAudience.map((item) => (
               <article className="audience-card" key={item}>
-                <span className="chip">Primary audience</span>
+                <span className="chip">Wedge user</span>
                 <h3>{item}</h3>
               </article>
             ))}
           </div>
         </section>
 
-        <section className="section problem-band">
+        <section className="section">
           <div className="section-heading">
-            <p className="section-label">The Real Pain</p>
-            <h2>The problem is not “we need another website.”</h2>
-            <p>
-              The problem is operational drift: unclear ownership, missed follow-up, staffing
-              gaps, and too many updates trapped in the wrong place.
-            </p>
+            <p className="section-label">Output Surface</p>
+            <h2>One sermon powers the whole week.</h2>
           </div>
-
-          <div className="pain-grid">
-            {pains.map((item, index) => (
-              <article className="pain-card" key={item}>
-                <span className="pain-index">0{index + 1}</span>
-                <p>{item}</p>
+          <div className="sermon-pipeline-grid">
+            {wedgeOutputs.map((item) => (
+              <article className="sermon-asset-card" key={item.title}>
+                <p className="section-label">Generated asset</p>
+                <h3>{item.title}</h3>
+                <p>{item.body}</p>
               </article>
             ))}
           </div>
         </section>
 
         <section className="section">
-          <div className="section-heading">
-            <p className="section-label">Value Pillars</p>
-            <h2>A narrower promise, delivered well.</h2>
-          </div>
-
-          <div className="pillar-grid">
-            {pillars.map((pillar) => (
-              <article className="pillar-card" key={pillar.title}>
-                <h3>{pillar.title}</h3>
-                <p>{pillar.body}</p>
+          <div className="sermon-band">
+            <div>
+              <p className="section-label">Why This Wedge</p>
+              <h2>Weekly pain, visible value, near-zero migration.</h2>
+            </div>
+            <div className="sermon-band-grid">
+              <article className="status-panel warm">
+                <p className="status-kicker">Visible fast</p>
+                <strong>Value in the first week</strong>
+                <span>The church sees outputs immediately after one sermon upload.</span>
               </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="section dual-panel" id="discovery">
-          <article className="panel">
-            <p className="section-label">What You Get First</p>
-            <h2>One weekly operating loop.</h2>
-            <ul className="detail-list">
-              <li>Shared calendar for events and ministry coordination</li>
-              <li>Serving plans with visible gaps and assignment status</li>
-              <li>Follow-up tracking so Sunday does not dissolve into Monday confusion</li>
-            </ul>
-          </article>
-
-          <article className="panel panel-contrast">
-            <p className="section-label">What We Are Not Building First</p>
-            <h2>No platform bloat.</h2>
-            <ul className="detail-list">
-              <li>No accounting suite</li>
-              <li>No giving or banking complexity</li>
-              <li>No generic social feed for the whole congregation</li>
-              <li>No “church everything” trap</li>
-            </ul>
-          </article>
-        </section>
-
-        <section className="section">
-          <div className="section-heading">
-            <p className="section-label">Objections</p>
-            <h2>The common pushback, answered plainly.</h2>
-          </div>
-
-          <div className="objection-list">
-            {objections.map((item) => (
-              <article className="objection-card" key={item.prompt}>
-                <h3>{item.prompt}</h3>
-                <p>{item.answer}</p>
+              <article className="status-panel cool">
+                <p className="status-kicker">Migration light</p>
+                <strong>No member import required</strong>
+                <span>You do not have to replace your whole system to try this wedge.</span>
               </article>
-            ))}
+              <article className="status-panel neutral">
+                <p className="status-kicker">Expansion path</p>
+                <strong>Ops modules come later</strong>
+                <span>Events, volunteers, and member workflows can follow after adoption.</span>
+              </article>
+            </div>
           </div>
         </section>
 
-        <section className="section early-access" id="early-access">
+        <section className="section" id="early-access">
           <div className="section-heading">
             <p className="section-label">Early Access</p>
-            <h2>Join the first churches helping shape the wedge.</h2>
-            <p>
-              The first release is intentionally narrow. If your church feels the weekly
-              coordination pain, this is the right stage to get involved.
-            </p>
+            <h2>Join the first churches shaping Sermon Studio.</h2>
           </div>
-
           <div className="signup-shell">
-            <form className="signup-form" onSubmit={onSubmit}>
+            <form className="detail-form" onSubmit={onSubmit}>
               {fields.map((field) => (
-                <label className="field" key={field.label}>
+                <label className="field" key={field.key}>
                   <span>{field.label}</span>
                   <input
-                    type={field.type}
-                    placeholder={field.placeholder}
-                    value={form[field.key]}
                     onChange={(event) => updateField(field.key, event.target.value)}
+                    placeholder={field.placeholder}
+                    type={field.type}
+                    value={form[field.key]}
                   />
                 </label>
               ))}
 
               <label className="field field-full">
-                <span>Biggest weekly coordination pain</span>
+                <span>Biggest weekly sermon-content bottleneck</span>
                 <textarea
-                  placeholder="What falls through the cracks most often?"
-                  rows={5}
-                  value={form.biggestPain}
                   onChange={(event) => updateField("biggestPain", event.target.value)}
+                  placeholder="What takes too long after the sermon is preached?"
+                  rows={4}
+                  value={form.biggestPain}
                 />
               </label>
 
               <div className="form-actions">
-                <button className="primary-button" type="submit">
-                  {submitState.status === "submitting"
-                    ? "Saving your spot..."
-                    : "Join the early access list"}
+                <button className="primary-button" disabled={submitState.status === "submitting"} type="submit">
+                  {submitState.status === "submitting" ? "Submitting..." : "Join early access"}
                 </button>
-                <p>
-                  {submitState.status === "success" &&
-                    `Saved successfully via ${
-                      submitState.source === "mock-api" ? "mock API" : "local fallback"
-                    }.`}
-                  {submitState.status === "error" && submitState.message}
-                  {submitState.status === "idle" &&
-                    "This saves to the mock API when it is running and falls back locally when it is not."}
-                </p>
+                <p>We are prioritizing churches where sermon production is a weekly bottleneck.</p>
               </div>
-            </form>
 
-            <aside className="signup-note">
-              <h3>What happens after you join?</h3>
-              <ul className="detail-list">
-                <li>A short discovery conversation to understand your weekly workflow</li>
-                <li>Early access to the first landing page and product walkthroughs</li>
-                <li>A chance to shape what makes the first version useful</li>
-              </ul>
-            </aside>
+              {submitState.status === "success" ? (
+                <p className="signup-note" role="status">
+                  Saved. Source: {submitState.source === "mock-api" ? "mock API" : "local fallback"}.
+                </p>
+              ) : null}
+
+              {submitState.status === "error" ? (
+                <p className="form-error" role="alert">
+                  {submitState.message}
+                </p>
+              ) : null}
+            </form>
           </div>
         </section>
       </main>
     </div>
   );
 }
+

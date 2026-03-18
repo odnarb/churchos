@@ -56,6 +56,9 @@ vi.mock("./lib/session", () => {
 vi.mock("./pages/DashboardPage", () => ({
   DashboardPage: () => <div>dashboard page</div>,
 }));
+vi.mock("./pages/SermonStudioPage", () => ({
+  SermonStudioPage: () => <div>sermon studio page</div>,
+}));
 vi.mock("./pages/EventPage", () => ({
   EventPage: () => <div>event page</div>,
 }));
@@ -137,7 +140,7 @@ describe("App", () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByText("dashboard page")).toBeInTheDocument();
+      expect(screen.getByText("sermon studio page")).toBeInTheDocument();
     });
   });
 });

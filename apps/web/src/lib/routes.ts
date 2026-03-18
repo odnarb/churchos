@@ -2,6 +2,7 @@ export type AppRoute =
   | { kind: "landing" }
   | { kind: "signin" }
   | { kind: "assignmentResponse"; assignmentId: string }
+  | { kind: "sermonStudio" }
   | { kind: "dashboard" }
   | { kind: "calendar" }
   | { kind: "people" }
@@ -14,7 +15,11 @@ export type AppRoute =
 export function parseAppRoute(pathname: string): AppRoute {
   const normalized = pathname.replace(/\/+$/, "") || "/";
 
-  if (normalized === "/app") {
+  if (normalized === "/app" || normalized === "/app/sermons") {
+    return { kind: "sermonStudio" };
+  }
+
+  if (normalized === "/app/dashboard") {
     return { kind: "dashboard" };
   }
 

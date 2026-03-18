@@ -170,6 +170,7 @@ export function canAccessRouteKind(role: MembershipRole, kind: AppRoute["kind"])
   }
 
   return (
+    kind === "sermonStudio" ||
     kind === "dashboard" ||
     kind === "calendar" ||
     kind === "event" ||
@@ -184,5 +185,5 @@ export function defaultRouteForRole(role: MembershipRole) {
     return "/app";
   }
 
-  return "/app/calendar";
+  return "/app";
 }

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { DashboardPage } from "./pages/DashboardPage";
 import { EventPage } from "./pages/EventPage";
 import { LandingPage } from "./pages/LandingPage";
+import { SermonStudioPage } from "./pages/SermonStudioPage";
 import { ServingPlanPage } from "./pages/ServingPlanPage";
 import { TasksPage } from "./pages/TasksPage";
 import { ActivityPage } from "./pages/ActivityPage";
@@ -147,6 +148,25 @@ export function App() {
     }
 
     return <DashboardPage navigate={navigate} onSignOut={onSignOut} session={session!} />;
+  }
+
+  if (route.kind === "sermonStudio") {
+    if (!session) {
+      return (
+        <SignInPage
+          apiStatusMessage={sessionError}
+          navigate={navigate}
+          onSignIn={onSignIn}
+          redirectPath={pathname}
+        />
+      );
+    }
+
+    if (!isAuthorized) {
+      return <AccessDeniedPage navigate={navigate} session={session!} />;
+    }
+
+    return <SermonStudioPage navigate={navigate} />;
   }
 
   if (route.kind === "signin") {
