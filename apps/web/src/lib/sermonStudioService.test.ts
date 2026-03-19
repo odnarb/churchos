@@ -30,15 +30,28 @@ describe("sermonStudioService", () => {
 
   it("updates individual asset review states", () => {
     const output = buildSermonStudioOutput(getDefaultSermonWorkflowInput());
-    const updatedAssets = updateWorkflowAssetReviewStatus(output.assets, "asset-guide", "approved");
+    const updatedAssets = updateWorkflowAssetReviewStatus(
+      output.assets,
+      "asset-guide",
+      "approved",
+      "Looks ready for groups.",
+    );
 
     expect(updatedAssets.find((asset) => asset.id === "asset-guide")?.reviewStatus).toBe("approved");
+    expect(updatedAssets.find((asset) => asset.id === "asset-guide")?.auditTrail[0]?.note).toBe(
+      "Looks ready for groups.",
+    );
   });
 
   it("updates publish destination and publish state", () => {
     const output = buildSermonStudioOutput(getDefaultSermonWorkflowInput());
     const redirectedAssets = updateWorkflowAssetDestination(output.assets, "asset-podcast", "youtube");
-    const publishedAssets = updateWorkflowAssetPublishStatus(redirectedAssets, "asset-podcast", "published");
+    const publishedAssets = updateWorkflowAssetPublishStatus(
+      redirectedAssets,
+      "asset-podcast",
+      "published",
+      "Published after final review.",
+    );
 
     expect(publishedAssets.find((asset) => asset.id === "asset-podcast")?.publishDestination).toBe("youtube");
     expect(publishedAssets.find((asset) => asset.id === "asset-podcast")?.publishStatus).toBe("published");

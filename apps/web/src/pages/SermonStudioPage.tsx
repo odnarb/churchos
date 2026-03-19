@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AppLink } from "../components/AppLink";
 import {
   buildSermonStudioOutput,
+  buildDestinationPreview,
   getDefaultSermonWorkflowInput,
   summarizeAssetMix,
   updateWorkflowAssetDestination,
@@ -24,13 +25,16 @@ export function SermonStudioPage({ navigate }: SermonStudioPageProps) {
   const [input, setInput] = useState(getDefaultSermonWorkflowInput);
   const [studio, setStudio] = useState(() => buildSermonStudioOutput(getDefaultSermonWorkflowInput()));
   const [selectedAssetId, setSelectedAssetId] = useState(() => studio.assets[0]?.id ?? "");
+  const [reviewNote, setReviewNote] = useState("");
   const assetMix = summarizeAssetMix(studio.assets);
   const selectedAsset = studio.assets.find((asset) => asset.id === selectedAssetId) ?? studio.assets[0];
+  const destinationPreview = selectedAsset ? buildDestinationPreview(selectedAsset) : null;
 
   const regenerate = () => {
     const nextStudio = buildSermonStudioOutput(input);
     setStudio(nextStudio);
     setSelectedAssetId(nextStudio.assets[0]?.id ?? "");
+    setReviewNote("");
   };
 
   return (
@@ -217,7 +221,10 @@ export function SermonStudioPage({ navigate }: SermonStudioPageProps) {
                       <small>{asset.publishDestination}</small>
                       <button
                         className="ghost-chip button-chip"
-                        onClick={() => setSelectedAssetId(asset.id)}
+                        onClick={() => {
+                          setSelectedAssetId(asset.id);
+                          setReviewNote(asset.reviewNote ?? "");
+                        }}
                         type="button"
                       >
                         Review
@@ -240,6 +247,15 @@ export function SermonStudioPage({ navigate }: SermonStudioPageProps) {
               <div className="detail-grid">
                 <article className="detail-panel">
                   <p className="detail-copy">{selectedAsset.body}</p>
+                  <label className="field field-full">
+                    <span>Reviewer note</span>
+                    <textarea
+                      onChange={(event) => setReviewNote(event.target.value)}
+                      placeholder="Why is this approved, blocked, or redirected?"
+                      rows={3}
+                      value={reviewNote}
+                    />
+                  </label>
                   <label className="field field-full">
                     <span>Destination</span>
                     <select
@@ -272,6 +288,7 @@ export function SermonStudioPage({ navigate }: SermonStudioPageProps) {
                             current.assets,
                             selectedAsset.id,
                             "approved",
+                            reviewNote,
                           ),
                         }))
                       }
@@ -288,6 +305,7 @@ export function SermonStudioPage({ navigate }: SermonStudioPageProps) {
                             current.assets,
                             selectedAsset.id,
                             "scheduled",
+                            reviewNote,
                           ),
                         }))
                       }
@@ -304,6 +322,7 @@ export function SermonStudioPage({ navigate }: SermonStudioPageProps) {
                             current.assets,
                             selectedAsset.id,
                             "needs-review",
+                            reviewNote,
                           ),
                         }))
                       }
@@ -320,6 +339,7 @@ export function SermonStudioPage({ navigate }: SermonStudioPageProps) {
                             current.assets,
                             selectedAsset.id,
                             "published",
+                            reviewNote,
                           ),
                         }))
                       }
@@ -343,6 +363,37 @@ export function SermonStudioPage({ navigate }: SermonStudioPageProps) {
                   <p className="detail-copy">
                     {`Destination: ${selectedAsset.publishDestination}. The wedge gets stronger when operators can review each output and route it to the right channel.`}
                   </p>
+                </article>
+              </div>
+              <div className="detail-grid">
+                <article className="detail-panel">
+                  <p className="section-label">Destination preview</p>
+                  <h3>{destinationPreview?.heading}</h3>
+                  <p className="detail-copy">{destinationPreview?.body}</p>
+                </article>
+                <article className="detail-panel">
+                  <p className="section-label">Audit trail</p>
+                  <div className="activity-list">
+                    {selectedAsset.auditTrail.map((entry, index) => (
+                      <article className="activity-row" key={`${entry.action}-${entry.at}-${index}`}>
+                        <div>
+                          <h3>{entry.action}</h3>
+                          <p>{entry.note ?? "No note recorded."}</p>
+                        </div>
+                        <div className="activity-row-meta">
+                          <span className="status-pill neutral">{entry.actor}</span>
+                          <small>
+                            {new Intl.DateTimeFormat("en-US", {
+                              month: "short",
+                              day: "numeric",
+                              hour: "numeric",
+                              minute: "2-digit",
+                            }).format(new Date(entry.at))}
+                          </small>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
                 </article>
               </div>
             </div>

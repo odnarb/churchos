@@ -17,7 +17,7 @@ describe("SermonStudioPage", () => {
     expect(
       screen.getByText("Upload one sermon. Review the week. Publish with confidence."),
     ).toBeInTheDocument();
-    expect(screen.getByText("Sermon Studio")).toBeInTheDocument();
+    expect(screen.getAllByText("Sermon Studio").length).toBeGreaterThan(0);
     expect(screen.getByText("Small Group Guide")).toBeInTheDocument();
     expect(screen.getAllByText(/scheduled/i).length).toBeGreaterThan(0);
   });
@@ -53,5 +53,18 @@ describe("SermonStudioPage", () => {
     await user.click(screen.getByRole("button", { name: "Mark published" }));
 
     expect(screen.getByText("Already published")).toBeInTheDocument();
+  });
+
+  it("records reviewer notes into the audit trail", async () => {
+    const user = userEvent.setup();
+
+    render(<SermonStudioPage navigate={() => undefined} />);
+
+    await user.click(screen.getAllByRole("button", { name: "Review" })[2]!);
+    await user.type(screen.getByLabelText("Reviewer note"), "Needs a tighter CTA before release.");
+    await user.click(screen.getByRole("button", { name: "Hold for changes" }));
+
+    expect(screen.getAllByText("Needs a tighter CTA before release.").length).toBeGreaterThan(0);
+    expect(screen.getByText("sent back for changes")).toBeInTheDocument();
   });
 });
