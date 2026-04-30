@@ -2,7 +2,7 @@
 
 ## Purpose
 
-These are the first user flows that the web portal must handle well if the wedge is real.
+These are the first user flows that the web portal must handle well if the updated v0 wedge is real: plan the week, coordinate volunteers, and make care visible.
 
 ## Primary Flow 1: Plan The Week
 
@@ -15,7 +15,7 @@ Flow:
 1. Open the dashboard.
 2. Review this week's events.
 3. Check for unfilled serving roles.
-4. Review overdue follow-up tasks.
+4. Review overdue care actions.
 5. Leave the dashboard with a clear picture of what still needs attention.
 
 Why it matters:
@@ -58,7 +58,7 @@ Why it matters:
 
 This is one of the most concrete weekly pains and one of the easiest places to prove value.
 
-## Primary Flow 4: Create Follow-Up Tasks
+## Primary Flow 4: Create Care Follow-Up
 
 User:
 
@@ -66,14 +66,15 @@ User:
 
 Flow:
 
-1. Open an event or ministry context.
-2. Create one or more follow-up tasks.
+1. Open a person, family, event, group, or ministry context.
+2. Create one or more care actions.
 3. Assign owners and due dates.
 4. Track status through completion.
+5. Keep comments tied to the care action instead of scattering context into chat.
 
 Why it matters:
 
-This flow prevents Sunday activity from dissolving into Monday confusion.
+This flow prevents Sunday activity and pastoral needs from dissolving into Monday confusion.
 
 ## Primary Flow 5: Resolve A Coverage Gap
 
@@ -108,9 +109,12 @@ The dashboard should answer these questions in one glance:
 - sign-in
 - church dashboard
 - calendar view
+- people directory
+- family detail
+- groups lite
 - event detail
 - serving plan detail
-- tasks and follow-up view
+- care and follow-up view
 - notifications or activity feed
 
 ## UX Standard

@@ -2,15 +2,37 @@
 
 ## Purpose
 
-Define the first API surface that matches the v0 product wedge.
+Define the first API surface that matches the updated v0 product wedge: weekly operations, volunteer coordination, people visibility, and pastoral follow-up.
+
+This is the contract the NestJS backend should grow toward. The current Nest app preserves the existing v0 endpoint behavior while future work completes the domain-module split.
 
 ## Conventions
 
 - all tenant-scoped resources are nested under `/churches/:churchId`
-- responses should be shaped for operator workflows, not generic CRUD for its own sake
-- auth and permission checks must enforce church boundaries
+- public volunteer response routes stay outside the tenant tree but must resolve to tenant-scoped assignments internally
+- controllers should expose workflow-oriented routes, not generic CRUD for its own sake
+- request bodies should be validated through DTOs
+- auth, role, and tenant checks must run before persistence access
+- responses should be shaped for operator workflows
+
+## NestJS Boundary Guidance
+
+- `AuthModule`: session, sign-in, sign-out, current user
+- `ChurchesModule`: church workspace and membership context
+- `PeopleModule`: people, families, profile notes, and ministry visibility
+- `GroupsModule`: groups lite
+- `EventsModule`: calendar events and event detail
+- `ServingModule`: serving roles, assignments, public responses
+- `CareModule`: care actions and follow-up queue
+- `CommentsModule`: contextual comments
+- `NotificationsModule`: notification drafts and executions
+- `ActivityModule`: recent activity and audit-friendly feed
 
 ## Initial Endpoints
+
+### Health
+
+- `GET /health`
 
 ### Early Access
 
@@ -38,6 +60,23 @@ Respond body:
 - `response`
 - `responderLabel`
 
+### Dashboard
+
+- `GET /churches/:churchId/dashboard`
+
+Dashboard response should include:
+
+- upcoming events
+- volunteer gaps
+- overdue care actions
+- recent activity
+- ministry/team snapshot
+
+### Churches
+
+- `GET /churches/:churchId`
+- `GET /churches/:churchId/memberships`
+
 ### Events
 
 - `GET /churches/:churchId/events`
@@ -49,37 +88,44 @@ Post body:
 
 - `title`
 - `teamId`
+- `groupId`
 - `startsAt`
 - `endsAt`
 - `location`
 - `notes`
+- `ownerUserId`
 
 Patch body:
 
 - `title`
 - `teamId`
+- `groupId`
 - `startsAt`
 - `endsAt`
 - `location`
 - `notes`
+- `ownerUserId`
 
-### Serving Assignments
+### Serving
 
-- `GET /churches/:churchId/events/:eventId/assignments`
+- `GET /churches/:churchId/events/:eventId/serving`
+- `POST /churches/:churchId/events/:eventId/serving/assignments`
+- `PATCH /churches/:churchId/events/:eventId/serving/assignments/:assignmentId`
+- `POST /churches/:churchId/events/:eventId/serving/assignments/:assignmentId/respond`
 - `GET /churches/:churchId/assignment-responses`
-- `POST /churches/:churchId/events/:eventId/assignments`
-- `PATCH /churches/:churchId/events/:eventId/assignments/:assignmentId`
-- `POST /churches/:churchId/events/:eventId/assignments/:assignmentId/respond`
 
-Post body:
+Assignment post body:
 
 - `roleName`
 - `status`
+- `assigneePersonId`
 - `assigneeUserId`
 
-Patch body:
+Assignment patch body:
 
+- `roleName`
 - `status`
+- `assigneePersonId`
 - `assigneeUserId`
 
 Respond body:
@@ -87,28 +133,40 @@ Respond body:
 - `response`
 - `responderLabel`
 
-### Tasks
+### Care Actions
 
-- `GET /churches/:churchId/tasks`
-- `POST /churches/:churchId/tasks`
-- `PATCH /churches/:churchId/tasks/:taskId`
+- `GET /churches/:churchId/care-actions`
+- `POST /churches/:churchId/care-actions`
+- `GET /churches/:churchId/care-actions/:careActionId`
+- `PATCH /churches/:churchId/care-actions/:careActionId`
 
 Post body:
 
 - `title`
 - `description`
+- `personId`
+- `familyId`
 - `eventId`
+- `teamId`
+- `groupId`
+- `ownerUserId`
 - `dueAt`
+- `status`
 
 Patch body:
 
 - `title`
 - `description`
+- `personId`
+- `familyId`
 - `eventId`
+- `teamId`
+- `groupId`
+- `ownerUserId`
 - `dueAt`
 - `status`
 
-### Teams
+### Teams And Ministries
 
 - `GET /churches/:churchId/teams`
 - `POST /churches/:churchId/teams`
@@ -117,30 +175,106 @@ Patch body:
 Post body:
 
 - `name`
+- `description`
+- `leaderUserId`
 
 Patch body:
 
 - `name`
+- `description`
+- `leaderUserId`
 
 ### People
 
 - `GET /churches/:churchId/people`
 - `POST /churches/:churchId/people`
+- `GET /churches/:churchId/people/:personId`
 - `PATCH /churches/:churchId/people/:personId`
 
 Post body:
 
-- `name`
+- `firstName`
+- `lastName`
+- `displayName`
 - `email`
 - `phone`
+- `familyId`
 - `teamIds`
+- `groupIds`
+
+Patch body:
+
+- `firstName`
+- `lastName`
+- `displayName`
+- `email`
+- `phone`
+- `familyId`
+- `teamIds`
+- `groupIds`
+
+### Families
+
+- `GET /churches/:churchId/families`
+- `POST /churches/:churchId/families`
+- `GET /churches/:churchId/families/:familyId`
+- `PATCH /churches/:churchId/families/:familyId`
+
+Post body:
+
+- `displayName`
+- `primaryPersonId`
+- `memberPersonIds`
+
+Patch body:
+
+- `displayName`
+- `primaryPersonId`
+- `memberPersonIds`
+
+### Groups
+
+- `GET /churches/:churchId/groups`
+- `POST /churches/:churchId/groups`
+- `GET /churches/:churchId/groups/:groupId`
+- `PATCH /churches/:churchId/groups/:groupId`
+
+Post body:
+
+- `name`
+- `type`
+- `leaderPersonIds`
+- `memberPersonIds`
+- `teamId`
 
 Patch body:
 
 - `name`
-- `email`
-- `phone`
-- `teamIds`
+- `type`
+- `leaderPersonIds`
+- `memberPersonIds`
+- `teamId`
+
+### Contextual Comments
+
+- `GET /churches/:churchId/comments`
+- `POST /churches/:churchId/comments`
+- `PATCH /churches/:churchId/comments/:commentId`
+
+Query filters:
+
+- `targetType`
+- `targetId`
+
+Post body:
+
+- `targetType`
+- `targetId`
+- `body`
+
+Patch body:
+
+- `body`
 
 ### Activity
 
@@ -200,11 +334,69 @@ Early access lead:
 - `createdAt`
 - `source`
 
+Church:
+
+- `id`
+- `name`
+- `timezone`
+- `createdAt`
+
+Membership:
+
+- `id`
+- `churchId`
+- `userId`
+- `personId`
+- `role`
+- `status`
+
+Person:
+
+- `id`
+- `churchId`
+- `firstName`
+- `lastName`
+- `displayName`
+- `email`
+- `phone`
+- `familyId`
+- `teamIds`
+- `groupIds`
+- `createdAt`
+- `updatedAt`
+
+Family:
+
+- `id`
+- `churchId`
+- `displayName`
+- `primaryPersonId`
+- `memberPersonIds`
+
+Group:
+
+- `id`
+- `churchId`
+- `teamId`
+- `name`
+- `type`
+- `leaderPersonIds`
+- `memberPersonIds`
+
+Team:
+
+- `id`
+- `churchId`
+- `name`
+- `description`
+- `leaderUserId`
+
 Event:
 
 - `id`
 - `churchId`
 - `teamId`
+- `groupId`
 - `title`
 - `startsAt`
 - `endsAt`
@@ -218,19 +410,8 @@ Assignment:
 - `churchId`
 - `eventId`
 - `roleName`
+- `assigneePersonId`
 - `assigneeUserId`
-- `status`
-
-Task:
-
-- `id`
-- `churchId`
-- `teamId`
-- `eventId`
-- `title`
-- `description`
-- `ownerUserId`
-- `dueAt`
 - `status`
 
 Assignment response:
@@ -243,14 +424,33 @@ Assignment response:
 - `responderLabel`
 - `respondedAt`
 
-Person:
+Care action:
 
 - `id`
 - `churchId`
-- `name`
-- `email`
-- `phone`
-- `teamIds`
+- `personId`
+- `familyId`
+- `eventId`
+- `teamId`
+- `groupId`
+- `title`
+- `description`
+- `ownerUserId`
+- `dueAt`
+- `status`
+- `createdAt`
+- `completedAt`
+
+Comment:
+
+- `id`
+- `churchId`
+- `targetType`
+- `targetId`
+- `authorUserId`
+- `body`
+- `createdAt`
+- `updatedAt`
 
 Notification execution:
 
@@ -274,21 +474,60 @@ Notification execution:
 - `providerReference`
 - `sentAt`
 
+Activity entry:
+
+- `id`
+- `churchId`
+- `actorUserId`
+- `verb`
+- `targetType`
+- `targetId`
+- `summary`
+- `createdAt`
+
 ## Status Enums
 
 Assignment status:
 
 - `pending`
 - `confirmed`
+- `declined`
 - `unfilled`
 
-Task status:
+Assignment response:
+
+- `confirm`
+- `decline`
+
+Care action status:
 
 - `open`
 - `blocked`
 - `done`
 
+Notification status:
+
+- `draft`
+- `test_sent`
+- `sent`
+- `failed`
+
+Group type:
+
+- `small_group`
+- `serving_team`
+- `ministry`
+- `class`
+- `other`
+
+Comment target type:
+
+- `event`
+- `assignment`
+- `care_action`
+- `person`
+- `group`
+
 ## Recommendation
 
-Keep the first API explicit and boring.
-The fastest way to lose clarity is to abstract before the first workflows work.
+Keep the first API explicit and boring. NestJS gives structure; it should not become permission to abstract away the workflows before they are proven.

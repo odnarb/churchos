@@ -27,14 +27,14 @@ Best targets:
 
 Use something close to this:
 
-"I am researching how churches handle weekly coordination across events, serving plans, and follow-up. I am not trying to sell you a full platform right now. I want to understand what actually gets messy during the week and what falls through the cracks."
+"I am researching how churches handle weekly coordination across events, serving plans, people visibility, and pastoral follow-up. I am not trying to sell you a full platform right now. I want to understand what actually gets messy during the week and who or what falls through the cracks."
 
 ## Core Questions
 
 ### Current Process
 
 - Walk me through how your church plans a normal week.
-- How do events, serving schedules, and follow-up get coordinated today?
+- How do events, serving schedules, people needs, and follow-up get coordinated today?
 - Which tools are involved right now?
 - Where do text messages, spreadsheets, email, and verbal handoffs show up?
 
@@ -42,6 +42,7 @@ Use something close to this:
 
 - What creates the most last-minute stress?
 - What tends to fall through the cracks?
+- Who tends to fall through the cracks?
 - Where do people lose track of ownership?
 - Which problems happen every week versus only occasionally?
 
@@ -68,7 +69,7 @@ Use something close to this:
 
 Only after understanding the current pain, test the concept briefly:
 
-"What if there were one portal for your staff and ministry leaders to manage the week: events, serving coverage, and follow-up tasks in one place?"
+"What if there were one portal for your staff and ministry leaders to manage the week: events, serving coverage, people visibility, and care follow-up in one place?"
 
 Then ask:
 
@@ -83,8 +84,9 @@ Strong signals:
 
 - repeated references to scrambling
 - staffing gaps discovered too late
-- follow-up being forgotten after Sunday
+- care follow-up being forgotten after Sunday
 - too many updates trapped in texts
+- pastors or ministry leaders lacking a shared picture of who needs attention
 - explicit willingness to try a pilot
 
 Weak signals:

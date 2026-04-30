@@ -1,199 +1,236 @@
-# churchOS v0
+# ChurchOS V0 — Pastor-Aligned Core
 
 ## Purpose
 
-Define the first real wedge for `churchOS` so it starts as a focused web portal and earns the right to expand later.
+Define a focused first version of ChurchOS that balances **operations clarity** with **pastoral care**, ensuring the system is both:
+- useful for operators
+- meaningful for shepherding people
+
+---
 
 ## Product Thesis
 
-Many churches run weekly operations through text threads, spreadsheets, paper notes, and volunteer memory.
+Churches don’t struggle because of lack of tools.
+They struggle because **people, responsibilities, and care fall through the cracks**.
 
-`churchOS` should reduce that operational fog.
-The first version should help staff and ministry leaders know what is happening, who owns it, and what still needs attention.
+ChurchOS exists to:
+> help churches coordinate their week **and** care for people without things being missed.
+
+---
 
 ## Positioning
 
-`churchOS` is a church operations portal for teams that need clearer coordination without enterprise-software overhead.
+ChurchOS is a **ministry operations + care coordination platform**
+designed for real church teams — not tech experts.
+
+---
 
 ## First Buyer
-
-Primary buyer:
 
 - church admin
 - executive pastor
 - operations pastor
-- lead pastor at smaller churches
+- lead pastor (small churches)
+
+---
 
 ## Primary Users
-
-Primary users in v0:
 
 - staff
 - ministry leaders
 - volunteer coordinators
 
-Secondary users later:
+---
 
-- volunteers
-- congregation members
-
-## Core Problem
-
-The pain is not just communication.
-It is operational drift:
+## Core Problems
 
 - unclear ownership
 - missed follow-up
-- staffing gaps
-- event confusion
-- too many disconnected tools
+- volunteer gaps
+- fragmented communication
+- lack of visibility into people and care needs
 
-## v0 Wedge
+---
 
-The first wedge is:
+## V1 Wedge
 
-- shared calendar
-- serving plans
-- follow-up tracking
+A simple, unified system for:
 
-In practical terms, this means:
+- weekly planning
+- volunteer coordination
+- pastoral follow-up (care)
+- basic people visibility
 
-- a church workspace
-- team and ministry organization
-- event scheduling
-- role assignments
-- task tracking
-- object-linked updates and notifications
+---
 
-## Jobs To Be Done
+## Core Principles
 
-The product should help users:
+- **people over tasks**
+- **simple for volunteers**
+- **no training required**
+- **clear ownership**
+- **reduce dropped handoffs**
+- **ministry-first, not feature-first**
 
-- see what ministries and events are happening this week
-- assign people to serve and confirm coverage
-- track follow-up after services, meetings, and care needs
-- prevent handoffs from disappearing into text threads
-- keep operators aligned without extra chaos
+---
 
-## v0 Feature Set
+## V1 Feature Set
 
-### Church Workspace
+### 1. Church Workspace
 
-- one church account
-- role-based access for staff and leaders
-- ministries or teams as organizational units
+- single church account
+- role-based access
+- ministries / teams
 
-### Shared Operations Calendar
+---
 
-- create and edit events
-- assign event owners
-- attach notes, locations, and staffing needs
-- support weekly and monthly views
+### 2. People & Families (Lite)
 
-### Serving Plans
+- basic person profiles
+- simple family grouping
+- assign people to ministries and events
+- attach notes and care actions
 
-- define service or event roles
-- assign people to those roles
-- mark assignments as pending, confirmed, or unfilled
-- surface gaps clearly
+> Goal: relational awareness, not full CRM
 
-### Follow-Up Tracking
+---
 
-- create tasks tied to ministries, events, or people
-- assign owners and due dates
-- track open and completed work
-- support basic care-oriented follow-up without making v0 a full CRM
+### 3. Shared Operations Calendar
 
-### Internal Updates
+- create events
+- assign owners
+- attach notes, location, staffing needs
+- weekly / monthly views
 
-- comments and updates tied to events, tasks, and assignments
-- notifications for important changes
+---
 
-This should remain work-linked, not a generic chat product.
+### 4. Serving Plans (Volunteer-Friendly)
 
-### Dashboard
+- define roles per event
+- assign people
+- one-click confirm / decline
+- highlight unfilled roles
+
+> Must work for volunteers with zero training
+
+---
+
+### 5. Care & Follow-Up Tracking
+
+- create care actions tied to:
+  - people
+  - events
+  - ministries
+- assign owner + due date
+- track completion
+
+Examples:
+- “Follow up with new family”
+- “Check on sick member”
+- “Call volunteer who missed”
+
+---
+
+### 6. Groups (Lite)
+
+- create groups (small groups, teams)
+- assign members
+- link events to groups
+
+> Not full group system — just enough to reflect real church structure
+
+---
+
+### 7. Internal Communication (Contextual)
+
+- comments tied to:
+  - events
+  - care items
+  - assignments
+- notifications for updates
+
+> Avoid becoming a generic chat tool
+
+---
+
+### 8. Dashboard
 
 - upcoming events
-- coverage gaps
-- overdue tasks
+- volunteer gaps
+- overdue care actions
 - recent activity
-- team snapshot
+- quick ministry snapshot
 
-## Explicitly Out Of Scope
+---
 
-Not in v0:
+## Explicitly Out of Scope (for V1)
 
+- advanced child check-in (future priority)
 - online giving
-- banking or budgeting integrations
-- full accounting
+- accounting / finance
+- full CRM
 - website builder
 - sermon hosting
-- full member social network
-- advanced child check-in
-- congregation mobile app
+- mobile app
+- full messaging platform
 
-## Why Web First
+---
 
-Web is the right first surface because the heavy coordination work happens on desktop:
+## Why This Scope Works
 
-- schedules
-- dashboards
-- permissions
-- admin workflows
+- solves weekly operational pain
+- introduces people + care early
+- simple enough for small churches
+- aligns with real adoption patterns
 
-Mobile should come later as a fast-action layer, not as the initial center of gravity.
+---
 
-## Mobile Later
+## Product Philosophy
 
-A mobile app becomes justified when the product proves demand for:
+ChurchOS should:
 
-- assignment confirmations
-- quick task completion
-- push notifications
-- urgent leader updates
+- **calm the week down**
+- **make care visible**
+- **help leaders shepherd people**
+- **work even if the developer disappears**
+
+---
 
 ## Early Success Metrics
 
-- weekly active staff and leaders
-- events managed in the system
-- assignments created and confirmed
-- follow-up tasks completed on time
-- church retention after 30 and 60 days
+- weekly active staff/leaders
+- events managed in system
+- volunteer confirmations
+- care actions completed
+- retention at 30 / 60 days
+
+---
 
 ## Ideal Early Customer
 
 - small to mid-sized church
-- enough staff and volunteer activity to feel operational pain
-- not so large that enterprise requirements dominate immediately
-- currently juggling multiple manual tools
+- feels coordination pain
+- not deeply locked into enterprise systems
+- relies on volunteers
 
-## Product Principles
+---
 
-- calm the week down
-- make ownership visible
-- reduce dropped handoffs
-- stay simple for non-technical staff
-- allow more control without turning noisy
+## Future Expansion (Guided by Pastoral Needs)
 
-## Suggested Stack
+- child check-in (high priority)
+- group communication
+- giving tied to care
+- pastoral care CRM (expanded)
+- mobile app for volunteers
+- church network layer
 
-- React + TypeScript + MUI
-- Express + TypeScript
-- Firestore
-- logging from day one
-- simple but deliberate permission model
+---
 
-## Open Questions
+## Final Framing
 
-- Is the first buyer more often an admin or an operations pastor?
-- Should care-oriented follow-up be in v0, or should it wait?
-- Do volunteer confirmations matter in v0, or can staff manage assignments directly at first?
+ChurchOS V1 is not trying to do everything.
 
-## Current Recommendation
+It exists to answer one question:
 
-Build `churchOS` first as a staff-and-leader web portal.
-Keep the first spear narrow:
-
-- shared calendar
-- serving plans
-- follow-up tracking
+> “Does our team know what’s happening this week —
+> and are we actually caring for the people we should?”

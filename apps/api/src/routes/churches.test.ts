@@ -1,24 +1,44 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { churchesRouter } from "./churches.js";
-import { invokeRouter } from "../testRouter.js";
+import { invokeApp } from "../testRouter.js";
 import { withIsolatedApiState } from "../testSupport.js";
 
 const churchId = "grace-community";
+
+async function getSessionCookie() {
+  const signIn = await invokeApp({
+    body: {
+      email: "admin@gracecommunity.church",
+      password: "churchos-admin",
+    },
+    method: "POST",
+    url: "/auth/sign-in",
+  });
+
+  assert.equal(signIn.statusCode, 200);
+  const sessionCookie = signIn.headers["set-cookie"];
+
+  if (typeof sessionCookie !== "string") {
+    throw new Error("Expected sign-in to return a session cookie.");
+  }
+
+  return sessionCookie;
+}
 
 async function invokeChurchRoute(
   method: string,
   url: string,
   body?: unknown,
+  requestedChurchId = churchId,
 ) {
-  return invokeRouter(churchesRouter, {
+  return invokeApp({
     body,
-    method,
-    params: {
-      churchId,
+    headers: {
+      cookie: await getSessionCookie(),
     },
-    url,
+    method,
+    url: `/churches/${requestedChurchId}${url}`,
   });
 }
 
@@ -174,13 +194,12 @@ test("church routes update, test-send, and send a notification draft", async () 
 
 test("church routes reject invalid church and bad resource references", async () => {
   await withIsolatedApiState(async () => {
-    const wrongChurch = await invokeRouter(churchesRouter, {
-      method: "GET",
-      params: {
-        churchId: "wrong-church",
-      },
-      url: "/events",
-    });
+    const wrongChurch = await invokeChurchRoute(
+      "GET",
+      "/events",
+      undefined,
+      "wrong-church",
+    );
     assert.equal(wrongChurch.statusCode, 404);
     assert.deepEqual(wrongChurch.body, {
       error: "church_not_found",

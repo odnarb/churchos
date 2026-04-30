@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Validate whether the `churchOS` wedge is painful enough, clear enough, and valuable enough to justify building the first web portal.
+Validate whether the `churchOS` wedge, ministry operations plus care coordination, is painful enough, clear enough, and valuable enough to justify building the first web portal.
 
 ## Validation Goal
 
@@ -50,8 +50,9 @@ Ideal roles:
 
 Ask questions like:
 
-- How do you currently manage events, serving, and follow-up each week?
+- How do you currently manage events, serving, people visibility, and follow-up each week?
 - What falls through the cracks most often?
+- Who falls through the cracks most often?
 - What creates the most last-minute stress?
 - Who usually feels that pain first?
 - What tools are you already using?
@@ -61,9 +62,9 @@ Ask questions like:
 
 ## Signals That The Wedge Is Real
 
-- multiple operators describe the same weekly coordination pain
+- multiple operators describe the same weekly coordination and care follow-up pain
 - they already improvise with several disconnected tools
-- they react strongly to the idea of ownership visibility and follow-up tracking
+- they react strongly to the idea of ownership visibility, people visibility, and follow-up tracking
 - at least some are willing to join a pilot or waitlist
 
 ## Signals That The Wedge Is Weak
@@ -84,7 +85,7 @@ Ask questions like:
 
 Proceed to prototype work if:
 
-- at least 5 strong conversations confirm the weekly coordination pain
+- at least 5 strong conversations confirm the weekly coordination and care follow-up pain
 - at least 2 churches express real pilot or early-access interest
 - the landing page message earns credible engagement
 

@@ -2,35 +2,34 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { resetSessionStoreForTests } from "../auth/sessionStore.js";
-import { authRouter } from "./auth.js";
-import { invokeRouter } from "../testRouter.js";
+import { invokeApp } from "../testRouter.js";
 import { withIsolatedApiState } from "../testSupport.js";
 
 test("auth routes sign in, persist session across reset, and sign out cleanly", async () => {
   await withIsolatedApiState(async () => {
-    const missingSession = await invokeRouter(authRouter, {
+    const missingSession = await invokeApp({
       method: "GET",
-      url: "/session",
+      url: "/auth/session",
     });
     assert.equal(missingSession.statusCode, 401);
 
-    const invalidSignIn = await invokeRouter(authRouter, {
+    const invalidSignIn = await invokeApp({
       body: {
         email: "admin@gracecommunity.church",
         password: "wrong-password",
       },
       method: "POST",
-      url: "/sign-in",
+      url: "/auth/sign-in",
     });
     assert.equal(invalidSignIn.statusCode, 401);
 
-    const signIn = await invokeRouter(authRouter, {
+    const signIn = await invokeApp({
       body: {
         email: "admin@gracecommunity.church",
         password: "churchos-admin",
       },
       method: "POST",
-      url: "/sign-in",
+      url: "/auth/sign-in",
     });
 
     assert.equal(signIn.statusCode, 200);
@@ -39,43 +38,43 @@ test("auth routes sign in, persist session across reset, and sign out cleanly", 
     assert.equal(typeof cookie, "string");
     const sessionCookie = cookie as string;
 
-    const currentSession = await invokeRouter(authRouter, {
+    const currentSession = await invokeApp({
       headers: {
         cookie: sessionCookie,
       },
       method: "GET",
-      url: "/session",
+      url: "/auth/session",
     });
     assert.equal(currentSession.statusCode, 200);
     assert.equal((currentSession.body as { data: { role: string } }).data.role, "admin");
 
     resetSessionStoreForTests();
 
-    const restoredSession = await invokeRouter(authRouter, {
+    const restoredSession = await invokeApp({
       headers: {
         cookie: sessionCookie,
       },
       method: "GET",
-      url: "/session",
+      url: "/auth/session",
     });
     assert.equal(restoredSession.statusCode, 200);
     assert.equal((restoredSession.body as { data: { email: string } }).data.email, "admin@gracecommunity.church");
 
-    const signOut = await invokeRouter(authRouter, {
+    const signOut = await invokeApp({
       headers: {
         cookie: sessionCookie,
       },
       method: "POST",
-      url: "/sign-out",
+      url: "/auth/sign-out",
     });
     assert.equal(signOut.statusCode, 200);
 
-    const clearedSession = await invokeRouter(authRouter, {
+    const clearedSession = await invokeApp({
       headers: {
         cookie: sessionCookie,
       },
       method: "GET",
-      url: "/session",
+      url: "/auth/session",
     });
     assert.equal(clearedSession.statusCode, 401);
   });
@@ -83,28 +82,28 @@ test("auth routes sign in, persist session across reset, and sign out cleanly", 
 
 test("auth routes reject malformed sign-in payloads and missing sessions", async () => {
   await withIsolatedApiState(async () => {
-    const invalidPayload = await invokeRouter(authRouter, {
+    const invalidPayload = await invokeApp({
       body: {
         email: "   ",
         password: "   ",
       },
       method: "POST",
-      url: "/sign-in",
+      url: "/auth/sign-in",
     });
     assert.equal(invalidPayload.statusCode, 400);
     assert.deepEqual(invalidPayload.body, { error: "invalid_sign_in" });
 
-    const nullPayload = await invokeRouter(authRouter, {
+    const nullPayload = await invokeApp({
       body: null,
       method: "POST",
-      url: "/sign-in",
+      url: "/auth/sign-in",
     });
     assert.equal(nullPayload.statusCode, 400);
     assert.deepEqual(nullPayload.body, { error: "invalid_sign_in" });
 
-    const anonymousSignOut = await invokeRouter(authRouter, {
+    const anonymousSignOut = await invokeApp({
       method: "POST",
-      url: "/sign-out",
+      url: "/auth/sign-out",
     });
     assert.equal(anonymousSignOut.statusCode, 200);
     assert.equal(
@@ -112,12 +111,12 @@ test("auth routes reject malformed sign-in payloads and missing sessions", async
       "churchos_operator_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0",
     );
 
-    const missingSession = await invokeRouter(authRouter, {
+    const missingSession = await invokeApp({
       headers: {
         cookie: "churchos_operator_session=missing-token",
       },
       method: "GET",
-      url: "/session",
+      url: "/auth/session",
     });
     assert.equal(missingSession.statusCode, 401);
     assert.deepEqual(missingSession.body, { error: "session_not_found" });

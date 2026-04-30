@@ -2,24 +2,30 @@
 
 ## Purpose
 
-Define the first technical shape of the `churchOS` repository so implementation starts with deliberate boundaries instead of ad hoc folders.
+Define the technical shape of `churchOS` so implementation follows the updated v0 product wedge: ministry operations plus pastoral care coordination.
 
-## Repository Shape
+These docs steer the build. When code disagrees with this document, treat the code as prototype residue unless the docs are intentionally updated.
+
+## Target Repository Shape
 
 - `apps/web`: React + TypeScript + MUI operator portal
-- `apps/api`: Express + TypeScript backend APIs
-- `packages/shared`: shared types and schemas when truly needed
-- `docs`: product, validation, and architecture documents
+- `apps/api`: NestJS + TypeScript backend application
+- `packages/shared`: shared domain types, DTO schemas, and constants that are used by more than one app
+- `docs`: product, validation, architecture, and operating documents
+
+The old Express route implementation has been removed. New backend work should continue moving the NestJS app toward the domain-module shape below.
 
 ## Architecture Principles
 
 - web-first, mobile later
 - multi-tenant by church from the beginning
 - role-based permissions early, even if simple
+- people and care are first-class, not add-ons to scheduling
 - logs and auditability matter because church operations are trust-sensitive
-- prefer boring, legible architecture over cleverness
+- prefer boring, legible NestJS modules over clever framework cleverness
+- keep workflow APIs explicit until real usage proves a better abstraction
 
-## Initial Stack
+## Target Stack
 
 Frontend:
 
@@ -29,27 +35,67 @@ Frontend:
 
 Backend:
 
-- Express
+- NestJS
 - TypeScript
+- controller/service/module boundaries
+- DTO validation at request boundaries
+- guards for session, tenant, and role checks
 
 Data:
 
 - Firestore for early multi-tenant document workflows
+- repository/provider layer inside NestJS modules so storage can mature without leaking into controllers
 
 Testing:
 
-- Jest for service and unit testing
-- Cypress later for workflow-level browser tests
+- Jest for NestJS unit and integration tests
+- React Testing Library/Vitest for web tests
+- Playwright or Cypress later for workflow-level browser tests
+
+## Backend Project Shape
+
+The NestJS app should be organized by domain modules, not by generic technical folders.
+
+Recommended `apps/api/src` shape:
+
+- `main.ts`: Nest bootstrap
+- `app.module.ts`: root module composition
+- `config/`: runtime configuration providers
+- `common/`: shared guards, decorators, filters, pipes, interceptors, and errors
+- `auth/`: session auth, demo identity, membership lookup, role guard support
+- `churches/`: church workspace and membership context
+- `people/`: people, families, profile notes, and ministry visibility
+- `groups/`: lite group structure and group membership
+- `events/`: calendar events and event ownership
+- `serving/`: serving roles, assignments, confirmations, and gaps
+- `care/`: care actions and follow-up queues
+- `comments/`: contextual comments attached to events, care actions, assignments, and people
+- `notifications/`: notification drafts, test sends, send executions, and channel payloads
+- `activity/`: audit-friendly activity feed and derived recent updates
+- `storage/`: Firestore and local mock storage providers
+- `test-support/`: seed data and test app factories
+
+Module rules:
+
+- Controllers translate HTTP into validated DTOs and response shapes.
+- Services own workflow logic and permission-sensitive state transitions.
+- Repositories/providers own persistence details.
+- Cross-module reads should go through exported services, not direct storage access.
+- Tenant scoping must be applied before persistence calls whenever the request is church-scoped.
 
 ## Initial Domain Areas
 
-- auth
+- auth and church membership
 - church workspace
+- people and families
 - teams and ministries
+- groups lite
 - events
-- serving assignments
-- follow-up tasks
+- serving plans and assignments
+- care actions and follow-up
+- contextual comments
 - notifications
+- activity and audit trail
 
 ## Multi-Tenant Model
 
@@ -58,70 +104,117 @@ The church is the tenant boundary.
 Every core record should belong to a church:
 
 - church
-- user membership
-- team
+- membership
+- person
+- family
+- team/ministry
+- group
 - event
+- serving role
 - assignment
-- task
-- notification
+- care action
+- comment
+- notification draft/execution
+- activity entry
 
-This should be enforced in both data access and API authorization.
+Tenant isolation should be enforced through:
+
+- authenticated session membership
+- `churchId` route parameter validation
+- NestJS guards or decorators that resolve the current church context
+- repository methods that require `churchId` explicitly for tenant-scoped reads and writes
 
 ## Permission Model
 
 Early roles:
 
-- owner
-- admin
-- leader
-- coordinator
+- `owner`
+- `admin`
+- `leader`
+- `coordinator`
 
-This is enough to start.
-Do not invent a giant permission matrix before usage proves it is needed.
+Keep this small. The first implementation should answer whether a user can operate within a church and whether they can administer teams/people, not model every possible church polity.
+
+Expected early posture:
+
+- owners/admins can manage workspace, teams, people, and all workflow objects
+- leaders can manage events, serving plans, care actions, comments, and people visibility for their ministry context
+- coordinators can manage assigned events, serving plans, care actions, and comments
 
 ## Logging Requirements
 
-At minimum, the system should eventually log:
+At minimum, the system should log:
 
-- sign-in and auth events
-- major schedule changes
-- assignment changes
-- task creation and completion
-- permission-sensitive actions
+- sign-in and sign-out events
+- session-sensitive authorization failures
+- people and family changes
+- event schedule changes
+- serving assignment changes and volunteer responses
+- care action creation, reassignment, and completion
+- notification test-send and send execution
+- permission-sensitive administration actions
+
+Activity feed entries can start as product-facing logs, but the backend should keep the door open for a stricter audit trail later.
 
 ## API Shape
 
-The first API surface should follow the product wedge:
+The first API surface should follow the v0 wedge:
 
-- `/churches/:churchId/events`
-- `/churches/:churchId/assignments`
-- `/churches/:churchId/tasks`
+- `/churches/:churchId/dashboard`
+- `/churches/:churchId/people`
+- `/churches/:churchId/families`
+- `/churches/:churchId/groups`
 - `/churches/:churchId/teams`
+- `/churches/:churchId/events`
+- `/churches/:churchId/events/:eventId/serving`
+- `/churches/:churchId/care-actions`
+- `/churches/:churchId/comments`
+- `/churches/:churchId/notifications`
+- `/churches/:churchId/activity`
 
-This can be refined later.
-What matters now is wedge alignment, not naming perfection.
+Public volunteer response routes can remain outside the tenant route tree, but they must resolve back to a tenant-scoped assignment before reading or writing anything.
 
 ## Frontend Shape
 
-The web app should be organized around the operator workflows:
+The web app should be organized around operator workflows:
 
 - dashboard
 - calendar
 - event detail
 - serving plan
-- follow-up queue
+- people and family visibility
+- care follow-up queue
+- groups lite
+- activity and notification context
 
-This should not turn into a generic page dump with no domain center.
+This should not turn into a generic admin page dump. The navigation should reinforce the v0 question: what is happening this week, where are the gaps, and who needs care?
 
 ## Build Sequence
 
-1. dashboard shell
-2. event calendar and detail flow
-3. serving plan workflow
-4. follow-up task workflow
-5. notifications and polish
+1. NestJS app shell with config, health check, test factory, and session guard
+2. auth/session module parity with current prototype behavior
+3. church membership and tenant-context guard
+4. events and serving modules migrated behind existing web workflows
+5. people/families and groups lite modules
+6. care actions and contextual comments modules
+7. notifications and activity modules
+8. dashboard aggregation backed by the migrated modules
+9. broader workflow smoke tests and demo polish
+
+## Migration Guidance
+
+The previous Express prototype is useful as behavior reference, not as the target architecture.
+
+During the remaining module split:
+
+- keep public API behavior stable for the current web app where practical
+- move one workflow at a time into NestJS modules
+- add tests at the module/service boundary before moving logic out of the broad church workflow controller
+- keep shared types in `packages/shared` only when both web and API need them
+- avoid introducing a database abstraction that hides Firestore so thoroughly that queries become hard to reason about
 
 ## Current Recommendation
 
-Do not install the entire stack until validation is strong enough to justify implementation.
-But keep the repository shape ready so moving from docs to code is frictionless.
+Make the next implementation pass a NestJS domain split before adding more product surface area.
+
+The updated v0 doc widens the center of gravity from weekly coordination alone to weekly coordination plus pastoral care. The architecture should absorb that by creating strong module boundaries now, especially around people, families, groups, care actions, comments, and activity.

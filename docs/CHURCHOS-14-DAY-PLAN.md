@@ -4,6 +4,8 @@
 
 Turn the current local-demo prototype into a validation-ready v0 slice without broadening the product.
 
+This plan is now historical sprint context. The backend has since moved to NestJS; the next pass should follow the domain-module direction in `ARCHITECTURE.md` and `API-CONTRACT.md`.
+
 ## Current Truth
 
 `churchOS` is already beyond the blank-slate phase.
@@ -16,31 +18,40 @@ What exists today:
 - notification draft editing, preview, test-send, and mock send execution
 - public volunteer assignment response flow
 - mock-file or local Firestore persistence
+- an updated v0 direction that treats people, families, groups lite, care actions, and contextual follow-up as core product concerns
 
 What is still weak:
 
 - notification send is still a mock execution path
-- automated coverage is still narrow relative to the full wedge
+- automated coverage is still narrow relative to the full updated wedge
 - the web silently falls back to demo data when the API is unavailable
+- the API now runs on NestJS, with the old Express routes removed
 
 ## Recommendation
 
 Do not start a new feature wedge.
 
-The weekly coordination wedge already exists:
+The weekly coordination prototype already exists:
 
 - shared calendar
 - serving plans
 - follow-up tracking
 
-The next push should be **notification confidence plus demo hardening** so the product becomes believable in live validation conversations.
+The updated v0 wedge adds a stronger care layer:
+
+- people and family visibility
+- groups lite
+- care actions
+- contextual comments
+
+The next push should be **NestJS domain splitting plus care-model implementation** so future backend work has the right shape before the product surface grows.
 
 ## 14-Day Goal
 
 At the end of the next push, Brandon should be able to run a serious church demo where:
 
 - operators can sign in reliably
-- dashboard, event, serving, and task flows work against the backend
+- dashboard, event, serving, and care/task flows work against the backend
 - reminder content can be previewed before send
 - reminder delivery can be test-sent without ambiguity
 - the core flows are covered by basic automated regression tests
@@ -116,6 +127,7 @@ Still remaining:
 - operator can preview and test-send a reminder before final send
 - notification execution log is explicit enough for a live walkthrough
 - automated coverage exists for the main auth and weekly coordination flows
+- the NestJS foundation exists and the next backend pass has a clear domain-module path
 - the product is ready for real church validation calls without apology-driven caveats
 
 ## Stop Line

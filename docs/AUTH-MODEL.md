@@ -18,10 +18,10 @@ Define the current prototype auth and authorization posture.
 - `admin`
   - full access to all current operator routes
 - `leader`
-  - access to calendar, events, serving, tasks, activity, and people
+  - access to calendar, events, serving, care actions, activity, groups, and people
   - no access to team administration
 - `coordinator`
-  - access to dashboard, calendar, events, serving, tasks, and activity
+  - access to dashboard, calendar, events, serving, care actions, and activity
   - no access to people or team administration
 
 ## Seeded Demo Accounts
@@ -38,3 +38,5 @@ It is a backend-backed prototype control layer so the operator portal behaves mo
 ## Next Step
 
 Keep the seeded demo accounts for now, but expand regression coverage around sign-in, sign-out, and session fetch so the local auth posture is trustworthy in demos.
+
+As the NestJS pivot starts, move these checks into guards/decorators that can enforce both church membership and role access at the controller boundary.

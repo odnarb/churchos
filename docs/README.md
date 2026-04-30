@@ -16,22 +16,27 @@ This folder holds the initial product and validation docs for `churchOS`.
 10. `AUTH-MODEL.md`
 11. `API-CONTRACT.md`
 12. `LOCAL-FIRESTORE.md`
-13. `STATUS.md`
-14. `CHURCHOS-14-DAY-PLAN.md`
-15. `DEMO-SCRIPT.md`
-16. `OUTREACH-TRACKER.csv`
-17. `OUTREACH-TRACKER-GUIDE.md`
+13. `PUBLIC-DEV-URL.md`
+14. `STATUS.md`
+15. `CHURCHOS-14-DAY-PLAN.md`
+16. `DEMO-SCRIPT.md`
+17. `OUTREACH-TRACKER.csv`
+18. `OUTREACH-TRACKER-GUIDE.md`
 
 ## Current Sprint Note
 
-The current sprint has already covered:
+The current sprint has shifted from feature expansion to architecture alignment.
+The updated v0 doc makes pastoral care, people visibility, families, groups lite, and contextual follow-up part of the core product center.
+The backend now runs on NestJS, and the technical docs steer new work toward domain modules instead of a broad workflow controller.
+
+Already covered in the prototype:
 
 - notification preview and test-send confidence
 - durable local operator sessions
 - backend route coverage for the main weekly-coordination flows plus key bad-reference/sendability edges
 - web smoke coverage for session gating plus degraded-state warning behavior on dashboard, calendar, tasks, and serving
 
-The next pass should be review-driven, not feature-sprawl.
+The next pass should be a NestJS domain split, not feature sprawl.
 
 ## Intent
 

@@ -11,10 +11,14 @@ Define the first route map for the `churchOS` operator portal.
 - `/app`
 - `/app/calendar`
 - `/app/people`
+- `/app/families/:familyId`
+- `/app/groups`
+- `/app/groups/:groupId`
 - `/app/teams`
 - `/app/events/:eventId`
 - `/app/serving/:eventId`
-- `/app/tasks`
+- `/app/care`
+- `/app/care/:careActionId`
 - `/app/activity`
 
 ## Route Intent
@@ -38,7 +42,19 @@ Weekly and monthly views for events and staffing needs.
 
 ### `/app/people`
 
-Directory view for the people records that power assignments, reminders, and event ownership.
+Directory view for the people records that power assignments, reminders, care actions, families, and ministry visibility.
+
+### `/app/families/:familyId`
+
+Family detail with household members, related notes, event context, and open care actions.
+
+### `/app/groups`
+
+Lite group list for small groups, serving teams, classes, and ministry structures.
+
+### `/app/groups/:groupId`
+
+Group detail with members, linked events, leaders, and related care context.
 
 ### `/app/teams`
 
@@ -52,13 +68,17 @@ Event detail, notes, ownership, and staffing context.
 
 Serving-plan view for role assignments, confirmations, and gaps.
 
-### `/app/tasks`
+### `/app/care`
 
-Follow-up queue across ministries and events.
+Care and follow-up queue across people, families, ministries, groups, and events.
+
+### `/app/care/:careActionId`
+
+Care action detail with owner, due date, status, linked person/family/event/group context, and comments.
 
 ### `/app/activity`
 
-Recent updates and notifications tied to work objects.
+Recent updates, comments, care changes, assignment responses, and notifications tied to work objects.
 
 ## Route Principles
 
@@ -66,3 +86,4 @@ Recent updates and notifications tied to work objects.
 - avoid route sprawl early
 - optimize for operators who revisit the same core screens weekly
 - gate sensitive routes by operator role, even in prototype mode
+- keep care and people context visible without becoming a full CRM

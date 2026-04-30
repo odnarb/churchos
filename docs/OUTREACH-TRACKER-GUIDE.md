@@ -46,7 +46,7 @@ Use `1-5` for each:
 - `fit_score`
   - how well the contact matches the buyer/user profile
 - `pain_score`
-  - how likely they are to feel weekly coordination pain
+  - how likely they are to feel weekly coordination or care follow-up pain
 - `warmth_score`
   - how strong the intro or relationship path is
 - `champion_strength`
@@ -186,14 +186,14 @@ Good pilot scope examples:
 
 - one staff ops team
 - one weekly service workflow
-- serving coverage plus follow-up tasks
+- serving coverage plus care follow-up
 
 Good pilot success metrics:
 
 - weekly active operator usage
 - reduction in unfilled roles
 - faster volunteer confirmations
-- fewer follow-up items lost after Sunday
+- fewer care follow-up items lost after Sunday
 
 ## Recommendation
 

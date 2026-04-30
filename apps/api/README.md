@@ -1,22 +1,32 @@
 # churchOS API
 
-This app will provide the backend APIs and service boundaries for `churchOS`.
+This app provides the backend APIs and service boundaries for `churchOS`.
 
 ## Role
 
-The API should eventually handle:
+The API handles or is the home for:
 
 - authentication and authorization
-- church, team, and user management
+- church, membership, team, and user management
+- people and families
+- groups lite
 - events
 - serving assignments
-- follow-up tasks
+- care actions and follow-up workflows
+- contextual comments
 - notifications
 - audit-friendly logging
 
 ## Design Bias
 
-- Express + TypeScript
-- explicit validation at boundaries
+- NestJS + TypeScript
+- domain modules with controller/service/provider boundaries
+- DTO validation at request boundaries
+- guards for session, tenant, and role checks
 - clear multi-tenant separation by church
 - simple APIs first, not premature microservices
+
+## Migration Note
+
+The old Express route implementation has been removed.
+The current Nest app preserves the existing v0 API behavior while future work splits the broad `ChurchesController` surface into the domain modules described in `docs/ARCHITECTURE.md` and `docs/API-CONTRACT.md`.
