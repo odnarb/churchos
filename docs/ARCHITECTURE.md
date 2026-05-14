@@ -218,3 +218,6 @@ During the remaining module split:
 Make the next implementation pass a NestJS domain split before adding more product surface area.
 
 The updated v0 doc widens the center of gravity from weekly coordination alone to weekly coordination plus pastoral care. The architecture should absorb that by creating strong module boundaries now, especially around people, families, groups, care actions, comments, and activity.
+
+## TODO
+Add API management plan
