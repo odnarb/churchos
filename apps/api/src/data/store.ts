@@ -9,11 +9,20 @@ import type {
   AssignmentRespondInput,
   AssignmentResponse,
   AssignmentUpdateInput,
+  Comment,
+  CommentCreateInput,
+  CommentUpdateInput,
   EarlyAccessLead,
   EarlyAccessLeadInput,
   Event,
   EventCreateInput,
   EventUpdateInput,
+  Family,
+  FamilyCreateInput,
+  FamilyUpdateInput,
+  Group,
+  GroupCreateInput,
+  GroupUpdateInput,
   NotificationDraft,
   NotificationDraftCreateInput,
   NotificationDraftSendInput,
@@ -178,10 +187,13 @@ function ensureDatabaseShape(database: Partial<MockDatabase>): MockDatabase {
     churchId: database.churchId ?? initial.churchId,
     teams: database.teams ?? initial.teams,
     people: database.people ?? initial.people,
+    families: database.families ?? initial.families,
+    groups: database.groups ?? initial.groups,
     events: database.events ?? initial.events,
     assignments: database.assignments ?? initial.assignments,
     assignmentResponses: database.assignmentResponses ?? initial.assignmentResponses,
     tasks: database.tasks ?? initial.tasks,
+    comments: database.comments ?? initial.comments,
     activity: database.activity ?? initial.activity,
     notificationDrafts: (database.notificationDrafts ?? initial.notificationDrafts)
       .map((item) => normalizeNotificationDraftRecord(item)),
@@ -304,6 +316,61 @@ function personExists(database: MockDatabase, personId: string | null) {
   }
 
   return database.people.some((item) => item.id === personId);
+}
+
+function everyPersonExists(database: MockDatabase, personIds: string[]) {
+  return personIds.every((personId) => personExists(database, personId));
+}
+
+function normalizePersonIds(database: MockDatabase, personIds: string[]) {
+  const uniquePersonIds = [...new Set(personIds)];
+
+  return everyPersonExists(database, uniquePersonIds) ? uniquePersonIds : null;
+}
+
+function groupExists(database: MockDatabase, groupId: string | null) {
+  if (!groupId) {
+    return true;
+  }
+
+  return database.groups.some((item) => item.id === groupId);
+}
+
+function targetExistsForComment(
+  database: MockDatabase,
+  input: Pick<CommentCreateInput, "targetId" | "targetType">,
+) {
+  switch (input.targetType) {
+    case "assignment":
+      return database.assignments.some((item) => item.id === input.targetId);
+    case "care_action":
+      return database.tasks.some((item) => item.id === input.targetId);
+    case "event":
+      return database.events.some((item) => item.id === input.targetId);
+    case "group":
+      return database.groups.some((item) => item.id === input.targetId);
+    case "person":
+      return database.people.some((item) => item.id === input.targetId);
+  }
+}
+
+function slugifyGroupName(value: string) {
+  return slugifyTeamName(value);
+}
+
+function createUniqueGroupSlug(database: MockDatabase, baseName: string, currentGroupId?: string) {
+  const baseSlug = `group-${slugifyGroupName(baseName)}`;
+  let suffix = 1;
+  let slug = baseSlug;
+
+  while (
+    database.groups.some((item) => item.id === slug && item.id !== currentGroupId)
+  ) {
+    suffix += 1;
+    slug = `${baseSlug}-${suffix}`;
+  }
+
+  return slug;
 }
 
 function findLatestAssignmentResponseRecord(
@@ -435,6 +502,158 @@ export async function updatePersonRecord(personId: string, input: PersonUpdateIn
     addActivity(database, `${person.name} directory profile updated.`, "person.updated");
 
     return person;
+  });
+}
+
+/** Lists family groupings in the current church snapshot. */
+export async function listFamilies() {
+  const database = await getDatabase();
+
+  return database.families;
+}
+
+/** Finds a family grouping by id. */
+export async function findFamily(familyId: string) {
+  const database = await getDatabase();
+
+  return database.families.find((item) => item.id === familyId) ?? null;
+}
+
+/** Creates a family grouping after validating referenced people. */
+export async function createFamilyRecord(input: FamilyCreateInput) {
+  return mutateDatabase((database) => {
+    const memberPersonIds = normalizePersonIds(database, input.memberPersonIds);
+
+    if (!personExists(database, input.primaryPersonId) || !memberPersonIds) {
+      return null;
+    }
+
+    const now = new Date().toISOString();
+    const family: Family = {
+      id: `family-${database.families.length + 1}`,
+      churchId: database.churchId,
+      displayName: input.displayName,
+      primaryPersonId: input.primaryPersonId,
+      memberPersonIds,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    database.families.push(family);
+
+    addActivity(database, `${family.displayName} added to families.`, "family.created");
+
+    return family;
+  });
+}
+
+/** Updates a family grouping after validating referenced people. */
+export async function updateFamilyRecord(familyId: string, input: FamilyUpdateInput) {
+  return mutateDatabase((database) => {
+    const family = database.families.find((item) => item.id === familyId) ?? null;
+
+    if (!family) {
+      return null;
+    }
+
+    const memberPersonIds = normalizePersonIds(database, input.memberPersonIds);
+
+    if (!personExists(database, input.primaryPersonId) || !memberPersonIds) {
+      return null;
+    }
+
+    family.displayName = input.displayName;
+    family.primaryPersonId = input.primaryPersonId;
+    family.memberPersonIds = memberPersonIds;
+    family.updatedAt = new Date().toISOString();
+
+    addActivity(database, `${family.displayName} family record updated.`, "family.updated");
+
+    return family;
+  });
+}
+
+/** Lists groups-lite records in the current church snapshot. */
+export async function listGroups() {
+  const database = await getDatabase();
+
+  return database.groups;
+}
+
+/** Finds a groups-lite record by id. */
+export async function findGroup(groupId: string) {
+  const database = await getDatabase();
+
+  return database.groups.find((item) => item.id === groupId) ?? null;
+}
+
+/** Creates a groups-lite record after validating people and team references. */
+export async function createGroupRecord(input: GroupCreateInput) {
+  return mutateDatabase((database) => {
+    const leaderPersonIds = normalizePersonIds(database, input.leaderPersonIds);
+    const memberPersonIds = normalizePersonIds(database, input.memberPersonIds);
+
+    if (
+      !leaderPersonIds ||
+      !memberPersonIds ||
+      !normalizeTeamIds(database, input.teamId ? [input.teamId] : []) ||
+      !input.leaderPersonIds.every((personId) => input.memberPersonIds.includes(personId))
+    ) {
+      return null;
+    }
+
+    const now = new Date().toISOString();
+    const group: Group = {
+      id: createUniqueGroupSlug(database, input.name),
+      churchId: database.churchId,
+      teamId: input.teamId,
+      name: input.name,
+      type: input.type,
+      leaderPersonIds,
+      memberPersonIds,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    database.groups.push(group);
+
+    addActivity(database, `${group.name} group added.`, "group.created");
+
+    return group;
+  });
+}
+
+/** Updates a groups-lite record after validating people and team references. */
+export async function updateGroupRecord(groupId: string, input: GroupUpdateInput) {
+  return mutateDatabase((database) => {
+    const group = database.groups.find((item) => item.id === groupId) ?? null;
+
+    if (!group) {
+      return null;
+    }
+
+    const leaderPersonIds = normalizePersonIds(database, input.leaderPersonIds);
+    const memberPersonIds = normalizePersonIds(database, input.memberPersonIds);
+
+    if (
+      !leaderPersonIds ||
+      !memberPersonIds ||
+      !normalizeTeamIds(database, input.teamId ? [input.teamId] : []) ||
+      !input.leaderPersonIds.every((personId) => input.memberPersonIds.includes(personId))
+    ) {
+      return null;
+    }
+
+    group.teamId = input.teamId;
+    group.name = input.name;
+    group.type = input.type;
+    group.leaderPersonIds = leaderPersonIds;
+    group.memberPersonIds = memberPersonIds;
+    group.updatedAt = new Date().toISOString();
+
+    addActivity(database, `${group.name} group updated.`, "group.updated");
+
+    return group;
   });
 }
 
@@ -782,6 +1001,13 @@ export async function updateTaskRecord(taskId: string, update: TaskUpdateInput) 
   });
 }
 
+/** Finds a care action/task by id. */
+export async function findTask(taskId: string) {
+  const database = await getDatabase();
+
+  return database.tasks.find((item) => item.id === taskId) ?? null;
+}
+
 export async function listTeams() {
   const database = await getDatabase();
 
@@ -829,6 +1055,74 @@ export async function listActivity() {
   const database = await getDatabase();
 
   return database.activity;
+}
+
+/** Lists contextual comments, optionally filtered by target. */
+export async function listComments(filters: {
+  targetId?: string;
+  targetType?: Comment["targetType"];
+} = {}) {
+  const database = await getDatabase();
+
+  return database.comments.filter((item) => {
+    if (filters.targetType && item.targetType !== filters.targetType) {
+      return false;
+    }
+
+    if (filters.targetId && item.targetId !== filters.targetId) {
+      return false;
+    }
+
+    return true;
+  });
+}
+
+/** Creates a contextual comment after validating the target record. */
+export async function createCommentRecord(input: CommentCreateInput) {
+  return mutateDatabase((database) => {
+    if (!targetExistsForComment(database, input)) {
+      return null;
+    }
+
+    const now = new Date().toISOString();
+    const comment: Comment = {
+      id: `comment-${database.comments.length + 1}`,
+      churchId: database.churchId,
+      targetType: input.targetType,
+      targetId: input.targetId,
+      authorUserId: "user-admin-1",
+      body: input.body,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    database.comments.unshift(comment);
+
+    addActivity(database, `Comment added to ${comment.targetType}.`, "comment.created");
+
+    return comment;
+  });
+}
+
+/** Updates the body of a contextual comment. */
+export async function updateCommentRecord(
+  commentId: string,
+  input: CommentUpdateInput,
+) {
+  return mutateDatabase((database) => {
+    const comment = database.comments.find((item) => item.id === commentId) ?? null;
+
+    if (!comment) {
+      return null;
+    }
+
+    comment.body = input.body;
+    comment.updatedAt = new Date().toISOString();
+
+    addActivity(database, `Comment updated on ${comment.targetType}.`, "comment.updated");
+
+    return comment;
+  });
 }
 
 export async function listNotificationDrafts() {

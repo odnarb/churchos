@@ -10,6 +10,11 @@
   "scripts": {
     "docs:list": "find docs -maxdepth 1 -type f | sort",
     "dev:web": "npm --workspace @churchos/web run dev",
+    "dev:web:public": "bash ./scripts/dev-web-public.sh",
+    "pm2:web:public:start": "pm2 start ecosystem.config.cjs --only churchos-web-public",
+    "pm2:web:public:restart": "pm2 restart churchos-web-public",
+    "pm2:web:public:stop": "pm2 delete churchos-web-public",
+    "pm2:web:public:logs": "pm2 logs churchos-web-public",
     "build:web": "npm --workspace @churchos/web run build",
     "test:web": "npm --workspace @churchos/web run test",
     "dev:api": "npm --workspace @churchos/api run dev",

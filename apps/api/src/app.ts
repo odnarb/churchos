@@ -1,61 +1,39 @@
-import express from "express";
+import "reflect-metadata";
 
-import { requireOperatorSession } from "./auth/sessionStore.js";
-import { getDataStoreStatus } from "./data/storage.js";
-import { authRouter } from "./routes/auth.js";
-import { churchesRouter } from "./routes/churches.js";
-import { earlyAccessRouter } from "./routes/earlyAccess.js";
-import { publicRouter } from "./routes/public.js";
+import { NestFactory } from "@nestjs/core";
 
-export function createApp() {
-  const app = express();
+import { AppModule } from "./app.module.js";
 
-  app.use((req, res, next) => {
-    const origin = req.headers.origin;
-    const isLocalOrigin =
-      origin?.startsWith("http://localhost:") || origin?.startsWith("http://127.0.0.1:");
+import type { INestApplication } from "@nestjs/common";
 
-    if (isLocalOrigin) {
-      res.header("Access-Control-Allow-Origin", origin);
-      res.header("Access-Control-Allow-Credentials", "true");
-      res.header("Vary", "Origin");
-    } else {
-      res.header("Access-Control-Allow-Origin", "*");
-    }
+interface CreateAppOptions {
+  bodyParser?: boolean;
+}
 
-    res.header("Access-Control-Allow-Headers", "Content-Type");
-    res.header("Access-Control-Allow-Methods", "GET,POST,PATCH,OPTIONS");
-
-    if (req.method === "OPTIONS") {
-      res.sendStatus(204);
-      return;
-    }
-
-    next();
+export async function createApp(options: CreateAppOptions = {}) {
+  const app = await NestFactory.create(AppModule, {
+    bodyParser: options.bodyParser ?? true,
+    logger: false,
   });
 
-  app.use(express.json());
-
-  app.get("/health", async (_req, res) => {
-    const storage = await getDataStoreStatus();
-
-    res.json({
-      status: "ok",
-      service: "churchos-api",
-      storage,
-    });
-  });
-
-  app.use("/auth", authRouter);
-  app.use("/early-access", earlyAccessRouter);
-  app.use("/public", publicRouter);
-  app.use("/churches/:churchId", requireOperatorSession, churchesRouter);
-
-  app.use((_req, res) => {
-    res.status(404).json({
-      error: "not_found",
-    });
-  });
+  configureApp(app);
 
   return app;
+}
+
+export function configureApp(app: INestApplication) {
+  app.enableCors({
+    allowedHeaders: ["Content-Type"],
+    credentials: true,
+    methods: ["GET", "POST", "PATCH", "OPTIONS"],
+    origin(
+      origin: string | undefined,
+      callback: (error: Error | null, origin?: string) => void,
+    ) {
+      const isLocalOrigin =
+        origin?.startsWith("http://localhost:") || origin?.startsWith("http://127.0.0.1:");
+
+      callback(null, isLocalOrigin ? origin : "*");
+    },
+  });
 }

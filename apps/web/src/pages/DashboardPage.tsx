@@ -90,6 +90,17 @@ export function DashboardPage({ navigate, onSignOut, session }: DashboardPagePro
   const gapCount = coverageGapCount(data.assignments);
   const openTaskCount = dueTaskCount(data.tasks);
   const nextEvent = data.events[0];
+  const priorityItems = [
+    gapCount > 0
+      ? `${gapCount} serving role${gapCount === 1 ? "" : "s"} still need coverage.`
+      : "No open serving gaps in the current demo data.",
+    openTaskCount > 0
+      ? `${openTaskCount} follow-up task${openTaskCount === 1 ? "" : "s"} still need motion.`
+      : "No active follow-up tasks are waiting.",
+    nextEvent
+      ? `${nextEvent.title} is the next event to review.`
+      : "No upcoming event is loaded.",
+  ];
 
   const onQuickAssign = async (event: Event, assignment: Assignment) => {
     const teamPeople = data.people.filter((person) => person.teamIds.includes(event.teamId));
@@ -272,6 +283,26 @@ export function DashboardPage({ navigate, onSignOut, session }: DashboardPagePro
         ) : null}
 
         <section className="dashboard-grid">
+          <article className="dashboard-panel dashboard-panel-wide">
+            <div className="panel-head">
+              <div>
+                <p className="section-label">Operator Priorities</p>
+                <h2>Start here before opening another screen</h2>
+              </div>
+              <AppLink className="ghost-chip" href="/app/activity" navigate={navigate}>
+                Review changes
+              </AppLink>
+            </div>
+
+            <div className="task-list">
+              {priorityItems.map((item) => (
+                <div className="task-card" key={item}>
+                  <p>{item}</p>
+                </div>
+              ))}
+            </div>
+          </article>
+
           <article className="dashboard-panel">
             <div className="panel-head">
               <div>

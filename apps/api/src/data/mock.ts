@@ -2,8 +2,11 @@ import type {
   ActivityItem,
   Assignment,
   AssignmentResponse,
+  Comment,
   EarlyAccessLead,
   Event,
+  Family,
+  Group,
   NotificationDraft,
   NotificationExecution,
   Person,
@@ -15,10 +18,13 @@ export interface MockDatabase {
   churchId: string;
   teams: Team[];
   people: Person[];
+  families: Family[];
+  groups: Group[];
   events: Event[];
   assignments: Assignment[];
   assignmentResponses: AssignmentResponse[];
   tasks: Task[];
+  comments: Comment[];
   activity: ActivityItem[];
   notificationDrafts: NotificationDraft[];
   notificationExecutions: NotificationExecution[];
@@ -98,6 +104,30 @@ export function createInitialDatabase(): MockDatabase {
         updatedAt: "2026-03-08T00:00:00.000Z",
       },
     ],
+    families: [
+      {
+        id: "family-santos",
+        churchId,
+        displayName: "Santos Family",
+        primaryPersonId: "user-maria",
+        memberPersonIds: ["user-maria"],
+        createdAt: "2026-03-08T00:00:00.000Z",
+        updatedAt: "2026-03-08T00:00:00.000Z",
+      },
+    ],
+    groups: [
+      {
+        id: "group-hospitality-leads",
+        churchId,
+        teamId: "hospitality",
+        name: "Hospitality Leads",
+        type: "serving_team",
+        leaderPersonIds: ["user-ops-pastor"],
+        memberPersonIds: ["user-ops-pastor", "user-maria"],
+        createdAt: "2026-03-08T00:00:00.000Z",
+        updatedAt: "2026-03-08T00:00:00.000Z",
+      },
+    ],
     events: [
       {
         id: "sun-9am-service",
@@ -173,6 +203,18 @@ export function createInitialDatabase(): MockDatabase {
         ownerUserId: "user-youth-lead",
         dueAt: "2026-03-17T22:00:00.000Z",
         status: "blocked",
+        createdAt: "2026-03-08T00:00:00.000Z",
+        updatedAt: "2026-03-08T00:00:00.000Z",
+      },
+    ],
+    comments: [
+      {
+        id: "comment-prayer-follow-up-1",
+        churchId,
+        targetType: "care_action",
+        targetId: "task-follow-up-prayer-1",
+        authorUserId: "user-admin-1",
+        body: "Route urgent requests to Avery before Tuesday.",
         createdAt: "2026-03-08T00:00:00.000Z",
         updatedAt: "2026-03-08T00:00:00.000Z",
       },

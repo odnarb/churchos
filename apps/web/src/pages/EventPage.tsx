@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { Event, EventUpdateInput, Task } from "../../../../packages/shared/src/domain.js";
 
 import { AppLink } from "../components/AppLink";
+import { DemoFallbackNotice } from "../components/DemoFallbackNotice";
 import { OperatorHeader } from "../components/OperatorHeader";
 import { loadEventWorkspace, type EventWorkspaceData, updateEvent } from "../lib/api";
 import { personDisplayLabel } from "../lib/people";
@@ -206,6 +207,10 @@ export function EventPage({ eventId, navigate, onSignOut, session }: EventPagePr
       />
 
       <main className="app-layout">
+        {data.source !== "mock-api" ? (
+          <DemoFallbackNotice message="The event detail is showing local demo data right now. Schedule edits and related follow-up here may not reflect the backend until the API is running again." />
+        ) : null}
+
         <section className="detail-hero">
           <div className="detail-heading">
             <p className="section-label">Event</p>

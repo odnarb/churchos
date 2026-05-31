@@ -1,11 +1,32 @@
 # API Source
 
-This folder will eventually hold the Express API for `churchOS`.
+This folder contains the NestJS API for `churchOS`.
 
-The first backend slice should center on:
+The source shape should keep moving toward NestJS domain modules:
 
 - church workspace access
+- people and families
+- groups lite
 - events
 - serving assignments
-- follow-up tasks
+- care actions and follow-up workflows
+- contextual comments
 - notifications
+
+Current and expected shape:
+
+- `app.module.ts`
+- `auth/`
+- `churches/`
+- `early-access/`
+- `public/`
+- `health.controller.ts`
+- `people/`
+- `groups/`
+- `events/`
+- `serving/`
+- `care/`
+- `comments/`
+- `notifications/`
+- `activity/`
+- `storage/`

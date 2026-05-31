@@ -3,8 +3,6 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { RequestHandler } from "express";
-
 import {
   createOperatorSession,
   findDemoOperatorAccount,
@@ -235,21 +233,6 @@ export function createSessionCookie(token: string) {
 export function clearSessionCookie() {
   return `${operatorSessionCookieName}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
 }
-
-export const requireOperatorSession: RequestHandler = async (req, res, next) => {
-  const session = await getOperatorSessionFromRequest(req.headers.cookie);
-
-  if (!session) {
-    res.status(401).json({
-      error: "unauthorized",
-      message: "Operator session required.",
-    });
-    return;
-  }
-
-  res.locals.operatorSession = session;
-  next();
-};
 
 export function resetSessionStoreForTests() {
   sessionStorePromise = null;

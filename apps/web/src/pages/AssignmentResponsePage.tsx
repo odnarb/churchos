@@ -118,6 +118,10 @@ export function AssignmentResponsePage({
                 ? `${data.assignee.name}, this page lets you respond to a serving request without going through a text chain.`
                 : "This assignment no longer has an active assignee in the current prototype state."}
             </p>
+            <p className="detail-copy">
+              Your reply updates the churchOS operator view for Grace Community Church. If anything
+              looks wrong, contact your ministry leader before responding.
+            </p>
           </div>
 
           <article className="task-card">

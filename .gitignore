@@ -17,3 +17,4 @@ coverage/
 # Runtime state
 data/runtime/
 apps/api/data/
+.runtime/
