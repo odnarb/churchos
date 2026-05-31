@@ -45,6 +45,7 @@ Data:
 
 - Firestore for early multi-tenant document workflows
 - repository/provider layer inside NestJS modules so storage can mature without leaking into controllers
+- repository contracts that can support Firestore, local JSON, SQLite, and Postgres providers over time
 
 Testing:
 
@@ -82,6 +83,51 @@ Module rules:
 - Repositories/providers own persistence details.
 - Cross-module reads should go through exported services, not direct storage access.
 - Tenant scoping must be applied before persistence calls whenever the request is church-scoped.
+
+## Repository Contracts
+
+Avoid direct Firestore coupling in controllers and workflow services.
+
+Each domain module should depend on repository interfaces that express the
+module's needs directly. Storage providers should implement those contracts
+behind the module boundary.
+
+Target providers:
+
+- Firestore provider for early hosted and multi-tenant document workflows
+- local JSON provider for simple demos and deterministic local development
+- SQLite provider for lightweight self-hosted or single-node deployments
+- Postgres provider for larger hosted or self-hosted deployments
+
+Repository contracts should stay concrete enough that query behavior remains
+legible. Do not hide storage differences behind a generic abstraction that makes
+indexes, transactions, or tenant filtering hard to reason about.
+
+## Domain Event Bus
+
+Core modules should emit domain events for important state changes. Other core
+modules and future plugins should react through event handlers instead of direct
+cross-module or cross-plugin calls.
+
+Examples:
+
+- assignment created, updated, confirmed, or declined
+- event scheduled, rescheduled, or canceled
+- care action created, reassigned, completed, or reopened
+- notification draft tested or sent
+- person, family, group, or membership changed
+
+The event bus should start simple and in-process. It can later move toward a
+durable queue or Pub/Sub-backed transport if hosted deployments need stronger
+delivery guarantees.
+
+Event rules:
+
+- emitted events must include `churchId` for tenant-scoped changes
+- handlers must still enforce permissions and tenant boundaries where they read
+  or write data
+- plugin-facing events should use stable public payloads instead of leaking
+  internal persistence shapes
 
 ## Initial Domain Areas
 
@@ -174,6 +220,10 @@ The first API surface should follow the v0 wedge:
 
 Public volunteer response routes can remain outside the tenant route tree, but they must resolve back to a tenant-scoped assignment before reading or writing anything.
 
+All supported runtime modes should expose the same API surface. Local, Docker,
+and hosted deployments may use different providers, but they should behave
+consistently from the web app's perspective.
+
 ## Frontend Shape
 
 The web app should be organized around operator workflows:
@@ -212,12 +262,54 @@ During the remaining module split:
 - add tests at the module/service boundary before moving logic out of the broad church workflow controller
 - keep shared types in `packages/shared` only when both web and API need them
 - avoid introducing a database abstraction that hides Firestore so thoroughly that queries become hard to reason about
+- introduce repository contracts while splitting modules, not as a detached rewrite
+- emit domain events from migrated workflows once the owning service boundary is clear
+
+## Runtime Compatibility
+
+`churchOS` should support multiple runtime modes without changing product
+behavior:
+
+- local development
+- Docker-based local or self-hosted deployment
+- hosted cloud deployment
+
+Runtime-specific configuration should select providers and infrastructure
+bindings. It should not fork API routes, DTOs, permission behavior, or frontend
+workflows.
+
+## Infrastructure As Code
+
+Hosted deployments should eventually be defined as code. Terraform is the target
+standard for reproducible cloud infrastructure.
+
+Expected managed resources:
+
+- Cloud Run
+- Firestore
+- Cloud Storage
+- IAM
+- Scheduler
+- Pub/Sub
+
+Infrastructure work should wait until the product wedge and auth posture are
+credible enough to justify hosted deployment, but the architecture should avoid
+choices that make repeatable deployment difficult.
+
+## Long-Term Architecture Goal
+
+The long-term shape of `churchOS` is:
+
+- portable
+- extensible
+- self-hostable
+- community-owned infrastructure
+
+The kernel should stay small, domain boundaries should stay clear, and optional
+features should move toward plugin surfaces instead of bloating core.
 
 ## Current Recommendation
 
 Make the next implementation pass a NestJS domain split before adding more product surface area.
 
 The updated v0 doc widens the center of gravity from weekly coordination alone to weekly coordination plus pastoral care. The architecture should absorb that by creating strong module boundaries now, especially around people, families, groups, care actions, comments, and activity.
-
-## TODO
-Add API management plan

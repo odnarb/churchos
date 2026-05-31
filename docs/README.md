@@ -1,32 +1,57 @@
 # churchOS Docs
 
-This folder holds the initial product and validation docs for `churchOS`.
+This folder holds the product, architecture, research, and historical notes for
+`churchOS`. The docs are organized by decision type so readers can find the
+right level of context without treating every note as equally authoritative.
+
+## Organization
+
+- `product/`: product scope, MVP flows, and execution backlog.
+- `architecture/`: system shape, API contract, auth model, kernel, marketplace,
+  and plugin SDK direction.
+- `research/`: external product and market analysis that informs decisions but
+  does not define current scope by itself.
+- `archive/`: raw or unprocessed historical notes. These are useful context, not
+  active guidance.
+- `STATUS.md`: current build state, recent milestones, known gaps, and the
+  recommended next move.
 
 ## Reading Order
 
-1. `CHURCHOS-V0.md`
-2. `CHURCHOS-MVP-FLOWS.md`
-3. `CHURCHOS-BACKLOG.md`
-4. `ARCHITECTURE.md`
-5. `AUTH-MODEL.md`
-6. `API-CONTRACT.md`
-7. `STATUS.md`
+For product and implementation work, read in this order:
 
-## Supporting Docs
+1. `product/CHURCHOS-V0.md`
+2. `product/CHURCHOS-MVP-FLOWS.md`
+3. `product/ROADMAP.md`
+4. `product/CHURCHOS-BACKLOG.md`
+5. `product/DECISIONS.md`
+6. `architecture/ARCHITECTURE.md`
+7. `architecture/API-CONTRACT.md`
+8. `architecture/AUTH-MODEL.md`
+9. `STATUS.md`
 
-- `Rock-RMS-High-Level-Feature-Analysis.md`
-- `Figma-Design-Prompt.md`
+For platform-extension work, also read:
 
-## Working Notes
+1. `architecture/KERNEL.md`
+2. `architecture/VISIBILITY.md`
+3. `architecture/PLUGIN-SDK.md`
+4. `architecture/MARKETPLACE.md`
 
-- `churchOS-idea-development-UNPROCESSED.md`
-- `churchOS-raw-thoughts-UNPROCESSED.md`
+For background context, use:
+
+- `research/Rock-RMS-High-Level-Feature-Analysis.md`
+- `archive/churchOS-idea-development-UNPROCESSED.md`
+- `archive/churchOS-raw-thoughts-UNPROCESSED.md`
 
 ## Current Sprint Note
 
-The current sprint has shifted from feature expansion to architecture alignment.
-The updated v0 doc makes pastoral care, people visibility, families, groups lite, and contextual follow-up part of the core product center.
-The backend now runs on NestJS, and the technical docs steer new work toward domain modules instead of a broad workflow controller.
+The current sprint has shifted from feature expansion to architecture alignment:
+
+- the updated v0 doc makes pastoral care, people visibility, families, groups
+  lite, and contextual follow-up part of the product center
+- the backend now runs on NestJS
+- new backend work should move toward domain modules instead of extending the
+  broad workflow controller
 
 Already covered in the prototype:
 
@@ -36,6 +61,17 @@ Already covered in the prototype:
 - web smoke coverage for session gating plus degraded-state warning behavior on dashboard, calendar, tasks, and serving
 
 The next pass should be a NestJS domain split, not feature sprawl.
+
+## Documentation Rules
+
+- Keep canonical product decisions in `product/`.
+- Keep technical contracts and target architecture in `architecture/`.
+- Move outdated exploratory material into `archive/` instead of deleting useful
+  context.
+- Do not let research notes expand the active product scope unless the product
+  and architecture docs are updated deliberately.
+- Update `STATUS.md` when implementation state or the recommended next step
+  changes.
 
 ## Intent
 

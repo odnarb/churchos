@@ -339,7 +339,7 @@ permissions: [
   "care.read",
   "care.write",
   "care.assign",
-  "care.view_private"
+  "care.view_pastoral"
 ]
 ```
 
@@ -356,27 +356,11 @@ Plugins must not create hidden privileged behavior.
 
 ## Visibility Model
 
-Plugin records must declare visibility.
+Plugin records must follow the canonical visibility model in `VISIBILITY.md`.
 
-Supported levels:
-
-```text
-public
-member
-leader
-private
-restricted
-```
-
-Examples:
-
-| Record | Visibility |
-|---|---|
-| Sermon | public |
-| Event | public or member |
-| Prayer Request | member or private |
-| Pastoral Note | private |
-| Investigation Record | restricted |
+Plugins must declare visibility for records they create or expose. Plugins must
+not bypass core visibility checks through custom routes, dashboards, exports,
+event payloads, or background jobs.
 
 ---
 
@@ -586,7 +570,7 @@ Plugins should emit audit records for:
 Example:
 
 ```text
-audit.emit("care.private_note.viewed", {
+audit.emit("care.pastoral_note.viewed", {
   churchId,
   actorUserId,
   targetPersonId

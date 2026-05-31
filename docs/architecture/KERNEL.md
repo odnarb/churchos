@@ -185,22 +185,13 @@ export default definePlugin({
 
 # Visibility Model
 
-Every object must declare visibility.
+The kernel owns the canonical visibility model.
 
-Levels:
+See `VISIBILITY.md`.
 
-- public
-- member
-- leader
-- private
-- restricted
-
-Examples:
-
-- sermon = public
-- prayer request = member
-- pastoral note = private
-- investigation = restricted
+Every sensitive object must declare visibility, and the kernel must enforce
+visibility before records are returned to core modules, plugins, exports,
+activity feeds, or event subscribers.
 
 ---
 
