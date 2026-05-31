@@ -4,11 +4,14 @@ import type {
   AssignmentRespondInput,
   AssignmentResponse,
   AssignmentUpdateInput,
+  Comment,
   EarlyAccessLead,
   EarlyAccessLeadInput,
   Event,
   EventCreateInput,
   EventUpdateInput,
+  Family,
+  Group,
   NotificationDraft,
   NotificationDraftCreateInput,
   NotificationDraftSendInput,
@@ -55,7 +58,19 @@ async function getJson<T>(path: string): Promise<T> {
 
 export async function loadDashboardData(): Promise<DashboardData> {
   try {
-    const [notificationDrafts, notificationExecutions, assignmentResponseFeed, events, tasks, teams, people, activity] = await Promise.all([
+    const [
+      notificationDrafts,
+      notificationExecutions,
+      assignmentResponseFeed,
+      events,
+      tasks,
+      teams,
+      people,
+      families,
+      groups,
+      comments,
+      activity,
+    ] = await Promise.all([
       getJson<{ data: NotificationDraft[] }>(
         `/churches/${demoChurchId}/notification-drafts`,
       ),
@@ -69,6 +84,9 @@ export async function loadDashboardData(): Promise<DashboardData> {
       getJson<{ data: Task[] }>(`/churches/${demoChurchId}/tasks`),
       getJson<{ data: Team[] }>(`/churches/${demoChurchId}/teams`),
       getJson<{ data: Person[] }>(`/churches/${demoChurchId}/people`),
+      getJson<{ data: Family[] }>(`/churches/${demoChurchId}/families`),
+      getJson<{ data: Group[] }>(`/churches/${demoChurchId}/groups`),
+      getJson<{ data: Comment[] }>(`/churches/${demoChurchId}/comments`),
       getJson<{ data: ActivityItem[] }>(`/churches/${demoChurchId}/activity`),
     ]);
 
@@ -88,6 +106,9 @@ export async function loadDashboardData(): Promise<DashboardData> {
       tasks: tasks.data,
       teams: teams.data,
       people: people.data,
+      families: families.data,
+      groups: groups.data,
+      comments: comments.data,
       activity: activity.data ?? demoActivity,
       notificationDrafts: notificationDrafts.data,
       notificationExecutions: notificationExecutions.data,

@@ -1,7 +1,10 @@
 import type {
   Assignment,
   AssignmentResponse,
+  Comment,
   Event,
+  Family,
+  Group,
   NotificationDraft,
   NotificationExecution,
   Person,
@@ -21,10 +24,13 @@ export interface DashboardData {
   source: "demo" | "mock-api";
   teams: Team[];
   people: Person[];
+  families: Family[];
+  groups: Group[];
   events: Event[];
   assignments: Assignment[];
   assignmentResponses: AssignmentResponse[];
   tasks: Task[];
+  comments: Comment[];
   activity: ActivityItem[];
   notificationDrafts: NotificationDraft[];
   notificationExecutions: NotificationExecution[];
@@ -99,6 +105,52 @@ export const demoPeople: Person[] = [
     teamIds: ["hospitality", "youth"],
     createdAt: "2026-03-08T00:00:00.000Z",
     updatedAt: "2026-03-08T00:00:00.000Z",
+  },
+];
+
+export const demoFamilies: Family[] = [
+  {
+    id: "family-santos",
+    churchId: demoChurchId,
+    displayName: "Santos Family",
+    primaryPersonId: "user-maria",
+    memberPersonIds: ["user-maria"],
+    createdAt: "2026-03-08T00:00:00.000Z",
+    updatedAt: "2026-03-08T00:00:00.000Z",
+  },
+  {
+    id: "family-price",
+    churchId: demoChurchId,
+    displayName: "Price Family",
+    primaryPersonId: "user-demo-volunteer",
+    memberPersonIds: ["user-demo-volunteer"],
+    createdAt: "2026-03-10T00:00:00.000Z",
+    updatedAt: "2026-03-10T00:00:00.000Z",
+  },
+];
+
+export const demoGroups: Group[] = [
+  {
+    id: "group-hospitality-leads",
+    churchId: demoChurchId,
+    teamId: "hospitality",
+    name: "Hospitality Leads",
+    type: "serving_team",
+    leaderPersonIds: ["user-ops-pastor"],
+    memberPersonIds: ["user-ops-pastor", "user-maria"],
+    createdAt: "2026-03-08T00:00:00.000Z",
+    updatedAt: "2026-03-08T00:00:00.000Z",
+  },
+  {
+    id: "group-youth-night",
+    churchId: demoChurchId,
+    teamId: "youth",
+    name: "Youth Night Team",
+    type: "ministry",
+    leaderPersonIds: ["user-youth-lead"],
+    memberPersonIds: ["user-youth-lead", "user-demo-volunteer"],
+    createdAt: "2026-03-10T00:00:00.000Z",
+    updatedAt: "2026-03-10T00:00:00.000Z",
   },
 ];
 
@@ -183,6 +235,29 @@ export const demoTasks: Task[] = [
   },
 ];
 
+export const demoComments: Comment[] = [
+  {
+    id: "comment-prayer-follow-up-1",
+    churchId: demoChurchId,
+    targetType: "care_action",
+    targetId: "task-follow-up-prayer-1",
+    authorUserId: "user-admin-1",
+    body: "Route urgent requests to Avery before Tuesday.",
+    createdAt: "2026-03-08T00:00:00.000Z",
+    updatedAt: "2026-03-08T00:00:00.000Z",
+  },
+  {
+    id: "comment-maria-note",
+    churchId: demoChurchId,
+    targetType: "person",
+    targetId: "user-maria",
+    authorUserId: "user-ops-pastor",
+    body: "Reliable hospitality lead. Ask before adding weekday assignments.",
+    createdAt: "2026-03-10T00:00:00.000Z",
+    updatedAt: "2026-03-10T00:00:00.000Z",
+  },
+];
+
 export const demoActivity: ActivityItem[] = [
   {
     id: "activity-1",
@@ -224,10 +299,13 @@ export const demoDashboardData: DashboardData = {
   source: "demo",
   teams: demoTeams,
   people: demoPeople,
+  families: demoFamilies,
+  groups: demoGroups,
   events: demoEvents,
   assignments: demoAssignments,
   assignmentResponses: [],
   tasks: demoTasks,
+  comments: demoComments,
   activity: demoActivity,
   notificationDrafts: demoNotificationDrafts,
   notificationExecutions: [],

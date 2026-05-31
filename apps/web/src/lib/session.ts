@@ -166,23 +166,25 @@ export function canAccessRouteKind(role: MembershipRole, kind: AppRoute["kind"])
   }
 
   if (role === "leader") {
-    return kind !== "teams";
+    return kind !== "teams" && kind !== "administration" && kind !== "marketplace";
   }
 
   return (
     kind === "dashboard" ||
     kind === "calendar" ||
     kind === "event" ||
+    kind === "servingBoard" ||
     kind === "serving" ||
     kind === "tasks" ||
-    kind === "activity"
+    kind === "activity" ||
+    kind === "notifications"
   );
 }
 
 export function defaultRouteForRole(role: MembershipRole) {
   if (role === "owner" || role === "admin" || role === "leader") {
-    return "/app";
+    return "/";
   }
 
-  return "/app/calendar";
+  return "/";
 }

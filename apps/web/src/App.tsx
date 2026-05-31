@@ -11,6 +11,14 @@ import { SignInPage } from "./pages/SignInPage";
 import { PeoplePage } from "./pages/PeoplePage";
 import { TeamsPage } from "./pages/TeamsPage";
 import { AssignmentResponsePage } from "./pages/AssignmentResponsePage";
+import { AdministrationPage } from "./pages/AdministrationPage";
+import { FamiliesPage } from "./pages/FamiliesPage";
+import { FamilyDetailPage } from "./pages/FamilyDetailPage";
+import { GroupsPage } from "./pages/GroupsPage";
+import { MarketplacePage } from "./pages/MarketplacePage";
+import { NotificationsPage } from "./pages/NotificationsPage";
+import { ServingPage } from "./pages/ServingPage";
+import { TeamDetailPage } from "./pages/TeamDetailPage";
 import { parseAppRoute } from "./lib/routes";
 import {
   AuthUnavailableError,
@@ -78,8 +86,8 @@ export function App() {
 
   useEffect(() => {
     if (session && route.kind === "signin") {
-      window.history.replaceState({}, "", "/app");
-      setPathname("/app");
+      window.history.replaceState({}, "", "/");
+      setPathname("/");
     }
   }, [route.kind, session]);
 
@@ -97,7 +105,8 @@ export function App() {
     const nextSession = await signInOperator(email, password);
     const requestedRoute = parseAppRoute(redirectPath);
     const nextPath =
-      redirectPath.startsWith("/app") && canAccessRouteKind(nextSession.role, requestedRoute.kind)
+      (redirectPath === "/" || redirectPath.startsWith("/app")) &&
+      canAccessRouteKind(nextSession.role, requestedRoute.kind)
         ? redirectPath
         : defaultRouteForRole(nextSession.role);
 
@@ -155,7 +164,7 @@ export function App() {
         apiStatusMessage={sessionError}
         navigate={navigate}
         onSignIn={onSignIn}
-        redirectPath="/app"
+        redirectPath="/"
       />
     );
   }
@@ -221,6 +230,96 @@ export function App() {
     return <TeamsPage navigate={navigate} onSignOut={onSignOut} session={session!} />;
   }
 
+  if (route.kind === "families") {
+    if (!session) {
+      return (
+        <SignInPage
+          apiStatusMessage={sessionError}
+          navigate={navigate}
+          onSignIn={onSignIn}
+          redirectPath={pathname}
+        />
+      );
+    }
+
+    if (!isAuthorized) {
+      return <AccessDeniedPage navigate={navigate} session={session!} />;
+    }
+
+    return <FamiliesPage navigate={navigate} onSignOut={onSignOut} session={session!} />;
+  }
+
+  if (route.kind === "family") {
+    if (!session) {
+      return (
+        <SignInPage
+          apiStatusMessage={sessionError}
+          navigate={navigate}
+          onSignIn={onSignIn}
+          redirectPath={pathname}
+        />
+      );
+    }
+
+    if (!isAuthorized) {
+      return <AccessDeniedPage navigate={navigate} session={session!} />;
+    }
+
+    return (
+      <FamilyDetailPage
+        familyId={route.familyId}
+        navigate={navigate}
+        onSignOut={onSignOut}
+        session={session!}
+      />
+    );
+  }
+
+  if (route.kind === "groups") {
+    if (!session) {
+      return (
+        <SignInPage
+          apiStatusMessage={sessionError}
+          navigate={navigate}
+          onSignIn={onSignIn}
+          redirectPath={pathname}
+        />
+      );
+    }
+
+    if (!isAuthorized) {
+      return <AccessDeniedPage navigate={navigate} session={session!} />;
+    }
+
+    return <GroupsPage navigate={navigate} onSignOut={onSignOut} session={session!} />;
+  }
+
+  if (route.kind === "team") {
+    if (!session) {
+      return (
+        <SignInPage
+          apiStatusMessage={sessionError}
+          navigate={navigate}
+          onSignIn={onSignIn}
+          redirectPath={pathname}
+        />
+      );
+    }
+
+    if (!isAuthorized) {
+      return <AccessDeniedPage navigate={navigate} session={session!} />;
+    }
+
+    return (
+      <TeamDetailPage
+        navigate={navigate}
+        onSignOut={onSignOut}
+        session={session!}
+        teamId={route.teamId}
+      />
+    );
+  }
+
   if (route.kind === "event") {
     if (!session) {
       return (
@@ -273,6 +372,25 @@ export function App() {
     );
   }
 
+  if (route.kind === "servingBoard") {
+    if (!session) {
+      return (
+        <SignInPage
+          apiStatusMessage={sessionError}
+          navigate={navigate}
+          onSignIn={onSignIn}
+          redirectPath={pathname}
+        />
+      );
+    }
+
+    if (!isAuthorized) {
+      return <AccessDeniedPage navigate={navigate} session={session!} />;
+    }
+
+    return <ServingPage navigate={navigate} onSignOut={onSignOut} session={session!} />;
+  }
+
   if (route.kind === "tasks") {
     if (!session) {
       return (
@@ -309,6 +427,63 @@ export function App() {
     }
 
     return <ActivityPage navigate={navigate} onSignOut={onSignOut} session={session!} />;
+  }
+
+  if (route.kind === "notifications") {
+    if (!session) {
+      return (
+        <SignInPage
+          apiStatusMessage={sessionError}
+          navigate={navigate}
+          onSignIn={onSignIn}
+          redirectPath={pathname}
+        />
+      );
+    }
+
+    if (!isAuthorized) {
+      return <AccessDeniedPage navigate={navigate} session={session!} />;
+    }
+
+    return <NotificationsPage navigate={navigate} onSignOut={onSignOut} session={session!} />;
+  }
+
+  if (route.kind === "administration") {
+    if (!session) {
+      return (
+        <SignInPage
+          apiStatusMessage={sessionError}
+          navigate={navigate}
+          onSignIn={onSignIn}
+          redirectPath={pathname}
+        />
+      );
+    }
+
+    if (!isAuthorized) {
+      return <AccessDeniedPage navigate={navigate} session={session!} />;
+    }
+
+    return <AdministrationPage navigate={navigate} onSignOut={onSignOut} session={session!} />;
+  }
+
+  if (route.kind === "marketplace") {
+    if (!session) {
+      return (
+        <SignInPage
+          apiStatusMessage={sessionError}
+          navigate={navigate}
+          onSignIn={onSignIn}
+          redirectPath={pathname}
+        />
+      );
+    }
+
+    if (!isAuthorized) {
+      return <AccessDeniedPage navigate={navigate} session={session!} />;
+    }
+
+    return <MarketplacePage navigate={navigate} onSignOut={onSignOut} session={session!} />;
   }
 
   return <LandingPage navigate={navigate} />;

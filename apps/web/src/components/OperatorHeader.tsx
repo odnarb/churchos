@@ -23,31 +23,50 @@ export function OperatorHeader({
   session,
 }: OperatorHeaderProps) {
   const navItems = [
-    { href: "/app", kind: "dashboard" as const, label: "Dashboard" },
-    { href: "/app/calendar", kind: "calendar" as const, label: "Calendar" },
-    { href: "/app/people", kind: "people" as const, label: "People" },
-    { href: "/app/teams", kind: "teams" as const, label: "Teams" },
-    { href: "/app/tasks", kind: "tasks" as const, label: "Tasks" },
-    { href: "/app/activity", kind: "activity" as const, label: "Activity" },
+    { href: "/", icon: "D", kind: "dashboard" as const, label: "Dashboard" },
+    { href: "/app/calendar", icon: "C", kind: "calendar" as const, label: "Calendar" },
+    { href: "/app/serving", icon: "S", kind: "servingBoard" as const, label: "Serving" },
+    { href: "/app/people", icon: "P", kind: "people" as const, label: "People" },
+    { href: "/app/care", icon: "H", kind: "tasks" as const, label: "Care" },
+    { href: "/app/administration", icon: "A", kind: "administration" as const, label: "Administration" },
   ].filter((item) => canAccessRouteKind(session.role, item.kind));
+  const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
 
   return (
     <header className="app-topbar">
       <div className="brand-block">
-        <span className="brand-mark">CO</span>
+        <span className="brand-mark">✚</span>
         <div>
-          <p className="eyebrow">{eyebrow}</p>
-          <p className="brand-caption">{caption}</p>
+          <p className="eyebrow">ChurchOS</p>
+          <p className="brand-caption">{session.churchName}</p>
         </div>
       </div>
 
-      <div className="topbar-actions">
+      <nav className="topbar-actions" aria-label="Primary">
         {navItems.map((item) => (
-          <AppLink className="ghost-link" href={item.href} key={item.href} navigate={navigate}>
-            {item.label}
+          <AppLink
+            className={`ghost-link ${currentPath === item.href || currentPath.startsWith(`${item.href}/`) ? "active" : ""}`}
+            href={item.href}
+            key={item.href}
+            navigate={navigate}
+          >
+            <span className="nav-icon">{item.icon}</span>
+            <span>{item.label}</span>
           </AppLink>
         ))}
+      </nav>
+
+      <div className="app-utility-actions">
+        <AppLink className="icon-link" href="/app/activity" navigate={navigate}>
+          Activity
+        </AppLink>
+        <AppLink className="icon-link" href="/app/notifications" navigate={navigate}>
+          Notifications
+        </AppLink>
         {rightSlot}
+      </div>
+
+      <div className="operator-footer">
         <span className="status-pill">{session.churchName}</span>
         <span className="status-pill neutral">{roleLabel(session.role)}</span>
         <span className="ghost-chip">{session.displayName}</span>
@@ -55,6 +74,7 @@ export function OperatorHeader({
           Sign out
         </button>
       </div>
+      <span className="sr-only">{eyebrow}: {caption}</span>
     </header>
   );
 }

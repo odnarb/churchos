@@ -80,7 +80,7 @@ describe("DashboardPage", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Plan the week without losing the thread.")).toBeInTheDocument();
+      expect(screen.getByText("Here's what's happening this week, and who could use a little extra care.")).toBeInTheDocument();
     });
     expect(screen.queryByText("Backend unavailable.")).not.toBeInTheDocument();
   });

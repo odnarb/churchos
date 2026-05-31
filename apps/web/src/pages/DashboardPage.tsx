@@ -101,6 +101,16 @@ export function DashboardPage({ navigate, onSignOut, session }: DashboardPagePro
       ? `${nextEvent.title} is the next event to review.`
       : "No upcoming event is loaded.",
   ];
+  const peopleAttentionItems = [
+    data.families[0]
+      ? `${data.families[0].displayName} needs a welcome follow-up.`
+      : "No family follow-up signal is loaded yet.",
+    data.assignmentResponses.some((item) => item.response === "declined")
+      ? "A volunteer declined a serving role and needs reassignment."
+      : "No recent serving declines are loaded.",
+    data.tasks.find((task) => task.status === "blocked")?.title ??
+      "No blocked pastoral follow-up is loaded.",
+  ];
 
   const onQuickAssign = async (event: Event, assignment: Assignment) => {
     const teamPeople = data.people.filter((person) => person.teamIds.includes(event.teamId));
@@ -251,28 +261,27 @@ export function DashboardPage({ navigate, onSignOut, session }: DashboardPagePro
         <section className="dashboard-hero">
           <div className="dashboard-heading">
             <p className="section-label">Dashboard</p>
-            <h1 className="app-title">Plan the week without losing the thread.</h1>
+            <h1 className="app-title">Good morning, {session.displayName.split(" ")[0]}</h1>
             <p className="hero-text">
-              This screen answers the core operator questions: what is happening, what is
-              unfilled, what is overdue, and what changed recently.
+              Here's what's happening this week, and who could use a little extra care.
             </p>
           </div>
 
           <div className="metric-grid">
-            <MetricCard label="Events this week" value={String(data.events.length)} tone="neutral" />
+            <MetricCard label="Upcoming events" value={String(data.events.length)} tone="neutral" />
             <MetricCard
-              label="Coverage gaps"
-              value={String(gapCount)}
+              label="Volunteer coverage"
+              value={`${data.assignments.length === 0 ? 100 : Math.round(((data.assignments.length - gapCount) / data.assignments.length) * 100)}%`}
               tone={gapCount > 0 ? "warm" : "cool"}
             />
             <MetricCard
-              label="Open follow-up tasks"
+              label="Care follow-ups"
               value={String(openTaskCount)}
               tone={openTaskCount > 0 ? "cool" : "neutral"}
             />
             <MetricCard
-              label="Source"
-              value={data.source === "mock-api" ? "Live mock" : "Demo"}
+              label="New families"
+              value={String(data.families.length)}
               tone="green"
             />
           </div>
@@ -298,6 +307,27 @@ export function DashboardPage({ navigate, onSignOut, session }: DashboardPagePro
               {priorityItems.map((item) => (
                 <div className="task-card" key={item}>
                   <p>{item}</p>
+                </div>
+              ))}
+            </div>
+          </article>
+
+          <article className="dashboard-panel dashboard-panel-wide">
+            <div className="panel-head">
+              <div>
+                <p className="section-label">People Requiring Attention</p>
+                <h2>Make sure no one falls through the cracks</h2>
+              </div>
+              <AppLink className="ghost-chip" href="/app/people" navigate={navigate}>
+                People
+              </AppLink>
+            </div>
+
+            <div className="task-list">
+              {peopleAttentionItems.map((item) => (
+                <div className="task-card attention-card" key={item}>
+                  <p>{item}</p>
+                  <span className="status-pill warm">Review</span>
                 </div>
               ))}
             </div>
