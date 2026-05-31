@@ -138,6 +138,126 @@ test("church routes create and update a task", async () => {
   });
 });
 
+test("church domain routes expose families, groups, care actions, and comments", async () => {
+  await withIsolatedApiState(async () => {
+    const createFamilyResponse = await invokeChurchRoute("POST", "/families", {
+      displayName: "Price Family",
+      primaryPersonId: "user-demo-volunteer",
+      memberPersonIds: [],
+    });
+
+    assert.equal(createFamilyResponse.statusCode, 201);
+    const family = (createFamilyResponse.body as {
+      data: { displayName: string; id: string; memberPersonIds: string[] };
+    }).data;
+    assert.equal(family.displayName, "Price Family");
+    assert.deepEqual(family.memberPersonIds, ["user-demo-volunteer"]);
+
+    const updateFamilyResponse = await invokeChurchRoute("PATCH", `/families/${family.id}`, {
+      displayName: "Price Household",
+      primaryPersonId: "user-demo-volunteer",
+      memberPersonIds: ["user-demo-volunteer"],
+    });
+
+    assert.equal(updateFamilyResponse.statusCode, 200);
+    assert.equal(
+      (updateFamilyResponse.body as { data: { displayName: string } }).data.displayName,
+      "Price Household",
+    );
+
+    const createGroupResponse = await invokeChurchRoute("POST", "/groups", {
+      name: "Hospitality Prayer Team",
+      type: "small_group",
+      leaderPersonIds: ["user-ops-pastor"],
+      memberPersonIds: ["user-ops-pastor", "user-demo-volunteer"],
+      teamId: "hospitality",
+    });
+
+    assert.equal(createGroupResponse.statusCode, 201);
+    const group = (createGroupResponse.body as {
+      data: { id: string; name: string };
+    }).data;
+    assert.equal(group.name, "Hospitality Prayer Team");
+
+    const getGroupResponse = await invokeChurchRoute("GET", `/groups/${group.id}`);
+    assert.equal(getGroupResponse.statusCode, 200);
+
+    const createCommentResponse = await invokeChurchRoute("POST", "/comments", {
+      targetType: "group",
+      targetId: group.id,
+      body: "Check in after the next Sunday service.",
+    });
+
+    assert.equal(createCommentResponse.statusCode, 201);
+    const comment = (createCommentResponse.body as { data: { id: string; body: string } }).data;
+    assert.equal(comment.body, "Check in after the next Sunday service.");
+
+    const updateCommentResponse = await invokeChurchRoute("PATCH", `/comments/${comment.id}`, {
+      body: "Check in before the next Sunday service.",
+    });
+    assert.equal(updateCommentResponse.statusCode, 200);
+
+    const commentsResponse = await invokeChurchRoute("GET", "/comments");
+    assert.equal(commentsResponse.statusCode, 200);
+    assert.ok(
+      (commentsResponse.body as { data: { id: string }[] }).data.some((item) => item.id === comment.id),
+    );
+
+    const createServingAliasResponse = await invokeChurchRoute(
+      "POST",
+      "/events/sun-9am-service/serving/assignments",
+      {
+        roleName: "Coffee Host",
+        assigneeUserId: "user-demo-volunteer",
+        status: "pending",
+      },
+    );
+
+    assert.equal(createServingAliasResponse.statusCode, 201);
+    const assignment = (createServingAliasResponse.body as { data: { id: string } }).data;
+
+    const servingResponse = await invokeChurchRoute("GET", "/events/sun-9am-service/serving");
+    assert.equal(servingResponse.statusCode, 200);
+    assert.ok(
+      (servingResponse.body as { data: { id: string }[] }).data.some((item) => item.id === assignment.id),
+    );
+
+    const createCareActionResponse = await invokeChurchRoute("POST", "/care-actions", {
+      title: "Follow up with Price Family",
+      description: "Confirm they are connected to a hospitality lead.",
+      eventId: "sun-9am-service",
+      dueAt: "2026-03-20T18:00:00.000Z",
+    });
+
+    assert.equal(createCareActionResponse.statusCode, 201);
+    const careAction = (createCareActionResponse.body as { data: { id: string } }).data;
+
+    const getCareActionResponse = await invokeChurchRoute(
+      "GET",
+      `/care-actions/${careAction.id}`,
+    );
+    assert.equal(getCareActionResponse.statusCode, 200);
+
+    const updateCareActionResponse = await invokeChurchRoute(
+      "PATCH",
+      `/care-actions/${careAction.id}`,
+      {
+        title: "Follow up with Price Family",
+        description: "Confirm they are connected and note next step.",
+        eventId: "sun-9am-service",
+        dueAt: "2026-03-20T19:00:00.000Z",
+        status: "done",
+      },
+    );
+
+    assert.equal(updateCareActionResponse.statusCode, 200);
+    assert.equal(
+      (updateCareActionResponse.body as { data: { status: string } }).data.status,
+      "done",
+    );
+  });
+});
+
 test("church routes update, test-send, and send a notification draft", async () => {
   await withIsolatedApiState(async () => {
     const updateResponse = await invokeChurchRoute("PATCH", "/notification-drafts/notification-1", {

@@ -5,9 +5,17 @@ import type {
   AssignmentCreateInput,
   AssignmentRespondInput,
   AssignmentUpdateInput,
+  Comment,
+  CommentCreateInput,
+  CommentUpdateInput,
   EarlyAccessLeadInput,
   EventCreateInput,
   EventUpdateInput,
+  FamilyCreateInput,
+  FamilyUpdateInput,
+  Group,
+  GroupCreateInput,
+  GroupUpdateInput,
   NotificationDraftCreateInput,
   NotificationDraftSendInput,
   NotificationDraftUpdateInput,
@@ -265,6 +273,145 @@ export function parsePersonInput(body: unknown): PersonCreateInput | PersonUpdat
   }
 
   return { name, email, phone, teamIds };
+}
+
+/** Parses family create/update payloads and normalizes the primary member. */
+export function parseFamilyInput(body: unknown): FamilyCreateInput | FamilyUpdateInput | null {
+  if (!isRecord(body)) {
+    return null;
+  }
+
+  const displayName =
+    typeof body.displayName === "string" ? body.displayName.trim() : "";
+  const primaryPersonId = body.primaryPersonId;
+  const rawMemberPersonIds = body.memberPersonIds;
+
+  if (
+    displayName.length === 0 ||
+    (primaryPersonId !== null && primaryPersonId !== undefined && typeof primaryPersonId !== "string") ||
+    !Array.isArray(rawMemberPersonIds) ||
+    rawMemberPersonIds.some((item) => typeof item !== "string")
+  ) {
+    return null;
+  }
+
+  const memberPersonIds = rawMemberPersonIds
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+  const normalizedPrimaryPersonId =
+    typeof primaryPersonId === "string" && primaryPersonId.trim().length > 0
+      ? primaryPersonId.trim()
+      : null;
+
+  if (
+    normalizedPrimaryPersonId &&
+    !memberPersonIds.includes(normalizedPrimaryPersonId)
+  ) {
+    memberPersonIds.unshift(normalizedPrimaryPersonId);
+  }
+
+  return {
+    displayName,
+    primaryPersonId: normalizedPrimaryPersonId,
+    memberPersonIds,
+  };
+}
+
+const groupTypes = [
+  "small_group",
+  "serving_team",
+  "ministry",
+  "class",
+  "other",
+] as const satisfies readonly Group["type"][];
+
+/** Parses groups-lite create/update payloads. */
+export function parseGroupInput(body: unknown): GroupCreateInput | GroupUpdateInput | null {
+  if (!isRecord(body)) {
+    return null;
+  }
+
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  const type = body.type;
+  const rawLeaderPersonIds = body.leaderPersonIds;
+  const rawMemberPersonIds = body.memberPersonIds;
+  const teamId = body.teamId;
+
+  if (
+    name.length === 0 ||
+    typeof type !== "string" ||
+    !groupTypes.includes(type as Group["type"]) ||
+    !Array.isArray(rawLeaderPersonIds) ||
+    !Array.isArray(rawMemberPersonIds) ||
+    rawLeaderPersonIds.some((item) => typeof item !== "string") ||
+    rawMemberPersonIds.some((item) => typeof item !== "string") ||
+    (teamId !== null && teamId !== undefined && typeof teamId !== "string")
+  ) {
+    return null;
+  }
+
+  const leaderPersonIds = rawLeaderPersonIds
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+  const memberPersonIds = rawMemberPersonIds
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+
+  if (leaderPersonIds.length === 0 || memberPersonIds.length === 0) {
+    return null;
+  }
+
+  return {
+    name,
+    type: type as Group["type"],
+    leaderPersonIds,
+    memberPersonIds,
+    teamId: typeof teamId === "string" && teamId.trim().length > 0
+      ? teamId.trim()
+      : null,
+  };
+}
+
+/** Parses contextual comment create payloads. */
+export function parseCommentCreate(body: unknown): CommentCreateInput | null {
+  if (!isRecord(body)) {
+    return null;
+  }
+
+  const targetType = body.targetType;
+  const targetId = typeof body.targetId === "string" ? body.targetId.trim() : "";
+  const commentBody = typeof body.body === "string" ? body.body.trim() : "";
+
+  if (
+    targetId.length === 0 ||
+    commentBody.length === 0 ||
+    (
+      targetType !== "event" &&
+      targetType !== "assignment" &&
+      targetType !== "care_action" &&
+      targetType !== "person" &&
+      targetType !== "group"
+    )
+  ) {
+    return null;
+  }
+
+  return {
+    targetType: targetType as Comment["targetType"],
+    targetId,
+    body: commentBody,
+  };
+}
+
+/** Parses contextual comment update payloads. */
+export function parseCommentUpdate(body: unknown): CommentUpdateInput | null {
+  if (!isRecord(body)) {
+    return null;
+  }
+
+  const commentBody = typeof body.body === "string" ? body.body.trim() : "";
+
+  return commentBody.length > 0 ? { body: commentBody } : null;
 }
 
 export function parseNotificationDraftCreate(body: unknown): NotificationDraftCreateInput | null {

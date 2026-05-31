@@ -6,15 +6,15 @@ Capture the current build state so progress is visible in-repo and the next move
 
 ## Current Build State
 
-`churchOS` is now a strong local-demo prototype for church operations.
+`churchOS` is now validation-ready for local church-operations demos.
 
 Architecture pivot on 2026-04-28:
 
 - the updated v0 doc broadens the core from weekly coordination alone to ministry operations plus pastoral care coordination
 - the backend has been ported from Express routes to a NestJS application in `apps/api`
-- current Nest modules cover auth, church-scoped v0 workflows, public assignment responses, early access, and health
-- people, families, groups lite, care actions, contextual comments, and activity are now first-class architecture concerns
-- the next implementation pass should split the broad church workflow controller into the domain modules described in `ARCHITECTURE.md`
+- current Nest modules cover auth, church-scoped v0 workflows, people, families, groups lite, serving, care actions, contextual comments, notifications, activity, public assignment responses, early access, and health
+- people, families, groups lite, care actions, contextual comments, and activity are now first-class backend domains
+- the broad church workflow controller has been split into domain modules with repository/service/controller boundaries
 
 Inventory refresh on 2026-03-14:
 
@@ -22,7 +22,7 @@ Inventory refresh on 2026-03-14:
 - auth and persistence are now credible enough for local demos, but still demo-grade
 - notification preparation, preview, test-send, and send exists, but delivery is still mock-only
 - Nest backend regression coverage now exists for auth/session routes plus the core event, assignment, task, and notification flows, including bad-reference and sendability edges
-- web smoke coverage now exists for operator session gating plus dashboard, calendar, tasks, and serving degraded-state visibility
+- web smoke coverage now exists for operator session gating plus dashboard, calendar, event detail, tasks, serving, people, teams, activity, and public volunteer response trust cues
 
 Implemented:
 
@@ -33,14 +33,17 @@ Implemented:
 - assignment creation, updates, and response recording
 - public volunteer response page for assignment confirmations and declines
 - task creation and editing
+- families, groups lite, and contextual comments in the API surface
 - notification draft queue, draft editing, preview, test-send, send execution log, and channel-specific payloads
 - local Firestore-backed persistence option for demos
 - backend-backed demo auth with HTTP-only cookie sessions and protected operator API routes
 - durable local session persistence across API restart in the selected runtime mode
-- backend route coverage for auth/session, event create/update, assignment create/update/respond, task create/update, and notification draft update/test-send/send
+- backend route coverage for auth/session, event create/update, assignment create/update/respond, task create/update, families, groups lite, contextual comments, care-action aliases, serving aliases, and notification draft update/test-send/send
 - backend edge-case coverage for invalid sign-in payloads, wrong church IDs, bad resource references, non-sendable notification transitions, and unrespondable assignments
-- visible fallback warnings on the dashboard, calendar, tasks, serving, and activity operator pages
-- web smoke tests for App session gating plus dashboard, calendar, tasks, and serving fallback warnings
+- visible fallback warnings on the dashboard, calendar, event detail, tasks, serving, people, teams, and activity operator pages
+- web smoke tests for App session gating, degraded-state warnings, and public volunteer response trust cues
+- repeatable demo script in `docs/product/DEMO-SCRIPT.md`
+- validation tracker in `docs/product/VALIDATION.md`
 
 ## Current Auth Posture
 
@@ -75,21 +78,22 @@ Not in scope yet:
 - `766a36b` route coverage and fallback warning
 - `cb344e1` web smoke coverage
 
-## What Still Blocks A Credible V0 Demo
+## What Still Blocks Hosted Pilot Readiness
 
-- broader web smoke coverage across more operator surfaces
-- tighter API-vs-demo fallback behavior outside the dashboard, calendar, tasks, serving, activity, auth, and notification flows
-- stronger dashboard prioritization and operator polish
-- deploy strategy only after validation and auth hardening
+- production identity provider
+- production deployment strategy
+- durable production Firestore modeling and indexes
+- stronger audit posture for real pastoral or restricted data
+- validation evidence from real church conversations
 
 ## Recommended Next Step
 
-Stop this sprint cycle and review the wedge for live demo readiness.
+Use the Phase 2 demo script for real validation conversations, then update the backlog from evidence rather than adding broad ChMS surface area.
 
 Why:
 
-- the agreed backend hardening slice is complete
-- the agreed web smoke coverage slice is complete too
-- the main operator pages now expose degraded state more clearly instead of hiding it in the header caption
-- the remaining work is a separate pass around broader web coverage and demo polish
-- this is the right review point before widening the sprint further
+- Phases 0-2 are complete for local validation demos
+- the NestJS domain split is in place
+- local degraded-state behavior is visible across the main operator surfaces
+- the validation tracker and demo script exist
+- production hardening should wait for real validation signal

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import type { Person, PersonCreateInput, PersonUpdateInput } from "../../../../packages/shared/src/domain.js";
 
+import { DemoFallbackNotice } from "../components/DemoFallbackNotice";
 import { OperatorHeader } from "../components/OperatorHeader";
 import { createPerson, loadDashboardData, updatePerson } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
@@ -159,6 +160,10 @@ export function PeoplePage({ navigate, onSignOut, session }: PeoplePageProps) {
       />
 
       <main className="app-layout">
+        {data.source !== "mock-api" ? (
+          <DemoFallbackNotice message="The people directory is showing local demo data right now. New people and profile changes here may not reflect the backend until the API is running again." />
+        ) : null}
+
         <section className="detail-hero">
           <div className="detail-heading">
             <p className="section-label">People Directory</p>

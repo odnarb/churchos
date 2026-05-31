@@ -24,6 +24,8 @@ For each conversation, record:
 - demo outcome
 - follow-up owner
 - next step
+- decision impact
+- backlog impact
 
 ## Conversation Template
 
@@ -55,6 +57,10 @@ Demo outcome:
 Follow-up:
 
 Next step:
+
+Decision impact:
+
+Backlog impact:
 ```
 
 ## Discovery Questions
@@ -88,6 +94,10 @@ Weak or negative signals:
 
 Add entries below as conversations happen.
 
+| Date | Church | Tradition | Size | Current Stack | Strongest Pain | Objection | Outcome | Next Step |
+|---|---|---|---:|---|---|---|---|---|
+| TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
+
 ### YYYY-MM-DD: Church Name
 
 Date:
@@ -117,3 +127,7 @@ Demo outcome:
 Follow-up:
 
 Next step:
+
+Decision impact:
+
+Backlog impact:

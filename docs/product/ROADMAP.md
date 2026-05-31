@@ -11,7 +11,7 @@ This roadmap is directional. The backlog owns the current execution slice.
 
 Goal: prove the weekly coordination wedge can work end to end in a local demo.
 
-Status: mostly complete.
+Status: complete.
 
 Includes:
 
@@ -34,7 +34,7 @@ Exit criteria:
 Goal: convert the prototype into a maintainable NestJS domain architecture
 before adding more product surface area.
 
-Status: current phase.
+Status: complete.
 
 Includes:
 
@@ -58,6 +58,8 @@ Exit criteria:
 Goal: make `churchOS` ready for serious live demos and church validation
 conversations.
 
+Status: complete for local validation demos.
+
 Includes:
 
 - dashboard prioritization around what needs action now
@@ -71,6 +73,17 @@ Exit criteria:
 - first live demos can run without engineering support
 - feedback can be traced back to product decisions and backlog changes
 - the team can tell whether the v0 wedge is worth hardening further
+
+Evidence:
+
+- `docs/product/DEMO-SCRIPT.md` provides the live-demo path.
+- `docs/product/VALIDATION.md` captures discovery, objections, outcomes, and
+  backlog impact.
+- operator pages expose local-demo fallback warnings across dashboard, calendar,
+  event detail, serving, care/tasks, people, teams, and activity.
+- the public volunteer response page includes a trust cue before responding.
+- backend and web regression coverage protect the core demo and degraded-state
+  behavior.
 
 ## Phase 3: Production Foundation
 

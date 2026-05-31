@@ -89,6 +89,62 @@ export interface PersonUpdateInput {
   teamIds: string[];
 }
 
+/** A household or family grouping used for people visibility and care context. */
+export interface Family {
+  id: string;
+  churchId: string;
+  displayName: string;
+  primaryPersonId: string | null;
+  memberPersonIds: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Payload for creating a family grouping. */
+export interface FamilyCreateInput {
+  displayName: string;
+  primaryPersonId: string | null;
+  memberPersonIds: string[];
+}
+
+/** Payload for updating a family grouping. */
+export interface FamilyUpdateInput {
+  displayName: string;
+  primaryPersonId: string | null;
+  memberPersonIds: string[];
+}
+
+/** A lightweight ministry, class, small group, or serving group. */
+export interface Group {
+  id: string;
+  churchId: string;
+  teamId: string | null;
+  name: string;
+  type: "small_group" | "serving_team" | "ministry" | "class" | "other";
+  leaderPersonIds: string[];
+  memberPersonIds: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Payload for creating a groups-lite record. */
+export interface GroupCreateInput {
+  name: string;
+  type: Group["type"];
+  leaderPersonIds: string[];
+  memberPersonIds: string[];
+  teamId: string | null;
+}
+
+/** Payload for updating a groups-lite record. */
+export interface GroupUpdateInput {
+  name: string;
+  type: Group["type"];
+  leaderPersonIds: string[];
+  memberPersonIds: string[];
+  teamId: string | null;
+}
+
 export interface Event {
   id: string;
   churchId: string;
@@ -267,6 +323,30 @@ export interface TaskUpdateInput {
   eventId: string | null;
   status: TaskStatus;
   title: string;
+}
+
+/** A contextual note attached to a workflow or people record. */
+export interface Comment {
+  id: string;
+  churchId: string;
+  targetType: "event" | "assignment" | "care_action" | "person" | "group";
+  targetId: string;
+  authorUserId: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Payload for creating a contextual comment. */
+export interface CommentCreateInput {
+  targetType: Comment["targetType"];
+  targetId: string;
+  body: string;
+}
+
+/** Payload for updating a contextual comment. */
+export interface CommentUpdateInput {
+  body: string;
 }
 
 export interface EarlyAccessLeadInput {

@@ -71,10 +71,12 @@ const adapterRegistry: Record<NotificationChannel, NotificationChannelAdapter> =
   },
 };
 
+/** Resolves channel-specific delivery and rendering behavior. */
 export function getNotificationChannelAdapter(channel: NotificationChannel) {
   return adapterRegistry[channel];
 }
 
+/** Checks whether a draft input has enough content for a specific channel. */
 export function notificationInputHasChannelContent(
   channel: NotificationChannel,
   input: Pick<
@@ -84,4 +86,3 @@ export function notificationInputHasChannelContent(
 ) {
   return adapterRegistry[channel].hasContent(input);
 }
-

@@ -53,10 +53,11 @@ For product and implementation work, read in this order:
 4. `docs/product/CHURCHOS-BACKLOG.md`
 5. `docs/product/DECISIONS.md`
 6. `docs/product/VALIDATION.md`
-7. `docs/architecture/ARCHITECTURE.md`
-8. `docs/architecture/API-CONTRACT.md`
-9. `docs/architecture/AUTH-MODEL.md`
-10. `docs/STATUS.md`
+7. `docs/product/DEMO-SCRIPT.md`
+8. `docs/architecture/ARCHITECTURE.md`
+9. `docs/architecture/API-CONTRACT.md`
+10. `docs/architecture/AUTH-MODEL.md`
+11. `docs/STATUS.md`
 
 For platform-extension work, also read:
 
