@@ -1,4 +1,4 @@
-# 🎯 Figma Design Requirement — ChurchOS V1 (Pastoral-Aligned)
+# 🎯 Figma Design Requirement — ChurchOS V0 (Pastoral-Aligned)
 
 ---
 
@@ -12,7 +12,7 @@ This document is the **single source of truth for product scope and philosophy**
 - Translate it into **clear, usable product design**
 
 Reference:
-- ChurchOS V1 core spec  
+- ChurchOS V0 core spec  
 - Rock RMS analysis (for contrast, not replication)
 
 ---
@@ -53,7 +53,7 @@ Design should feel:
 
 ---
 
-## 🧱 Required Screens (V1 Scope)
+## 🧱 Required Screens (V0 Scope)
 
 Design **6–8 core screens max**
 

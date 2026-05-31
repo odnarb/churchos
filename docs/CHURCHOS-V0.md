@@ -21,7 +21,7 @@ ChurchOS exists to:
 ## Positioning
 
 ChurchOS is a **ministry operations + care coordination platform**
-designed for real church teams — not tech experts.
+designed for the typical church teams
 
 ---
 
@@ -52,7 +52,7 @@ designed for real church teams — not tech experts.
 
 ---
 
-## V1 Wedge
+## V0 Wedge
 
 A simple, unified system for:
 
@@ -70,11 +70,11 @@ A simple, unified system for:
 - **no training required**
 - **clear ownership**
 - **reduce dropped handoffs**
-- **ministry-first, not feature-first**
+- **ministry-first**
 
 ---
 
-## V1 Feature Set
+## V0 Feature Set
 
 ### 1. Church Workspace
 
@@ -91,7 +91,7 @@ A simple, unified system for:
 - assign people to ministries and events
 - attach notes and care actions
 
-> Goal: relational awareness, not full CRM
+> Goal: relational awareness
 
 ---
 
@@ -137,7 +137,7 @@ Examples:
 - assign members
 - link events to groups
 
-> Not full group system — just enough to reflect real church structure
+> reflect real church structure
 
 ---
 
@@ -163,7 +163,7 @@ Examples:
 
 ---
 
-## Explicitly Out of Scope (for V1)
+## Explicitly Out of Scope (for V0)
 
 - advanced child check-in (future priority)
 - online giving
@@ -228,9 +228,6 @@ ChurchOS should:
 
 ## Final Framing
 
-ChurchOS V1 is not trying to do everything.
+ChurchOS V0 exists to answer one question:
 
-It exists to answer one question:
-
-> “Does our team know what’s happening this week —
-> and are we actually caring for the people we should?”
+> “Does our team know what’s happening this week and are we actually caring for the people we should?”
