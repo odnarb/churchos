@@ -28,23 +28,64 @@ Next backend work should continue splitting the church workflow surface into peo
 
 The steering docs are:
 
-- `docs/CHURCHOS-V0.md`
-- `docs/ARCHITECTURE.md`
-- `docs/API-CONTRACT.md`
-- `docs/WEB-ROUTES.md`
+- `docs/product/CHURCHOS-V0.md`
+- `docs/product/ROADMAP.md`
+- `docs/product/CHURCHOS-BACKLOG.md`
+- `docs/product/DECISIONS.md`
+- `docs/architecture/ARCHITECTURE.md`
+- `docs/architecture/API-CONTRACT.md`
 
 ## Docs
 
-- `docs/README.md`
-- `docs/CHURCHOS-V0.md`
-- `docs/CHURCHOS-LANDING-PAGE.md`
-- `docs/CHURCHOS-VALIDATION-PLAN.md`
-- `docs/LOCAL-FIRESTORE.md`
-- `docs/PUBLIC-DEV-URL.md`
-- `docs/STATUS.md`
-- `docs/DEMO-SCRIPT.md`
-- `docs/OUTREACH-TRACKER.csv`
-- `docs/OUTREACH-TRACKER-GUIDE.md`
+Docs are organized by decision type:
+
+- `docs/product/`: product scope, MVP flows, roadmap, backlog, decisions, and validation.
+- `docs/architecture/`: system shape, API contract, auth model, kernel, visibility, safeguarding, plugin SDK, first plugin, and marketplace direction.
+- `docs/research/`: external product and market analysis that informs decisions but does not define current scope by itself.
+- `docs/archive/`: raw or unprocessed historical notes.
+- `docs/STATUS.md`: current build state, recent milestones, known gaps, and the recommended next move.
+
+For product and implementation work, read in this order:
+
+1. `docs/product/CHURCHOS-V0.md`
+2. `docs/product/CHURCHOS-MVP-FLOWS.md`
+3. `docs/product/ROADMAP.md`
+4. `docs/product/CHURCHOS-BACKLOG.md`
+5. `docs/product/DECISIONS.md`
+6. `docs/product/VALIDATION.md`
+7. `docs/architecture/ARCHITECTURE.md`
+8. `docs/architecture/API-CONTRACT.md`
+9. `docs/architecture/AUTH-MODEL.md`
+10. `docs/STATUS.md`
+
+For platform-extension work, also read:
+
+1. `docs/architecture/KERNEL.md`
+2. `docs/architecture/VISIBILITY.md`
+3. `docs/architecture/SAFEGUARDING.md`
+4. `docs/architecture/PLUGIN-SDK.md`
+5. `docs/architecture/SERMON-CONTENT-PIPELINE.md`
+6. `docs/architecture/MARKETPLACE.md`
+
+Canonical hierarchy for overlapping concepts:
+
+1. `docs/architecture/KERNEL.md`: permanent platform responsibilities.
+2. `docs/architecture/VISIBILITY.md`: record visibility and sensitive-data exposure rules.
+3. `docs/architecture/AUTH-MODEL.md`: current auth and role posture.
+4. `docs/architecture/PLUGIN-SDK.md`: how plugins consume kernel, auth, permission, visibility, storage, and event primitives.
+5. `docs/architecture/MARKETPLACE.md`: later distribution and governance.
+
+When docs overlap, the lower-level document should defer to the higher-level source of truth instead of redefining it.
+
+Documentation rules:
+
+- Keep canonical product decisions in `docs/product/`.
+- Keep technical contracts and target architecture in `docs/architecture/`.
+- Move outdated exploratory material into `docs/archive/` instead of deleting useful context.
+- Do not let research notes expand the active product scope unless the product and architecture docs are updated deliberately.
+- Update `docs/STATUS.md` when implementation state or the recommended next step changes.
+
+The purpose of these docs is to keep `churchOS` narrow, useful, and testable. If the product starts turning into a vague church super-app, the docs need to push back.
 
 ## Next Run Path
 

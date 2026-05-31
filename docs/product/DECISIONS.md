@@ -60,3 +60,24 @@ Implications:
 - request validation should live at DTO boundaries
 - tenant, session, and role checks should be handled through Nest guards,
   decorators, and service-level invariants
+
+## ADR-004: Sermon Content Pipeline As First Plugin
+
+Decision: use the Sermon Content Pipeline as the first proof plugin for the
+plugin architecture.
+
+Why:
+
+- demonstrates marketplace, jobs, AI, events, storage, and exports in one
+  focused plugin
+- proves the plugin architecture without starting with the most sensitive
+  pastoral or safeguarding records
+- creates a clear example for future first-party and community plugins
+
+Implications:
+
+- plugin and marketplace work remains Phase 4 planning until the v0 wedge is
+  validated
+- the plugin should install, run, export data, and disable without custom core
+  code
+- generated sermon outputs should require human review before becoming public

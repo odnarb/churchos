@@ -95,18 +95,22 @@ Exit criteria:
 
 Goal: make extension possible without bloating core into a monolith.
 
+Status: planned, not current work.
+
 Includes:
 
 - stable kernel boundaries
 - plugin SDK contracts
 - domain event bus for extension points
 - marketplace packaging and discovery model
-- first-party plugin examples
+- Sermon Content Pipeline as the first proof plugin
 
 Exit criteria:
 
 - optional features can be built outside core
 - plugins can react to core events without direct coupling
+- the Sermon Content Pipeline proves jobs, AI, events, storage, exports, and
+  marketplace packaging
 - the kernel remains small enough to reason about and self-host
 
 ## Phase 5: Ecosystem Expansion

@@ -197,6 +197,9 @@ activity feeds, or event subscribers.
 
 # Marketplace Governance
 
+Marketplace governance is Phase 4 planning. It should not drive current v0
+validation or the NestJS domain split.
+
 Plugin stages:
 
 Experimental
