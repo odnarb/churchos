@@ -1,6 +1,5 @@
 import { useState } from "react";
 
-import { AppLink } from "../components/AppLink";
 import {
   AuthRequestError,
   AuthUnavailableError,
@@ -17,7 +16,6 @@ interface SignInPageProps {
 
 export function SignInPage({
   apiStatusMessage = null,
-  navigate,
   onSignIn,
   redirectPath,
 }: SignInPageProps) {
@@ -27,7 +25,7 @@ export function SignInPage({
   const [password, setPassword] = useState("");
 
   const disabled = email.trim().length === 0 || password.trim().length === 0;
-  const isRouteGuard = redirectPath !== "/app";
+  const isRouteGuard = redirectPath !== "/" && redirectPath !== "/app";
 
   return (
     <div className="signin-shell">
@@ -35,19 +33,21 @@ export function SignInPage({
       <main className="signin-layout">
         <section className="signin-panel">
           <div className="brand-block">
-            <span className="brand-mark">CO</span>
+            <span className="brand-mark">
+              <img alt="" src="/churchOS-logo.png" />
+            </span>
             <div>
-              <p className="eyebrow">churchOS</p>
-              <p className="brand-caption">Sign in to the operator portal</p>
+              <p className="eyebrow">ChurchOS</p>
+              <p className="brand-caption">Sign in to ChurchOS</p>
             </div>
           </div>
 
           <div className="signin-copy">
-            <h1>Church operations, without the scramble.</h1>
+            <h1>Welcome back</h1>
             <p className="hero-text">
               {isRouteGuard
                 ? "Use one of the seeded operator personas below to continue into the staff workspace."
-                : "Use a seeded operator persona below to preview a different staff perspective."}
+                : "Use a seeded account to review the ChurchOS workspace locally."}
             </p>
           </div>
 
@@ -110,7 +110,7 @@ export function SignInPage({
             </label>
 
             <aside className="signup-note">
-              <h3>Seeded operator accounts</h3>
+              <h3>Demo accounts</h3>
               <div className="account-list">
                 {demoOperatorAccounts.map((account) => (
                   <article className="account-card" key={account.email}>
@@ -134,7 +134,7 @@ export function SignInPage({
                       }}
                       type="button"
                     >
-                      {`Fill ${account.label.toLowerCase()}`}
+                      {`Use ${account.label.toLowerCase()}`}
                     </button>
                   </article>
                 ))}
@@ -154,14 +154,11 @@ export function SignInPage({
                 type="submit"
               >
                 {isSubmitting
-                  ? "Switching..."
+                  ? "Signing in..."
                   : isRouteGuard
-                    ? "Switch operator"
-                    : "Continue to dashboard demo"}
+                    ? "Continue"
+                    : "Sign in"}
               </button>
-              <AppLink className="secondary-button" href="/" navigate={navigate}>
-                Back to landing page
-              </AppLink>
             </div>
           </form>
         </section>

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { LuPlus } from "react-icons/lu";
 
 import type { Person, PersonCreateInput, PersonUpdateInput } from "../../../../packages/shared/src/domain.js";
 
@@ -30,6 +31,7 @@ function toggleTeam(teamIds: string[], teamId: string) {
 
 export function PeoplePage({ navigate, onSignOut, session }: PeoplePageProps) {
   const [data, setData] = useState<DashboardData | null>(null);
+  const [showCreateForm, setShowCreateForm] = useState(false);
   const [createState, setCreateState] = useState<{
     error: string | null;
     status: "idle" | "saving";
@@ -65,7 +67,9 @@ export function PeoplePage({ navigate, onSignOut, session }: PeoplePageProps) {
         <div className="app-grid" />
         <header className="app-topbar">
           <div className="brand-block">
-            <span className="brand-mark">CO</span>
+            <span className="brand-mark">
+              <img alt="" src="/churchOS-logo.png" />
+            </span>
             <div>
               <p className="eyebrow">People</p>
               <p className="brand-caption">Loading people directory…</p>
@@ -75,8 +79,6 @@ export function PeoplePage({ navigate, onSignOut, session }: PeoplePageProps) {
       </div>
     );
   }
-
-  const activeAssignmentCount = data.assignments.filter((item) => item.assigneeUserId).length;
 
   const onCreatePerson = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -140,6 +142,7 @@ export function PeoplePage({ navigate, onSignOut, session }: PeoplePageProps) {
         status: "idle",
         error: null,
       });
+      setShowCreateForm(false);
     } catch {
       setCreateState({
         status: "idle",
@@ -164,30 +167,23 @@ export function PeoplePage({ navigate, onSignOut, session }: PeoplePageProps) {
           <DemoFallbackNotice message="The people directory is showing local demo data right now. New people and profile changes here may not reflect the backend until the API is running again." />
         ) : null}
 
-        <section className="detail-hero">
-          <div className="detail-heading">
-            <p className="section-label">People Directory</p>
-            <h1 className="app-title">Attach real names to the work.</h1>
-            <p className="hero-text">
-              This is the operator-facing roster that keeps assignments, reminders, and event
-              ownership legible.
-            </p>
+        <section className="page-heading">
+          <div>
+            <h1 className="app-title">People</h1>
+            <p className="hero-text">A shepherding timeline for each person — not a contact record.</p>
           </div>
-
-          <div className="detail-stat-grid">
-            <DetailStat label="People" value={String(data.people.length)} />
-            <DetailStat label="Teams linked" value={String(data.teams.length)} />
-            <DetailStat label="Assigned roles" value={String(activeAssignmentCount)} />
-            <DetailStat label="Source" value={data.source === "mock-api" ? "Live mock" : "Demo"} />
-          </div>
+          <button className="primary-button compact-button" onClick={() => setShowCreateForm((current) => !current)} type="button">
+            <LuPlus aria-hidden="true" />
+            Add person
+          </button>
         </section>
 
-        <section className="detail-grid">
+        <section className="detail-grid people-directory-grid">
+          {showCreateForm ? (
           <article className="detail-panel">
             <div className="panel-head">
               <div>
-                <p className="section-label">Add person</p>
-                <h2>Create a reusable directory record</h2>
+                <h2>Add person</h2>
               </div>
             </div>
 
@@ -276,26 +272,12 @@ export function PeoplePage({ navigate, onSignOut, session }: PeoplePageProps) {
               ) : null}
             </form>
           </article>
-
-          <article className="detail-panel detail-panel-contrast">
-            <div className="panel-head">
-              <div>
-                <p className="section-label">Operator note</p>
-                <h2>Directory records should serve work, not vanity lists</h2>
-              </div>
-            </div>
-            <ul className="detail-list">
-              <li>Add people who own, confirm, or receive reminders for real work.</li>
-              <li>Link them to teams that actually matter for events and follow-up.</li>
-              <li>Keep contact fields current so notification flows can become real later.</li>
-            </ul>
-          </article>
+          ) : null}
 
           <article className="detail-panel detail-panel-wide">
             <div className="panel-head">
               <div>
-                <p className="section-label">Directory</p>
-                <h2>Edit people without losing their assignment history</h2>
+                <h2>Directory</h2>
               </div>
             </div>
 
@@ -343,15 +325,6 @@ export function PeoplePage({ navigate, onSignOut, session }: PeoplePageProps) {
         </section>
       </main>
     </div>
-  );
-}
-
-function DetailStat({ label, value }: { label: string; value: string }) {
-  return (
-    <article className="detail-stat">
-      <p className="section-label">{label}</p>
-      <strong>{value}</strong>
-    </article>
   );
 }
 

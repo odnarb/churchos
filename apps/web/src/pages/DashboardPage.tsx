@@ -1,13 +1,26 @@
-import { useEffect, useState } from "react";
-
-import type { Assignment, Event, Task, Team } from "../../../../packages/shared/src/domain.js";
+import { useEffect, useRef, useState } from "react";
+import type { IconType } from "react-icons";
+import {
+  LuArrowRight,
+  LuCircleAlert,
+  LuCircleCheck,
+  LuClock,
+  LuEllipsis,
+  LuHandHeart,
+  LuHeartHandshake,
+  LuPlus,
+  LuRotateCcw,
+  LuTrendingUp,
+  LuUserCheck,
+  LuUserPlus,
+  LuX,
+} from "react-icons/lu";
 
 import { AppLink } from "../components/AppLink";
 import { DemoFallbackNotice } from "../components/DemoFallbackNotice";
 import { OperatorHeader } from "../components/OperatorHeader";
-import { createTask, loadDashboardData, updateAssignment } from "../lib/api";
-import type { ActivityItem, DashboardData } from "../lib/demoData";
-import { personDisplayLabel } from "../lib/people";
+import { loadDashboardData } from "../lib/api";
+import type { DashboardData } from "../lib/demoData";
 import type { OperatorSession } from "../lib/session";
 
 interface DashboardPageProps {
@@ -16,45 +29,32 @@ interface DashboardPageProps {
   session: OperatorSession;
 }
 
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(value));
-}
+type AttentionResolution =
+  | { label: string; type: "snoozed" }
+  | { label: string; type: "assigned" }
+  | { label: string; type: "dismissed" };
 
-function findAssignmentsForEvent(eventId: string, assignments: Assignment[]) {
-  return assignments.filter((item) => item.eventId === eventId);
-}
+type ResolvedAttentionItem = {
+  from: "people" | "tasks";
+  resolution: AttentionResolution;
+  subtitle: string;
+  title: string;
+};
 
-function eventGapCount(eventId: string, assignments: Assignment[]) {
-  return findAssignmentsForEvent(eventId, assignments).filter(
-    (item) => item.status === "unfilled",
-  ).length;
-}
-
-function dueTaskCount(tasks: Task[]) {
-  return tasks.filter((item) => item.status !== "done").length;
-}
-
-function coverageGapCount(assignments: Assignment[]) {
-  return assignments.filter((item) => item.status === "unfilled").length;
-}
-
-function assignmentStatusLabel(assignment: Assignment) {
-  return assignment.status === "unfilled"
-    ? "Open"
-    : assignment.status === "confirmed"
-      ? "Confirmed"
-      : "Pending";
-}
+type DashboardEventItem = {
+  date: string;
+  day: string;
+  href: string;
+  id: string;
+  meta: string;
+  status: string;
+  tone: "green" | "warm";
+  title: string;
+};
 
 export function DashboardPage({ navigate, onSignOut, session }: DashboardPageProps) {
   const [data, setData] = useState<DashboardData | null>(null);
-  const [savingAssignmentId, setSavingAssignmentId] = useState<string | null>(null);
-  const [creatingTaskAssignmentId, setCreatingTaskAssignmentId] = useState<string | null>(null);
+  const [resolvedItems, setResolvedItems] = useState<Record<string, ResolvedAttentionItem>>({});
 
   useEffect(() => {
     let cancelled = false;
@@ -76,7 +76,9 @@ export function DashboardPage({ navigate, onSignOut, session }: DashboardPagePro
         <div className="app-grid" />
         <header className="app-topbar">
           <div className="brand-block">
-            <span className="brand-mark">CO</span>
+            <span className="brand-mark">
+              <img alt="" src="/churchOS-logo.png" />
+            </span>
             <div>
               <p className="eyebrow">churchOS</p>
               <p className="brand-caption">Loading the command center…</p>
@@ -87,158 +89,143 @@ export function DashboardPage({ navigate, onSignOut, session }: DashboardPagePro
     );
   }
 
-  const gapCount = coverageGapCount(data.assignments);
-  const openTaskCount = dueTaskCount(data.tasks);
-  const nextEvent = data.events[0];
+  const today = new Intl.DateTimeFormat("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  }).format(new Date());
+  const thisWeekItems: DashboardEventItem[] = [
+    {
+      id: "figma-midweek-prayer",
+      day: "Wed",
+      date: "30",
+      title: "Midweek Prayer",
+      meta: "6:30 PM · Pastor Mike",
+      status: "Staffed",
+      tone: "green",
+      href: "/app/calendar",
+    },
+    {
+      id: "figma-youth-night",
+      day: "Thu",
+      date: "01",
+      title: "Youth Night",
+      meta: "7:00 PM · Sarah K.",
+      status: "1 gap",
+      tone: "warm",
+      href: "/app/calendar",
+    },
+    {
+      id: "figma-setup-crew",
+      day: "Sat",
+      date: "03",
+      title: "Setup Crew",
+      meta: "8:00 AM · Tom R.",
+      status: "2 gaps",
+      tone: "warm",
+      href: "/app/calendar",
+    },
+    {
+      id: "figma-sunday-9",
+      day: "Sun",
+      date: "04",
+      title: "Sunday Service — 9 AM",
+      meta: "9:00 AM · Pastor Reese",
+      status: "Staffed",
+      tone: "green",
+      href: "/app/calendar",
+    },
+    {
+      id: "figma-sunday-11",
+      day: "Sun",
+      date: "04",
+      title: "Sunday Service — 11 AM",
+      meta: "11:00 AM · Pastor Reese",
+      status: "Staffed",
+      tone: "green",
+      href: "/app/calendar",
+    },
+  ];
   const priorityItems = [
-    gapCount > 0
-      ? `${gapCount} serving role${gapCount === 1 ? "" : "s"} still need coverage.`
-      : "No open serving gaps in the current demo data.",
-    openTaskCount > 0
-      ? `${openTaskCount} follow-up task${openTaskCount === 1 ? "" : "s"} still need motion.`
-      : "No active follow-up tasks are waiting.",
-    nextEvent
-      ? `${nextEvent.title} is the next event to review.`
-      : "No upcoming event is loaded.",
-  ];
+    {
+      id: "hwang-family",
+      icon: LuHeartHandshake,
+      tone: "rose",
+      title: "Follow up with the Hwang family",
+      subtitle: "Visited Sunday · 3 days ago",
+    },
+    {
+      id: "setup-crew",
+      icon: LuCircleAlert,
+      tone: "amber",
+      title: "Setup Crew needs 2 volunteers",
+      subtitle: "Saturday · 8:00 AM",
+    },
+    {
+      id: "marlene",
+      icon: LuHeartHandshake,
+      tone: "rose",
+      title: "Check on Marlene (recovering)",
+      subtitle: "Owner: Pastor Mike · Due today",
+    },
+    {
+      id: "greeters",
+      icon: LuHandHeart,
+      tone: "amber",
+      title: "Confirm Greeters team for Sunday",
+      subtitle: "1 unconfirmed",
+    },
+  ] as const;
   const peopleAttentionItems = [
-    data.families[0]
-      ? `${data.families[0].displayName} needs a welcome follow-up.`
-      : "No family follow-up signal is loaded yet.",
-    data.assignmentResponses.some((item) => item.response === "declined")
-      ? "A volunteer declined a serving role and needs reassignment."
-      : "No recent serving declines are loaded.",
-    data.tasks.find((task) => task.status === "blocked")?.title ??
-      "No blocked pastoral follow-up is loaded.",
-  ];
-
-  const onQuickAssign = async (event: Event, assignment: Assignment) => {
-    const teamPeople = data.people.filter((person) => person.teamIds.includes(event.teamId));
-    const fallbackPerson = data.people[0] ?? null;
-    const nextAssignee =
-      teamPeople.find((person) => person.id !== assignment.assigneeUserId) ??
-      teamPeople[0] ??
-      fallbackPerson;
-
-    if (!nextAssignee) {
-      return;
-    }
-
-    setSavingAssignmentId(assignment.id);
-
-    try {
-      const result = await updateAssignment(event.id, assignment.id, {
-        assigneeUserId: nextAssignee.id,
-        status: "pending",
-      });
-
-      setData((current) => {
-        if (!current) {
-          return current;
-        }
-
-        return {
-          ...current,
-          assignments: current.assignments.map((item) =>
-            item.id === assignment.id ? result.assignment : item,
-          ),
-          activity: [
-            {
-              id: `local-activity-assign-${assignment.id}-${Date.now()}`,
-              churchId: result.assignment.churchId,
-              type: "assignment.pending",
-              message: `${result.assignment.roleName} moved to ${nextAssignee.name} for follow-up.`,
-              createdAt: new Date().toISOString(),
-            },
-            ...current.activity,
-          ],
-        };
-      });
-    } finally {
-      setSavingAssignmentId(null);
-    }
+    {
+      id: "daniels-family",
+      tone: "rose",
+      title: "The Daniels Family",
+      subtitle: "Visitor not yet contacted · Visited Apr 27",
+    },
+    {
+      id: "daniel-p",
+      tone: "amber",
+      title: "Daniel P.",
+      subtitle: "Declined serving twice in a row · Greeter — May 4 & May 11",
+    },
+    {
+      id: "patel-family",
+      tone: "amber",
+      title: "The Patel Family",
+      subtitle: "Absent 3 Sundays · Last seen Apr 6",
+    },
+    {
+      id: "marlene-okafor",
+      tone: "rose",
+      title: "Marlene Okafor",
+      subtitle: "Prayer request overdue follow-up · 2 days past due",
+    },
+  ] as const;
+  const visiblePriorityItems = priorityItems.filter((item) => !resolvedItems[`tasks:${item.id}`]);
+  const visiblePeopleItems = peopleAttentionItems.filter((item) => !resolvedItems[`people:${item.id}`]);
+  const resolvedEntries = Object.entries(resolvedItems);
+  const resolveAttentionItem = (
+    from: "people" | "tasks",
+    item: { id: string; subtitle: string; title: string },
+    resolution: AttentionResolution,
+  ) => {
+    setResolvedItems((current) => ({
+      ...current,
+      [`${from}:${item.id}`]: {
+        from,
+        resolution,
+        subtitle: item.subtitle,
+        title: item.title,
+      },
+    }));
   };
+  const undoResolution = (id: string) => {
+    setResolvedItems((current) => {
+      const { [id]: _removed, ...next } = current;
 
-  const onToggleAssignmentStatus = async (event: Event, assignment: Assignment) => {
-    const nextStatus = assignment.status === "confirmed" ? "unfilled" : "confirmed";
-    const assigneeUserId =
-      nextStatus === "confirmed"
-        ? assignment.assigneeUserId ?? data.people.find((person) => person.teamIds.includes(event.teamId))?.id ?? null
-        : null;
-
-    setSavingAssignmentId(assignment.id);
-
-    try {
-      const result = await updateAssignment(event.id, assignment.id, {
-        assigneeUserId,
-        status: nextStatus,
-      });
-
-      setData((current) => {
-        if (!current) {
-          return current;
-        }
-
-        return {
-          ...current,
-          assignments: current.assignments.map((item) =>
-            item.id === assignment.id ? result.assignment : item,
-          ),
-          activity: [
-            {
-              id: `local-activity-status-${assignment.id}-${Date.now()}`,
-              churchId: result.assignment.churchId,
-              type:
-                nextStatus === "confirmed" ? "assignment.confirmed" : "assignment.unfilled",
-              message:
-                nextStatus === "confirmed"
-                  ? `${result.assignment.roleName} is now marked confirmed.`
-                  : `${result.assignment.roleName} has been reopened.`,
-              createdAt: new Date().toISOString(),
-            },
-            ...current.activity,
-          ],
-        };
-      });
-    } finally {
-      setSavingAssignmentId(null);
-    }
-  };
-
-  const onCreateFollowUpTask = async (event: Event, assignment: Assignment) => {
-    setCreatingTaskAssignmentId(assignment.id);
-
-    try {
-      const result = await createTask({
-        title: `Fill ${assignment.roleName} for ${event.title}`,
-        description: `Follow up with team leads and lock coverage for ${assignment.roleName}.`,
-        dueAt: event.startsAt,
-        eventId: event.id,
-      });
-
-      setData((current) => {
-        if (!current) {
-          return current;
-        }
-
-        return {
-          ...current,
-          tasks: [result.task, ...current.tasks],
-          activity: [
-            {
-              id: `local-activity-task-${assignment.id}-${Date.now()}`,
-              churchId: result.task.churchId,
-              type: "task.created",
-              message: `Follow-up task created for ${assignment.roleName}.`,
-              createdAt: result.task.createdAt,
-            },
-            ...current.activity,
-          ],
-        };
-      });
-    } finally {
-      setCreatingTaskAssignmentId(null);
-    }
+      return next;
+    });
   };
 
   return (
@@ -249,385 +236,382 @@ export function DashboardPage({ navigate, onSignOut, session }: DashboardPagePro
         eyebrow="churchOS Operator Portal"
         navigate={navigate}
         onSignOut={onSignOut}
-        rightSlot={
-          <AppLink className="ghost-link" href="/" navigate={navigate}>
-            Public landing
-          </AppLink>
-        }
         session={session}
       />
 
       <main className="app-layout">
         <section className="dashboard-hero">
           <div className="dashboard-heading">
-            <p className="section-label">Dashboard</p>
+            <p className="section-label">{today}</p>
             <h1 className="app-title">Good morning, {session.displayName.split(" ")[0]}</h1>
             <p className="hero-text">
-              Here's what's happening this week, and who could use a little extra care.
+              Here's what's happening this week — and who could use a little extra care.
             </p>
           </div>
 
-          <div className="metric-grid">
-            <MetricCard label="Upcoming events" value={String(data.events.length)} tone="neutral" />
-            <MetricCard
-              label="Volunteer coverage"
-              value={`${data.assignments.length === 0 ? 100 : Math.round(((data.assignments.length - gapCount) / data.assignments.length) * 100)}%`}
-              tone={gapCount > 0 ? "warm" : "cool"}
-            />
-            <MetricCard
-              label="Care follow-ups"
-              value={String(openTaskCount)}
-              tone={openTaskCount > 0 ? "cool" : "neutral"}
-            />
-            <MetricCard
-              label="New families"
-              value={String(data.families.length)}
-              tone="green"
-            />
-          </div>
+          <section className="ministry-health" aria-labelledby="ministry-health-heading">
+            <div className="dashboard-section-title">
+              <LuTrendingUp aria-hidden="true" />
+              <h2 id="ministry-health-heading">Ministry health</h2>
+            </div>
+            <div className="metric-grid">
+              <MetricCard label="Upcoming events" sub="this week" value="6" tone="neutral" />
+              <MetricCard
+                label="Volunteer coverage"
+                sub="3 gaps to fill"
+                value="82%"
+                tone="warm"
+              />
+              <MetricCard
+                label="Care follow-ups"
+                sub="2 overdue"
+                value="5"
+                tone="rose"
+              />
+              <MetricCard
+                label="New families"
+                sub="last 30 days"
+                value="2"
+                tone="green"
+              />
+            </div>
+          </section>
         </section>
 
         {data.source !== "mock-api" ? (
           <DemoFallbackNotice message="The operator dashboard is showing local demo data right now. Changes here may not reflect the real API until the backend is running again." />
         ) : null}
 
-        <section className="dashboard-grid">
-          <article className="dashboard-panel dashboard-panel-wide">
+        <section className="dashboard-top-row">
+          <article className="dashboard-panel dashboard-this-week-panel">
             <div className="panel-head">
-              <div>
-                <p className="section-label">Operator Priorities</p>
-                <h2>Start here before opening another screen</h2>
-              </div>
-              <AppLink className="ghost-chip" href="/app/activity" navigate={navigate}>
-                Review changes
-              </AppLink>
-            </div>
-
-            <div className="task-list">
-              {priorityItems.map((item) => (
-                <div className="task-card" key={item}>
-                  <p>{item}</p>
-                </div>
-              ))}
-            </div>
-          </article>
-
-          <article className="dashboard-panel dashboard-panel-wide">
-            <div className="panel-head">
-              <div>
-                <p className="section-label">People Requiring Attention</p>
-                <h2>Make sure no one falls through the cracks</h2>
-              </div>
-              <AppLink className="ghost-chip" href="/app/people" navigate={navigate}>
-                People
-              </AppLink>
-            </div>
-
-            <div className="task-list">
-              {peopleAttentionItems.map((item) => (
-                <div className="task-card attention-card" key={item}>
-                  <p>{item}</p>
-                  <span className="status-pill warm">Review</span>
-                </div>
-              ))}
-            </div>
-          </article>
-
-          <article className="dashboard-panel">
-            <div className="panel-head">
-              <div>
-                <p className="section-label">Calendar Snapshot</p>
-                <h2>Upcoming events</h2>
-              </div>
-              <AppLink className="ghost-chip" href="/app/calendar" navigate={navigate}>
-                {nextEvent ? formatDate(nextEvent.startsAt) : "No events"}
+              <h2>This week</h2>
+              <AppLink className="section-link" href="/app/calendar" navigate={navigate}>
+                Calendar
+                <LuArrowRight aria-hidden="true" />
               </AppLink>
             </div>
 
             <div className="event-stack">
-              {data.events.map((event) => (
+              {thisWeekItems.map((event) => (
                 <EventCard
                   key={event.id}
-                  assignments={data.assignments}
                   event={event}
                   navigate={navigate}
-                  team={data.teams.find((item) => item.id === event.teamId) ?? null}
                 />
               ))}
             </div>
           </article>
 
-          <article className="dashboard-panel">
+          <article className="dashboard-panel dashboard-attention-panel">
             <div className="panel-head">
-              <div>
-                <p className="section-label">Serving Board</p>
-                <h2>Line up the week role by role</h2>
-              </div>
-              <AppLink className="ghost-chip" href="/app/serving" navigate={navigate}>
-                {gapCount} open roles
-              </AppLink>
-            </div>
-
-            <div className="serving-board-list">
-              {data.events.map((event) => (
-                <ServingBoardCard
-                  key={event.id}
-                  assignments={findAssignmentsForEvent(event.id, data.assignments)}
-                  event={event}
-                  navigate={navigate}
-                  onCreateFollowUpTask={onCreateFollowUpTask}
-                  onQuickAssign={onQuickAssign}
-                  onToggleAssignmentStatus={onToggleAssignmentStatus}
-                  people={data.people}
-                  savingAssignmentId={savingAssignmentId}
-                  creatingTaskAssignmentId={creatingTaskAssignmentId}
-                  team={data.teams.find((item) => item.id === event.teamId) ?? null}
-                />
-              ))}
-            </div>
-          </article>
-
-          <article className="dashboard-panel">
-            <div className="panel-head">
-              <div>
-                <p className="section-label">Follow-Up Queue</p>
-                <h2>Tasks that still need motion</h2>
-              </div>
-              <AppLink className="ghost-chip" href="/app/tasks" navigate={navigate}>
-                {openTaskCount} active
+              <h2>Needs your attention</h2>
+              <AppLink className="section-link" href="/app/care" navigate={navigate}>
+                Care
+                <LuArrowRight aria-hidden="true" />
               </AppLink>
             </div>
 
             <div className="task-list">
-              {data.tasks.map((task) => (
-                <TaskCard key={task.id} task={task} />
+              {visiblePriorityItems.map((item) => (
+                <AttentionItem
+                  icon={item.icon}
+                  key={item.title}
+                  onResolve={(resolution) => resolveAttentionItem("tasks", item, resolution)}
+                  subtitle={item.subtitle}
+                  title={item.title}
+                  tone={item.tone}
+                />
               ))}
+              {visiblePriorityItems.length === 0 ? (
+                <p className="attention-empty">All clear — you're caught up.</p>
+              ) : null}
             </div>
           </article>
+        </section>
 
-          <article className="dashboard-panel">
-            <div className="panel-head">
-              <div>
-                <p className="section-label">Activity</p>
-                <h2>Recent updates</h2>
-              </div>
-              <AppLink className="ghost-chip" href="/app/activity" navigate={navigate}>
-                {data.activity.length} items
-              </AppLink>
+        <section className="dashboard-people-section">
+          <div className="panel-head">
+            <div className="dashboard-section-title">
+              <LuUserPlus aria-hidden="true" />
+              <h2>People requiring attention</h2>
             </div>
+            <AppLink className="section-link" href="/app/people" navigate={navigate}>
+              People
+              <LuArrowRight aria-hidden="true" />
+            </AppLink>
+          </div>
 
-            <div className="activity-list">
-              {data.activity.map((item) => (
-                <ActivityRow key={item.id} item={item} />
+          <div className="task-list">
+            {visiblePeopleItems.map((item) => (
+              <PersonAttentionItem
+                key={item.title}
+                navigate={navigate}
+                onResolve={(resolution) => resolveAttentionItem("people", item, resolution)}
+                subtitle={item.subtitle}
+                title={item.title}
+                tone={item.tone}
+              />
+            ))}
+            {visiblePeopleItems.length === 0 ? (
+              <p className="attention-empty people-empty">No one needs extra attention right now.</p>
+            ) : null}
+          </div>
+          {resolvedEntries.length > 0 ? (
+            <div className="resolved-attention-list">
+              {resolvedEntries.map(([id, item]) => (
+                <div className="resolved-attention-row" key={id}>
+                  <span>
+                    <strong>{item.title}</strong> — {item.resolution.label}
+                  </span>
+                  <button onClick={() => undoResolution(id)} type="button">
+                    <LuRotateCcw aria-hidden="true" />
+                    Undo
+                  </button>
+                </div>
               ))}
             </div>
-          </article>
+          ) : null}
+        </section>
+
+        <section className="dashboard-quick-section">
+          <div className="panel-head">
+            <div>
+              <h2>Quick actions</h2>
+            </div>
+          </div>
+
+          <div className="quick-action-grid">
+            <QuickAction href="/app/calendar" icon={LuPlus} label="Add event" navigate={navigate} />
+            <QuickAction href="/app/care" icon={LuHeartHandshake} label="Log care item" navigate={navigate} />
+            <QuickAction href="/app/serving" icon={LuHandHeart} label="Fill volunteer roles" navigate={navigate} />
+            <QuickAction href="/app/people" icon={LuCircleCheck} label="Add a visitor" navigate={navigate} />
+          </div>
         </section>
       </main>
     </div>
   );
 }
 
+function AttentionItem({
+  icon: Icon,
+  onResolve,
+  subtitle,
+  title,
+  tone,
+}: {
+  icon: IconType;
+  onResolve: (resolution: AttentionResolution) => void;
+  subtitle: string;
+  title: string;
+  tone: "amber" | "green" | "rose" | "stone";
+}) {
+  return (
+    <article className="attention-item">
+      <span className={`attention-icon attention-${tone}`}>
+        <Icon aria-hidden="true" />
+      </span>
+      <div>
+        <h3>{title}</h3>
+        <p>{subtitle}</p>
+      </div>
+      <AttentionMenu onResolve={onResolve} />
+    </article>
+  );
+}
+
+function PersonAttentionItem({
+  navigate,
+  onResolve,
+  subtitle,
+  title,
+  tone,
+}: {
+  navigate: (pathname: string) => void;
+  onResolve: (resolution: AttentionResolution) => void;
+  subtitle: string;
+  title: string;
+  tone: "amber" | "rose";
+}) {
+  return (
+    <article className="person-attention-item">
+      <span className={`attention-dot attention-${tone}`} />
+      <div>
+        <h3>{title}</h3>
+        <p>{subtitle}</p>
+      </div>
+      <AppLink className="attention-open-link" href="/app/people" navigate={navigate}>
+        Open
+      </AppLink>
+      <AttentionMenu onResolve={onResolve} />
+    </article>
+  );
+}
+
+function AttentionMenu({ onResolve }: { onResolve: (resolution: AttentionResolution) => void }) {
+  const [open, setOpen] = useState<null | "root" | "snooze" | "assign" | "dismiss">(null);
+  const [reason, setReason] = useState("");
+  const menuRef = useRef<HTMLDivElement>(null);
+  const teammates = ["Pastor Reese", "Pastor Mike", "Sarah K.", "Tom R.", "Anna J."];
+
+  useEffect(() => {
+    const onPointerDown = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setOpen(null);
+        setReason("");
+      }
+    };
+
+    document.addEventListener("mousedown", onPointerDown);
+
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+    };
+  }, []);
+
+  const resolve = (resolution: AttentionResolution) => {
+    onResolve(resolution);
+    setOpen(null);
+    setReason("");
+  };
+
+  return (
+    <div className="attention-menu" ref={menuRef}>
+      <button
+        aria-label="Attention item options"
+        className="attention-menu-button"
+        onClick={() => setOpen((current) => (current ? null : "root"))}
+        type="button"
+      >
+        <LuEllipsis aria-hidden="true" />
+      </button>
+
+      {open === "root" ? (
+        <div className="attention-menu-popover">
+          <button onClick={() => setOpen("snooze")} type="button">
+            <LuClock aria-hidden="true" /> Snooze…
+          </button>
+          <button onClick={() => setOpen("assign")} type="button">
+            <LuUserCheck aria-hidden="true" /> Reassign…
+          </button>
+          <button className="danger" onClick={() => setOpen("dismiss")} type="button">
+            <LuX aria-hidden="true" /> Dismiss…
+          </button>
+        </div>
+      ) : null}
+
+      {open === "snooze" ? (
+        <div className="attention-menu-popover attention-menu-narrow">
+          {["Until tomorrow", "Until next week", "Until Sunday"].map((label) => (
+            <button key={label} onClick={() => resolve({ label: `snoozed ${label.toLowerCase()}`, type: "snoozed" })} type="button">
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {open === "assign" ? (
+        <div className="attention-menu-popover">
+          {teammates.map((person) => (
+            <button key={person} onClick={() => resolve({ label: `assigned to ${person}`, type: "assigned" })} type="button">
+              <LuUserCheck aria-hidden="true" /> {person}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {open === "dismiss" ? (
+        <div className="attention-menu-popover attention-dismiss-popover">
+          <p>Why are you dismissing this?</p>
+          {["Already handled", "Not relevant", "Duplicate"].map((label) => (
+            <button key={label} onClick={() => resolve({ label: `dismissed (${label})`, type: "dismissed" })} type="button">
+              {label}
+            </button>
+          ))}
+          <div className="attention-dismiss-other">
+            <input
+              onChange={(event) => setReason(event.target.value)}
+              placeholder="Other reason..."
+              type="text"
+              value={reason}
+            />
+            <button
+              disabled={!reason.trim()}
+              onClick={() => resolve({ label: `dismissed (${reason.trim()})`, type: "dismissed" })}
+              type="button"
+            >
+              OK
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function QuickAction({
+  href,
+  icon: Icon,
+  label,
+  navigate,
+}: {
+  href: string;
+  icon: IconType;
+  label: string;
+  navigate: (pathname: string) => void;
+}) {
+  return (
+    <AppLink className="quick-action" href={href} navigate={navigate}>
+      <span>
+        <Icon aria-hidden="true" />
+      </span>
+      {label}
+    </AppLink>
+  );
+}
+
 function MetricCard({
   label,
+  sub,
   value,
   tone,
 }: {
   label: string;
+  sub: string;
   value: string;
-  tone: "warm" | "cool" | "neutral" | "green";
+  tone: "warm" | "rose" | "neutral" | "green";
 }) {
   return (
     <article className={`metric-card ${tone}`}>
-      <p className="section-label">{label}</p>
+      <p>{label}</p>
       <strong>{value}</strong>
+      <span>{sub}</span>
     </article>
   );
 }
 
 function EventCard({
-  assignments,
   event,
   navigate,
-  team,
 }: {
-  assignments: Assignment[];
-  event: Event;
+  event: DashboardEventItem;
   navigate: (pathname: string) => void;
-  team: Team | null;
 }) {
-  const gapCount = eventGapCount(event.id, assignments);
-
   return (
-    <article className="event-card">
-      <div className="event-card-head">
+    <article className="event-card dashboard-event-row">
+      <div className="event-date-block">
+        <span>{event.day}</span>
+        <strong>{event.date}</strong>
+      </div>
+      <div className="dashboard-event-copy">
         <div>
           <h3>{event.title}</h3>
-          <p>{formatDate(event.startsAt)}</p>
+          <p>{event.meta}</p>
         </div>
-        <span className={gapCount > 0 ? "status-pill warm" : "status-pill cool"}>
-          {gapCount > 0 ? `${gapCount} gap${gapCount === 1 ? "" : "s"}` : "Covered"}
-        </span>
       </div>
-      <p className="event-card-meta">{team ? `${team.name} team` : "General coordination"}</p>
-      <p className="event-card-location">{event.location}</p>
-      <p className="event-card-notes">{event.notes}</p>
-      <div className="card-link-row">
-        <AppLink className="inline-link" href={`/app/events/${event.id}`} navigate={navigate}>
-          Open event detail
-        </AppLink>
-        <AppLink className="inline-link" href={`/app/serving/${event.id}`} navigate={navigate}>
-          Open serving plan
-        </AppLink>
-      </div>
-    </article>
-  );
-}
-
-function ServingBoardCard({
-  creatingTaskAssignmentId,
-  assignments,
-  event,
-  navigate,
-  onCreateFollowUpTask,
-  onQuickAssign,
-  onToggleAssignmentStatus,
-  people,
-  savingAssignmentId,
-  team,
-}: {
-  creatingTaskAssignmentId: string | null;
-  assignments: Assignment[];
-  event: Event;
-  navigate: (pathname: string) => void;
-  onCreateFollowUpTask: (event: Event, assignment: Assignment) => Promise<void>;
-  onQuickAssign: (event: Event, assignment: Assignment) => Promise<void>;
-  onToggleAssignmentStatus: (event: Event, assignment: Assignment) => Promise<void>;
-  people: DashboardData["people"];
-  savingAssignmentId: string | null;
-  team: Team | null;
-}) {
-  const gapCount = assignments.filter((item) => item.status === "unfilled").length;
-
-  return (
-    <article className="event-card serving-board-card">
-      <div className="event-card-head">
-        <div>
-          <h3>{event.title}</h3>
-          <p>{formatDate(event.startsAt)}</p>
-        </div>
-        <span className={gapCount > 0 ? "status-pill warm" : "status-pill cool"}>
-          {gapCount > 0 ? `${gapCount} open` : "Ready"}
-        </span>
-      </div>
-      <p className="event-card-meta">{team ? `${team.name} team` : "Shared coordination"}</p>
-      <div className="serving-role-list">
-        {assignments.map((assignment) => (
-          <article key={assignment.id} className="serving-role-row">
-            <div>
-              <h3>{assignment.roleName}</h3>
-              <p>{personDisplayLabel(people, assignment.assigneeUserId)}</p>
-            </div>
-            <div className="serving-role-meta">
-              <span
-                className={`status-pill ${assignment.status === "unfilled" ? "warm" : assignment.status === "confirmed" ? "green" : "neutral"}`}
-              >
-                {assignmentStatusLabel(assignment)}
-              </span>
-              <div className="assignment-actions">
-                <button
-                  className="button-chip ghost-chip"
-                  disabled={savingAssignmentId === assignment.id}
-                  onClick={() => void onQuickAssign(event, assignment)}
-                  type="button"
-                >
-                  {savingAssignmentId === assignment.id && assignment.status !== "confirmed"
-                    ? "Saving..."
-                    : "Assign"}
-                </button>
-                <button
-                  className="button-chip ghost-chip"
-                  disabled={savingAssignmentId === assignment.id}
-                  onClick={() => void onToggleAssignmentStatus(event, assignment)}
-                  type="button"
-                >
-                  {assignment.status === "confirmed" ? "Reopen" : "Confirm"}
-                </button>
-                <button
-                  className="button-chip ghost-chip"
-                  disabled={creatingTaskAssignmentId === assignment.id}
-                  onClick={() => void onCreateFollowUpTask(event, assignment)}
-                  type="button"
-                >
-                  {creatingTaskAssignmentId === assignment.id ? "Creating..." : "Task"}
-                </button>
-              </div>
-            </div>
-          </article>
-        ))}
-      </div>
-      <div className="card-link-row">
-        <AppLink className="inline-link" href={`/app/serving/${event.id}`} navigate={navigate}>
-          Open serving plan
-        </AppLink>
-        <AppLink className="inline-link" href={`/app/events/${event.id}`} navigate={navigate}>
-          Open event detail
-        </AppLink>
-      </div>
-    </article>
-  );
-}
-
-function AssignmentRow({
-  assignment,
-  assigneeLabel,
-}: {
-  assignment: Assignment;
-  assigneeLabel: string;
-}) {
-  const statusLabel =
-    assignment.status === "unfilled"
-      ? "Unfilled"
-      : assignment.status === "confirmed"
-        ? "Confirmed"
-        : "Pending";
-
-  return (
-    <article className="assignment-row">
-      <div>
-        <h3>{assignment.roleName}</h3>
-        <p>{assigneeLabel}</p>
-      </div>
-      <span className={`status-pill ${assignment.status === "unfilled" ? "warm" : "cool"}`}>
-        {statusLabel}
-      </span>
-    </article>
-  );
-}
-
-function TaskCard({ task }: { task: Task }) {
-  return (
-    <article className="task-card">
-      <div className="task-card-head">
-        <h3>{task.title}</h3>
-        <span className={`status-pill ${task.status === "blocked" ? "warm" : "neutral"}`}>
-          {task.status}
-        </span>
-      </div>
-      <p>{task.description}</p>
-      <small>{task.dueAt ? `Due ${formatDate(task.dueAt)}` : "No due date"}</small>
-    </article>
-  );
-}
-
-function ActivityRow({ item }: { item: ActivityItem }) {
-  return (
-    <article className="activity-row">
-      <div>
-        <h3>{item.message}</h3>
-        <p>{item.type}</p>
-      </div>
-      <small>{formatDate(item.createdAt)}</small>
+      <AppLink className={`status-pill ${event.tone}`} href={event.href} navigate={navigate}>
+        {event.status}
+      </AppLink>
     </article>
   );
 }

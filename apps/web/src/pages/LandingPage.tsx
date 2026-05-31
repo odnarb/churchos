@@ -160,7 +160,9 @@ export function LandingPage({ navigate }: LandingPageProps) {
       <header className="hero">
         <nav className="topbar">
           <div className="brand-block">
-            <span className="brand-mark">CO</span>
+            <span className="brand-mark">
+              <img alt="" src="/churchOS-logo.png" />
+            </span>
             <div>
               <p className="eyebrow">churchOS</p>
               <p className="brand-caption">Weekly church operations, clarified.</p>

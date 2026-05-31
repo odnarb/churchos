@@ -7,6 +7,7 @@ import { VisibilityBadge } from "../components/Visibility";
 import { loadDashboardData } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
 import type { OperatorSession } from "../lib/session";
+import { FiHome, FiUsers } from "react-icons/fi";
 
 interface FamiliesPageProps {
   navigate: (pathname: string) => void;
@@ -65,10 +66,10 @@ export function FamiliesPage({ navigate, onSignOut, session }: FamiliesPageProps
                 navigate={navigate}
               >
                 <div className="card-header">
-                  <h3>{family.displayName}</h3>
+                  <h3><FiHome aria-hidden="true" /> {family.displayName}</h3>
                   <VisibilityBadge level="team" />
                 </div>
-                <p>{members.length} member{members.length === 1 ? "" : "s"}</p>
+                <p><FiUsers aria-hidden="true" /> {members.length} member{members.length === 1 ? "" : "s"}</p>
                 <p>{members.join(", ") || "No members connected yet."}</p>
               </AppLink>
             );

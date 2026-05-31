@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { LuPlus } from "react-icons/lu";
 
 import type {
   NotificationChannel,
@@ -49,6 +50,7 @@ function toDateTimeLocalValue(value: string | null) {
 
 export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
   const [data, setData] = useState<DashboardData | null>(null);
+  const [showCreateForm, setShowCreateForm] = useState(false);
   const [createState, setCreateState] = useState<{
     error: string | null;
     status: "idle" | "saving";
@@ -90,7 +92,9 @@ export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
         <div className="app-grid" />
         <header className="app-topbar">
           <div className="brand-block">
-            <span className="brand-mark">CO</span>
+            <span className="brand-mark">
+              <img alt="" src="/churchOS-logo.png" />
+            </span>
             <div>
               <p className="eyebrow">Tasks</p>
               <p className="brand-caption">Loading follow-up queue…</p>
@@ -154,6 +158,7 @@ export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
         status: "idle",
         error: null,
       });
+      setShowCreateForm(false);
     } catch {
       setCreateState({
         status: "idle",
@@ -174,34 +179,34 @@ export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
       />
 
       <main className="app-layout">
-        <section className="detail-hero">
-          <div className="detail-heading">
-            <p className="section-label">Follow-Up Queue</p>
-            <h1 className="app-title">Everything that still needs movement.</h1>
-            <p className="hero-text">
-              This view keeps the operator focused on open work across events and ministries,
-              instead of relying on memory and scattered reminders.
-            </p>
+        <section className="page-heading">
+          <div>
+            <h1 className="app-title">Care & Follow-up</h1>
+            <p className="hero-text">Make sure no one falls through the cracks.</p>
           </div>
-
-          <div className="detail-stat-grid">
-            <DetailStat label="Active tasks" value={String(activeTasks.length)} />
-            <DetailStat label="Blocked tasks" value={String(blockedTaskCount)} />
-            <DetailStat label="Events represented" value={String(data.events.length)} />
-            <DetailStat label="Source" value={data.source === "mock-api" ? "Live mock" : "Demo"} />
-          </div>
+          <button className="primary-button compact-button" onClick={() => setShowCreateForm((current) => !current)} type="button">
+            <LuPlus aria-hidden="true" />
+            New care item
+          </button>
         </section>
 
         {data.source !== "mock-api" ? (
           <DemoFallbackNotice message="The task queue is showing local demo data right now. New tasks or status changes here may not reflect the backend until the API is running again." />
         ) : null}
 
-        <section className="detail-grid">
+        <section className="care-stat-grid">
+          <DetailStat label="Open" tone="rose" value={String(activeTasks.length)} />
+          <DetailStat label="Blocked" tone="warm" value={String(blockedTaskCount)} />
+          <DetailStat label="Due today" value={String(activeTasks.filter((task) => task.dueAt).length)} />
+          <DetailStat label="Completed" tone="green" value={String(data.tasks.filter((task) => task.status === "done").length)} />
+        </section>
+
+        <section className="detail-grid care-page-grid">
+          {showCreateForm ? (
           <article className="detail-panel">
             <div className="panel-head">
               <div>
-                <p className="section-label">Create task</p>
-                <h2>Add a follow-up item without leaving the queue</h2>
+                <h2>New care item</h2>
               </div>
             </div>
 
@@ -291,30 +296,12 @@ export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
               ) : null}
             </form>
           </article>
-
-          <article className="detail-panel detail-panel-contrast">
-            <div className="panel-head">
-              <div>
-                <p className="section-label">Operator note</p>
-                <h2>Use the queue to stop handoff loss</h2>
-              </div>
-            </div>
-            <p className="detail-copy">
-              The important discipline here is turning fuzzy reminders into concrete work objects
-              while the context is still fresh.
-            </p>
-            <ul className="detail-list">
-              <li>Link a task to an event when it belongs to a specific gathering.</li>
-              <li>Leave the event blank when the work is broader church follow-up.</li>
-              <li>Use due dates sparingly so urgency still means something.</li>
-            </ul>
-          </article>
+          ) : null}
 
           <article className="detail-panel detail-panel-wide">
             <div className="panel-head">
               <div>
-                <p className="section-label">Tasks</p>
-                <h2>Open and blocked follow-up</h2>
+                <h2>Open care items</h2>
               </div>
             </div>
 
@@ -416,10 +403,18 @@ export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
   );
 }
 
-function DetailStat({ label, value }: { label: string; value: string }) {
+function DetailStat({
+  label,
+  tone = "neutral",
+  value,
+}: {
+  label: string;
+  tone?: "green" | "neutral" | "rose" | "warm";
+  value: string;
+}) {
   return (
-    <article className="detail-stat">
-      <p className="section-label">{label}</p>
+    <article className={`metric-card ${tone}`}>
+      <p>{label}</p>
       <strong>{value}</strong>
     </article>
   );

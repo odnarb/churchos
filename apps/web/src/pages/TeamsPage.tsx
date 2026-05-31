@@ -46,7 +46,9 @@ export function TeamsPage({ navigate, onSignOut, session }: TeamsPageProps) {
         <div className="app-grid" />
         <header className="app-topbar">
           <div className="brand-block">
-            <span className="brand-mark">CO</span>
+            <span className="brand-mark">
+              <img alt="" src="/churchOS-logo.png" />
+            </span>
             <div>
               <p className="eyebrow">Teams</p>
               <p className="brand-caption">Loading team workspace…</p>

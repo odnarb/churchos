@@ -461,7 +461,9 @@ function LoadingState({ label }: { label: string }) {
       <div className="app-grid" />
       <header className="app-topbar">
         <div className="brand-block">
-          <span className="brand-mark">CO</span>
+          <span className="brand-mark">
+            <img alt="" src="/churchOS-logo.png" />
+          </span>
           <div>
             <p className="eyebrow">churchOS</p>
             <p className="brand-caption">{label}</p>

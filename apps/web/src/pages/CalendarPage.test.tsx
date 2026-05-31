@@ -77,7 +77,7 @@ describe("CalendarPage", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("See the week as time, not just work objects.")).toBeInTheDocument();
+      expect(screen.getByText("Plan the week, assign owners, fill the gaps.")).toBeInTheDocument();
     });
     expect(screen.queryByText("Backend unavailable.")).not.toBeInTheDocument();
   });

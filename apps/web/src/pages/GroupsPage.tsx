@@ -6,6 +6,7 @@ import { OperatorHeader } from "../components/OperatorHeader";
 import { loadDashboardData } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
 import type { OperatorSession } from "../lib/session";
+import { FiCalendar, FiUsers } from "react-icons/fi";
 
 interface GroupsPageProps {
   navigate: (pathname: string) => void;
@@ -58,10 +59,10 @@ export function GroupsPage({ navigate, onSignOut, session }: GroupsPageProps) {
             return (
               <AppLink className="surface-card" href={target} key={group.id} navigate={navigate}>
                 <div className="card-header">
-                  <h3>{group.name}</h3>
+                  <h3><FiUsers aria-hidden="true" /> {group.name}</h3>
                   <span className="status-pill neutral">{group.type.replace("_", " ")}</span>
                 </div>
-                <p>{group.memberPersonIds.length} members</p>
+                <p><FiCalendar aria-hidden="true" /> {group.memberPersonIds.length} members</p>
                 <p>{team ? `Connected to ${team.name}` : "No serving team connected yet."}</p>
               </AppLink>
             );

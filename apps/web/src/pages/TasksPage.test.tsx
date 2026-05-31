@@ -83,7 +83,7 @@ describe("TasksPage", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Everything that still needs movement.")).toBeInTheDocument();
+      expect(screen.getByText("Make sure no one falls through the cracks.")).toBeInTheDocument();
     });
     expect(screen.queryByText("Backend unavailable.")).not.toBeInTheDocument();
   });

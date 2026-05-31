@@ -5,6 +5,7 @@ import { OperatorHeader } from "../components/OperatorHeader";
 import { loadDashboardData } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
 import type { OperatorSession } from "../lib/session";
+import { FiBell } from "react-icons/fi";
 
 interface NotificationsPageProps {
   navigate: (pathname: string) => void;
@@ -71,6 +72,7 @@ export function NotificationsPage({ navigate, onSignOut, session }: Notification
           <div className="activity-list">
             {items.map((item) => (
               <article className="activity-row" key={item.id}>
+                <span className="surface-icon compact"><FiBell aria-hidden="true" /></span>
                 <div>
                   <h3>{item.title}</h3>
                   <p>{item.subtitle}</p>

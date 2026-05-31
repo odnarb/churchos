@@ -7,6 +7,7 @@ import { loadDashboardData } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
 import { personDisplayLabel } from "../lib/people";
 import type { OperatorSession } from "../lib/session";
+import { LuCircleAlert, LuCircleCheck, LuPlus } from "react-icons/lu";
 
 interface ServingPageProps {
   navigate: (pathname: string) => void;
@@ -47,26 +48,33 @@ export function ServingPage({ navigate, onSignOut, session }: ServingPageProps) 
         {data.source !== "mock-api" ? (
           <DemoFallbackNotice message="Serving is showing local demo data right now." />
         ) : null}
-        <section className="detail-hero">
-          <div className="detail-heading">
-            <p className="section-label">Serving</p>
-            <h1 className="app-title">Fill volunteer roles before Sunday pressure hits.</h1>
-            <p className="hero-text">Coverage, status, and response context for upcoming events.</p>
+        <section className="page-heading">
+          <div>
+            <h1 className="app-title">Serving</h1>
+            <p className="hero-text">One tap to confirm. Gaps stay highlighted until filled.</p>
           </div>
-          <span className="status-pill warm">{openRoles} open roles</span>
+          <button className="primary-button compact-button" type="button">
+            <LuPlus aria-hidden="true" />
+            New serving plan
+          </button>
         </section>
-        <section className="dashboard-panel">
+        <section className="serving-plan-list">
           <div className="serving-board-list">
             {data.events.map((event) => (
-              <article className="event-card" key={event.id}>
-                <div className="event-card-head">
+              <article className="serving-plan-card" key={event.id}>
+                <div className="serving-plan-head">
                   <div>
-                    <h3>{event.title}</h3>
+                    <h2>{event.title}</h2>
                     <p>{event.location}</p>
                   </div>
-                  <AppLink className="inline-link" href={`/app/events/${event.id}`} navigate={navigate}>
-                    Open
-                  </AppLink>
+                  {data.assignments.filter((assignment) => assignment.eventId === event.id && assignment.status === "unfilled").length > 0 ? (
+                    <span className="status-pill warm">
+                      <LuCircleAlert aria-hidden="true" />
+                      {data.assignments.filter((assignment) => assignment.eventId === event.id && assignment.status === "unfilled").length} unfilled
+                    </span>
+                  ) : (
+                    <span className="status-pill green">Fully staffed</span>
+                  )}
                 </div>
                 <div className="serving-role-list">
                   {data.assignments
@@ -78,10 +86,24 @@ export function ServingPage({ navigate, onSignOut, session }: ServingPageProps) 
                           <p>{personDisplayLabel(data.people, assignment.assigneeUserId)}</p>
                         </div>
                         <span className={`status-pill ${assignment.status === "unfilled" ? "warm" : "green"}`}>
+                          {assignment.status !== "unfilled" ? <LuCircleCheck aria-hidden="true" /> : null}
                           {assignment.status}
                         </span>
+                        {assignment.status === "unfilled" ? (
+                          <AppLink className="inline-link" href={`/app/serving/${event.id}`} navigate={navigate}>
+                            Assign
+                          </AppLink>
+                        ) : null}
                       </div>
                     ))}
+                </div>
+                <div className="card-link-row serving-plan-actions">
+                  <AppLink className="section-link" href={`/app/events/${event.id}`} navigate={navigate}>
+                    Open event
+                  </AppLink>
+                  <AppLink className="section-link" href={`/app/serving/${event.id}`} navigate={navigate}>
+                    Serving plan
+                  </AppLink>
                 </div>
               </article>
             ))}

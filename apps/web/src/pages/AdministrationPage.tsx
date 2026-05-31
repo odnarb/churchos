@@ -1,6 +1,7 @@
 import { AppLink } from "../components/AppLink";
 import { OperatorHeader } from "../components/OperatorHeader";
 import type { OperatorSession } from "../lib/session";
+import { FiBell, FiCreditCard, FiLock, FiSettings, FiShoppingBag, FiUsers } from "react-icons/fi";
 
 interface AdministrationPageProps {
   navigate: (pathname: string) => void;
@@ -9,11 +10,12 @@ interface AdministrationPageProps {
 }
 
 const sections = [
-  ["Marketplace", "Browse future plugins that extend ChurchOS.", "/app/administration/marketplace"],
-  ["Team & roles", "Manage staff, ministry leaders, and access.", "#"],
-  ["Visibility & permissions", "Pastoral, leadership, team, public defaults.", "#"],
-  ["Notification rules", "What pages people and what stays in-app.", "#"],
-  ["Workspace settings", "Church profile, time zone, and branding.", "#"],
+  { icon: FiShoppingBag, title: "Marketplace", description: "Browse future plugins that extend ChurchOS.", href: "/app/administration/marketplace" },
+  { icon: FiUsers, title: "Team & roles", description: "Manage staff, ministry leaders, and access.", href: "#" },
+  { icon: FiLock, title: "Visibility & permissions", description: "Pastoral, leadership, team, public defaults.", href: "#" },
+  { icon: FiBell, title: "Notification rules", description: "What pages people and what stays in-app.", href: "#" },
+  { icon: FiCreditCard, title: "Billing", description: "Plan, invoices, and payment method.", href: "#" },
+  { icon: FiSettings, title: "Workspace settings", description: "Church profile, time zone, and branding.", href: "#" },
 ];
 
 /** Administration shell for settings areas that are not Phase 2 backend-backed yet. */
@@ -36,15 +38,17 @@ export function AdministrationPage({ navigate, onSignOut, session }: Administrat
           </div>
         </section>
         <section className="card-grid">
-          {sections.map(([title, description, href]) => (
+          {sections.map(({ description, href, icon: Icon, title }) => (
             href === "#" ? (
               <article className="surface-card" key={title}>
+                <span className="surface-icon"><Icon aria-hidden="true" /></span>
                 <h3>{title}</h3>
                 <p>{description}</p>
                 <span className="status-pill neutral">Planned</span>
               </article>
             ) : (
               <AppLink className="surface-card" href={href} key={title} navigate={navigate}>
+                <span className="surface-icon"><Icon aria-hidden="true" /></span>
                 <h3>{title}</h3>
                 <p>{description}</p>
                 <span className="status-pill warm">Coming soon</span>

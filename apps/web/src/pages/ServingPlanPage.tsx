@@ -84,7 +84,9 @@ export function ServingPlanPage({
         <div className="app-grid" />
         <header className="app-topbar">
           <div className="brand-block">
-            <span className="brand-mark">CO</span>
+            <span className="brand-mark">
+              <img alt="" src="/churchOS-logo.png" />
+            </span>
             <div>
               <p className="eyebrow">Serving plan</p>
               <p className="brand-caption">Loading staffing context…</p>

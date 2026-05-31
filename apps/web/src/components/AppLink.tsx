@@ -1,12 +1,13 @@
-import type { MouseEvent, PropsWithChildren } from "react";
+import type { AnchorHTMLAttributes, MouseEvent, PropsWithChildren } from "react";
 
-interface AppLinkProps extends PropsWithChildren {
-  className?: string;
+interface AppLinkProps
+  extends PropsWithChildren,
+    Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "onClick"> {
   href: string;
   navigate: (pathname: string) => void;
 }
 
-export function AppLink({ children, className, href, navigate }: AppLinkProps) {
+export function AppLink({ children, className, href, navigate, ...anchorProps }: AppLinkProps) {
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (
       event.defaultPrevented ||
@@ -24,7 +25,7 @@ export function AppLink({ children, className, href, navigate }: AppLinkProps) {
   };
 
   return (
-    <a className={className} href={href} onClick={onClick}>
+    <a {...anchorProps} className={className} href={href} onClick={onClick}>
       {children}
     </a>
   );

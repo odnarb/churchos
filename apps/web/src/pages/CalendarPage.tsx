@@ -1,4 +1,13 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import type { IconType } from "react-icons";
+import {
+  LuChevronLeft,
+  LuChevronRight,
+  LuMapPin,
+  LuPlus,
+  LuUser,
+  LuUsers,
+} from "react-icons/lu";
 
 import type { Event, EventCreateInput, Team } from "../../../../packages/shared/src/domain.js";
 
@@ -98,6 +107,8 @@ function getGroupMeta(viewMode: CalendarViewMode, value: string) {
 export function CalendarPage({ navigate, onSignOut, session }: CalendarPageProps) {
   const [data, setData] = useState<DashboardData | null>(null);
   const [viewMode, setViewMode] = useState<CalendarViewMode>("week");
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [createState, setCreateState] = useState<{
     error: string | null;
     status: "idle" | "saving";
@@ -157,7 +168,9 @@ export function CalendarPage({ navigate, onSignOut, session }: CalendarPageProps
         <div className="app-grid" />
         <header className="app-topbar">
           <div className="brand-block">
-            <span className="brand-mark">CO</span>
+            <span className="brand-mark">
+              <img alt="" src="/churchOS-logo.png" />
+            </span>
             <div>
               <p className="eyebrow">Calendar</p>
               <p className="brand-caption">Loading event calendar…</p>
@@ -167,6 +180,11 @@ export function CalendarPage({ navigate, onSignOut, session }: CalendarPageProps
       </div>
     );
   }
+
+  const selectedEvent = data.events.find((event) => event.id === selectedEventId) ?? data.events[1] ?? data.events[0] ?? null;
+  const selectedTeam = selectedEvent
+    ? data.teams.find((team) => team.id === selectedEvent.teamId) ?? null
+    : null;
 
   const onCreateEvent = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -258,6 +276,7 @@ export function CalendarPage({ navigate, onSignOut, session }: CalendarPageProps
         status: "idle",
         error: null,
       });
+      setShowCreateForm(false);
     } catch {
       setCreateState({
         status: "idle",
@@ -278,34 +297,26 @@ export function CalendarPage({ navigate, onSignOut, session }: CalendarPageProps
       />
 
       <main className="app-layout">
-        <section className="detail-hero">
-          <div className="detail-heading">
-            <p className="section-label">Calendar View</p>
-            <h1 className="app-title">See the week as time, not just work objects.</h1>
-            <p className="hero-text">
-              The calendar view gives operators a time-based picture of ministry movement,
-              staffing context, and where the next transitions are happening.
-            </p>
+        <section className="page-heading">
+          <div>
+            <h1 className="app-title">Calendar</h1>
+            <p className="hero-text">Plan the week, assign owners, fill the gaps.</p>
           </div>
-
-          <div className="detail-stat-grid">
-            <DetailStat label="Events" value={String(data.events.length)} />
-            <DetailStat label="Teams" value={String(data.teams.length)} />
-            <DetailStat label="Periods in view" value={String(grouped.length)} />
-            <DetailStat label="Source" value={data.source === "mock-api" ? "Live mock" : "Demo"} />
-          </div>
+          <button className="primary-button compact-button" onClick={() => setShowCreateForm((current) => !current)} type="button">
+            <LuPlus aria-hidden="true" />
+            New event
+          </button>
         </section>
 
         {data.source !== "mock-api" ? (
           <DemoFallbackNotice message="The calendar is showing local demo data right now. New events and schedule changes here may not reflect the backend until the API is running again." />
         ) : null}
 
-        <section className="detail-grid">
-          <article className="detail-panel">
+        {showCreateForm ? (
+          <section className="detail-panel subpage-form-panel">
             <div className="panel-head">
               <div>
-                <p className="section-label">Create event</p>
-                <h2>Put the next gathering on the board</h2>
+                <h2>New event</h2>
               </div>
             </div>
 
@@ -423,51 +434,33 @@ export function CalendarPage({ navigate, onSignOut, session }: CalendarPageProps
                 </p>
               ) : null}
             </form>
-          </article>
+          </section>
+        ) : null}
 
-          <article className="detail-panel detail-panel-contrast">
-            <div className="panel-head">
-              <div>
-                <p className="section-label">Operator note</p>
-                <h2>Keep the event object narrow</h2>
-              </div>
+        <section className="calendar-shell">
+          <div className="subpage-toolbar">
+            <button className="icon-link" type="button" aria-label="Previous period">
+              <LuChevronLeft aria-hidden="true" />
+            </button>
+            <span>{viewMode === "month" ? "May 2026" : "Apr 28 - May 4, 2026"}</span>
+            <button className="icon-link" type="button" aria-label="Next period">
+              <LuChevronRight aria-hidden="true" />
+            </button>
+            <div className="calendar-view-toggle" role="tablist" aria-label="Calendar views">
+              <CalendarViewButton
+                active={viewMode === "week"}
+                label="Week"
+                onClick={() => setViewMode("week")}
+              />
+              <CalendarViewButton
+                active={viewMode === "month"}
+                label="Month"
+                onClick={() => setViewMode("month")}
+              />
             </div>
-            <p className="detail-copy">
-              The event is the scheduling spine. Put the right team, time, and context here first,
-              then layer in assignments and follow-up after it exists.
-            </p>
-            <ul className="detail-list">
-              <li>Use notes for the operating context, not sermon manuscripts or long archives.</li>
-              <li>Choose the team that owns the coordination load.</li>
-              <li>Only add events that create real staffing or follow-up work.</li>
-            </ul>
-          </article>
+          </div>
 
-          <article className="detail-panel detail-panel-wide">
-            <div className="panel-head">
-              <div>
-                <p className="section-label">Calendar timeline</p>
-                <h2>Upcoming events by {viewMode}</h2>
-              </div>
-              <div className="calendar-view-toggle" role="tablist" aria-label="Calendar views">
-                <CalendarViewButton
-                  active={viewMode === "day"}
-                  label="Day"
-                  onClick={() => setViewMode("day")}
-                />
-                <CalendarViewButton
-                  active={viewMode === "week"}
-                  label="Week"
-                  onClick={() => setViewMode("week")}
-                />
-                <CalendarViewButton
-                  active={viewMode === "month"}
-                  label="Month"
-                  onClick={() => setViewMode("month")}
-                />
-              </div>
-            </div>
-
+          <div className="calendar-content-grid">
             <div className="calendar-day-list">
               {grouped.map((group) => (
                 <section className="calendar-day-group" key={group.key}>
@@ -482,6 +475,8 @@ export function CalendarPage({ navigate, onSignOut, session }: CalendarPageProps
                         event={event}
                         key={event.id}
                         navigate={navigate}
+                        onSelect={() => setSelectedEventId(event.id)}
+                        selected={selectedEvent?.id === event.id}
                         team={data.teams.find((item) => item.id === event.teamId) ?? null}
                       />
                     ))}
@@ -489,19 +484,44 @@ export function CalendarPage({ navigate, onSignOut, session }: CalendarPageProps
                 </section>
               ))}
             </div>
-          </article>
+
+            <aside className="calendar-selected-panel">
+              {selectedEvent ? (
+                <>
+                  <h2>{selectedEvent.title}</h2>
+                  <p>{`${formatDay(selectedEvent.startsAt)} · ${formatTime(selectedEvent.startsAt)}`}</p>
+                  <div className="calendar-selected-meta">
+                    <InfoRow icon={LuUser} label="Owner" value={selectedTeam ? `${selectedTeam.name} team` : "General coordination"} />
+                    <InfoRow icon={LuMapPin} label="Location" value={selectedEvent.location} />
+                  </div>
+                  <div className="calendar-selected-block">
+                    <div className="dashboard-section-title">
+                      <LuUsers aria-hidden="true" />
+                      <h3>Roles</h3>
+                    </div>
+                    <ul className="subpage-row-list">
+                      {data.assignments
+                        .filter((assignment) => assignment.eventId === selectedEvent.id)
+                        .map((assignment) => (
+                          <li key={assignment.id}>
+                            <span>{assignment.roleName}</span>
+                            <span className={assignment.status === "unfilled" ? "text-warm" : "text-muted"}>
+                              {assignment.status === "unfilled" ? "Unfilled" : assignment.status}
+                            </span>
+                          </li>
+                        ))}
+                    </ul>
+                  </div>
+                  <p className="calendar-selected-note">{selectedEvent.notes}</p>
+                </>
+              ) : (
+                <p className="empty-panel-message">Pick an event to see details.</p>
+              )}
+            </aside>
+          </div>
         </section>
       </main>
     </div>
-  );
-}
-
-function DetailStat({ label, value }: { label: string; value: string }) {
-  return (
-    <article className="detail-stat">
-      <p className="section-label">{label}</p>
-      <strong>{value}</strong>
-    </article>
   );
 }
 
@@ -517,7 +537,7 @@ function CalendarViewButton({
   return (
     <button
       aria-pressed={active}
-      className={`button-chip ghost-chip ${active ? "calendar-view-active" : ""}`}
+      className={`segmented-button ${active ? "active" : ""}`}
       onClick={onClick}
       type="button"
     >
@@ -529,14 +549,18 @@ function CalendarViewButton({
 function CalendarEventCard({
   event,
   navigate,
+  onSelect,
+  selected,
   team,
 }: {
   event: Event;
   navigate: (pathname: string) => void;
+  onSelect: () => void;
+  selected: boolean;
   team: Team | null;
 }) {
   return (
-    <article className="calendar-event-card">
+    <article className={`calendar-event-card ${selected ? "selected" : ""}`}>
       <div className="calendar-event-time">
         <strong>{formatTime(event.startsAt)}</strong>
         <span>{formatTime(event.endsAt)}</span>
@@ -552,6 +576,9 @@ function CalendarEventCard({
         </div>
         <p className="event-card-notes">{event.notes}</p>
         <div className="card-link-row">
+          <button className="inline-link button-chip" onClick={onSelect} type="button">
+            View
+          </button>
           <AppLink className="inline-link" href={`/app/events/${event.id}`} navigate={navigate}>
             Event detail
           </AppLink>
@@ -561,5 +588,23 @@ function CalendarEventCard({
         </div>
       </div>
     </article>
+  );
+}
+
+function InfoRow({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: IconType;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="info-row">
+      <Icon aria-hidden="true" />
+      <span>{label}:</span>
+      <strong>{value}</strong>
+    </div>
   );
 }

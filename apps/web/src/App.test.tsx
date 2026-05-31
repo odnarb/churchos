@@ -102,10 +102,10 @@ describe("App", () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByText("Sign in to the operator portal")).toBeInTheDocument();
+      expect(screen.getByText("Sign in to ChurchOS")).toBeInTheDocument();
     });
     expect(
-      screen.getByText("Use a seeded operator persona below to preview a different staff perspective."),
+      screen.getByText("Use a seeded account to review the ChurchOS workspace locally."),
     ).toBeInTheDocument();
   });
 

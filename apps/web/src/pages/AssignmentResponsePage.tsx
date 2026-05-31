@@ -50,7 +50,9 @@ export function AssignmentResponsePage({
         <main className="signin-layout">
           <section className="signin-panel">
             <div className="brand-block">
-              <span className="brand-mark">CO</span>
+              <span className="brand-mark">
+                <img alt="" src="/churchOS-logo.png" />
+              </span>
               <div>
                 <p className="eyebrow">churchOS</p>
                 <p className="brand-caption">Loading volunteer response page…</p>
@@ -69,7 +71,9 @@ export function AssignmentResponsePage({
         <main className="signin-layout">
           <section className="signin-panel">
             <div className="brand-block">
-              <span className="brand-mark">CO</span>
+              <span className="brand-mark">
+                <img alt="" src="/churchOS-logo.png" />
+              </span>
               <div>
                 <p className="eyebrow">churchOS</p>
                 <p className="brand-caption">Assignment not found</p>
@@ -104,7 +108,9 @@ export function AssignmentResponsePage({
       <main className="signin-layout">
         <section className="signin-panel">
           <div className="brand-block">
-            <span className="brand-mark">CO</span>
+            <span className="brand-mark">
+              <img alt="" src="/churchOS-logo.png" />
+            </span>
             <div>
               <p className="eyebrow">churchOS Volunteer Reply</p>
               <p className="brand-caption">{data.event.title}</p>
