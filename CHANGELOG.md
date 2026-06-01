@@ -1,12 +1,55 @@
-# Phase 0-2 Completion Changelog
+# churchOS Changelog
 
 ## Purpose
 
-Record what was completed to bring `churchOS` through Phase 0, Phase 1, and
-Phase 2 of the roadmap for local validation demos.
+Record completed roadmap slices for `churchOS`.
 
 This is a changelog-style summary. It does not replace the roadmap, backlog, or
 status docs.
+
+## Figma Design Direction Implementation
+
+Completed:
+
+- added a shared Figma-aligned app loading shell
+- replaced route-specific loading fragments on dashboard, calendar, event detail,
+  serving, care, people, families, groups, teams, activity, notifications, and
+  session bootstrap states
+- reworked People into a master/detail directory with search, profile context,
+  team chips, care ownership, serving/activity rows, and inline profile editing
+- aligned the public landing page and volunteer response page with the app
+  palette, typography, spacing, radius, and surface treatments from the
+  `figma-design` direction
+
+Result:
+
+- operator pages and subcomponents now share a more consistent application frame
+- public/volunteer surfaces no longer visually diverge from the Figma dashboard
+  direction
+- existing backend-backed workflows and smoke tests continue to pass
+
+## Phase 3: Production Foundation Started
+
+Completed:
+
+- added a persistent audit log module with repository/service/controller boundaries
+- added mock JSON and Firestore runtime persistence for audit entries
+- recorded auth/session events for:
+  - sign-in success and failure
+  - malformed sign-in payloads
+  - session checks
+  - missing sessions
+  - sign-out success and missing-session sign-outs
+- exposed `GET /churches/:churchId/audit-log`
+- limited audit-log reads to `owner` and `admin` operator roles
+- added backend route coverage for audit writes and role enforcement
+
+Result:
+
+- the first Phase 3 audit hardening slice is complete
+- audit entries are tenant-scoped and do not store credential material
+- broader production audit coverage is still needed for sensitive record access,
+  permission changes, and plugin actions
 
 ## Phase 0: Local Prototype
 

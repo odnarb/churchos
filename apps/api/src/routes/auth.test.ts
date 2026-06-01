@@ -122,3 +122,113 @@ test("auth routes reject malformed sign-in payloads and missing sessions", async
     assert.deepEqual(missingSession.body, { error: "session_not_found" });
   });
 });
+
+test("auth routes write tenant-scoped audit entries readable only by admins", async () => {
+  await withIsolatedApiState(async () => {
+    const invalidSignIn = await invokeApp({
+      body: {
+        email: "admin@gracecommunity.church",
+        password: "wrong-password",
+      },
+      method: "POST",
+      url: "/auth/sign-in",
+    });
+    assert.equal(invalidSignIn.statusCode, 401);
+
+    const adminSignIn = await invokeApp({
+      body: {
+        email: "admin@gracecommunity.church",
+        password: "churchos-admin",
+      },
+      method: "POST",
+      url: "/auth/sign-in",
+    });
+    assert.equal(adminSignIn.statusCode, 200);
+    const adminCookie = adminSignIn.headers["set-cookie"] as string;
+
+    const session = await invokeApp({
+      headers: {
+        cookie: adminCookie,
+      },
+      method: "GET",
+      url: "/auth/session",
+    });
+    assert.equal(session.statusCode, 200);
+
+    const signOut = await invokeApp({
+      headers: {
+        cookie: adminCookie,
+      },
+      method: "POST",
+      url: "/auth/sign-out",
+    });
+    assert.equal(signOut.statusCode, 200);
+
+    const secondAdminSignIn = await invokeApp({
+      body: {
+        email: "admin@gracecommunity.church",
+        password: "churchos-admin",
+      },
+      method: "POST",
+      url: "/auth/sign-in",
+    });
+    assert.equal(secondAdminSignIn.statusCode, 200);
+
+    const auditLog = await invokeApp({
+      headers: {
+        cookie: secondAdminSignIn.headers["set-cookie"] as string,
+      },
+      method: "GET",
+      url: "/churches/grace-community/audit-log",
+    });
+    assert.equal(auditLog.statusCode, 200);
+
+    const entries = (auditLog.body as {
+      data: Array<{
+        actorEmail: string | null;
+        churchId: string;
+        outcome: string;
+        reason: string | null;
+        type: string;
+      }>;
+    }).data;
+
+    assert.ok(entries.some((entry) =>
+      entry.type === "auth.sign_in" &&
+      entry.outcome === "failure" &&
+      entry.reason === "invalid_credentials" &&
+      entry.actorEmail === "admin@gracecommunity.church"
+    ));
+    assert.ok(entries.some((entry) =>
+      entry.type === "auth.sign_in" &&
+      entry.outcome === "success" &&
+      entry.actorEmail === "admin@gracecommunity.church" &&
+      entry.churchId === "grace-community"
+    ));
+    assert.ok(entries.some((entry) => entry.type === "auth.sign_out" && entry.outcome === "success"));
+    assert.ok(entries.some((entry) => entry.type === "auth.session_checked" && entry.outcome === "success"));
+
+    const leaderSignIn = await invokeApp({
+      body: {
+        email: "avery@gracecommunity.church",
+        password: "churchos-leader",
+      },
+      method: "POST",
+      url: "/auth/sign-in",
+    });
+    assert.equal(leaderSignIn.statusCode, 200);
+
+    const leaderAuditLog = await invokeApp({
+      headers: {
+        cookie: leaderSignIn.headers["set-cookie"] as string,
+      },
+      method: "GET",
+      url: "/churches/grace-community/audit-log",
+    });
+    assert.equal(leaderAuditLog.statusCode, 403);
+    assert.deepEqual(leaderAuditLog.body, {
+      error: "audit_forbidden",
+      message: "Only owners and admins may view the audit log.",
+    });
+  });
+});

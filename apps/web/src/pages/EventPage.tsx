@@ -5,6 +5,7 @@ import type { Event, EventUpdateInput, Task } from "../../../../packages/shared/
 import { AppLink } from "../components/AppLink";
 import { DemoFallbackNotice } from "../components/DemoFallbackNotice";
 import { OperatorHeader } from "../components/OperatorHeader";
+import { AppLoadingShell } from "../components/States";
 import { loadEventWorkspace, type EventWorkspaceData, updateEvent } from "../lib/api";
 import { personDisplayLabel } from "../lib/people";
 import type { OperatorSession } from "../lib/session";
@@ -76,7 +77,7 @@ export function EventPage({ eventId, navigate, onSignOut, session }: EventPagePr
   }, [eventId]);
 
   if (!data) {
-    return <LoadingState label="Loading event detail…" />;
+    return <AppLoadingShell caption="Loading event detail..." eyebrow="Event" />;
   }
 
   if (!data.event) {
@@ -453,25 +454,6 @@ function DetailStat({ label, value }: { label: string; value: string }) {
 
 function EmptyPanelMessage({ message }: { message: string }) {
   return <p className="empty-panel-message">{message}</p>;
-}
-
-function LoadingState({ label }: { label: string }) {
-  return (
-    <div className="app-shell">
-      <div className="app-grid" />
-      <header className="app-topbar">
-        <div className="brand-block">
-          <span className="brand-mark">
-            <img alt="" src="/churchOS-logo.png" />
-          </span>
-          <div>
-            <p className="eyebrow">churchOS</p>
-            <p className="brand-caption">{label}</p>
-          </div>
-        </div>
-      </header>
-    </div>
-  );
 }
 
 function NotFoundState({

@@ -82,12 +82,16 @@ Evidence:
 - operator pages expose local-demo fallback warnings across dashboard, calendar,
   event detail, serving, care/tasks, people, teams, and activity.
 - the public volunteer response page includes a trust cue before responding.
+- the Figma dashboard design direction is applied across the app shell, loading
+  states, People, public landing, and volunteer response surfaces.
 - backend and web regression coverage protect the core demo and degraded-state
   behavior.
 
 ## Phase 3: Production Foundation
 
 Goal: harden the validated wedge for hosted and long-lived use.
+
+Status: started.
 
 Includes:
 
@@ -97,6 +101,13 @@ Includes:
 - deployment strategy and infrastructure-as-code plan
 - secrets, environment management, backups, and observability
 - tighter permission model based on validation feedback
+
+Completed so far:
+
+- persistent audit log repository for local JSON and Firestore runtime modes
+- auth/session audit events for sign-in, sign-out, session checks, malformed payloads, invalid credentials, and missing sessions
+- tenant-scoped, admin/owner-only audit-log read route
+- regression coverage for audit writes and audit-log role enforcement
 
 Exit criteria:
 

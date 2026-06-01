@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { DemoFallbackNotice } from "../components/DemoFallbackNotice";
 import { OperatorHeader } from "../components/OperatorHeader";
+import { AppLoadingShell } from "../components/States";
 import { loadDashboardData } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
 import type { OperatorSession } from "../lib/session";
@@ -28,7 +29,7 @@ export function NotificationsPage({ navigate, onSignOut, session }: Notification
   }, []);
 
   if (!data) {
-    return <div className="app-shell"><header className="app-topbar">Loading notifications…</header></div>;
+    return <AppLoadingShell caption="Loading notifications..." eyebrow="Notifications" />;
   }
 
   const items = [

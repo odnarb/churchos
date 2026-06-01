@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { AppLink } from "../components/AppLink";
 import { DemoFallbackNotice } from "../components/DemoFallbackNotice";
 import { OperatorHeader } from "../components/OperatorHeader";
+import { AppLoadingShell } from "../components/States";
 import { RestrictedPlaceholder, VisibilityBadge } from "../components/Visibility";
 import { loadDashboardData } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
@@ -31,7 +32,7 @@ export function FamilyDetailPage({ familyId, navigate, onSignOut, session }: Fam
   }, []);
 
   if (!data) {
-    return <div className="app-shell"><header className="app-topbar">Loading family…</header></div>;
+    return <AppLoadingShell caption="Loading family..." eyebrow="Family" />;
   }
 
   const family = data.families.find((item) => item.id === familyId) ?? data.families[0] ?? null;

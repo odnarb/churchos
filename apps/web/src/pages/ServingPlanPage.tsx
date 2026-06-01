@@ -9,6 +9,7 @@ import type {
 import { AppLink } from "../components/AppLink";
 import { DemoFallbackNotice } from "../components/DemoFallbackNotice";
 import { OperatorHeader } from "../components/OperatorHeader";
+import { AppLoadingShell } from "../components/States";
 import {
   createAssignment,
   createNotificationDraft,
@@ -79,22 +80,7 @@ export function ServingPlanPage({
   }, [eventId]);
 
   if (!data) {
-    return (
-      <div className="app-shell">
-        <div className="app-grid" />
-        <header className="app-topbar">
-          <div className="brand-block">
-            <span className="brand-mark">
-              <img alt="" src="/churchOS-logo.png" />
-            </span>
-            <div>
-              <p className="eyebrow">Serving plan</p>
-              <p className="brand-caption">Loading staffing context…</p>
-            </div>
-          </div>
-        </header>
-      </div>
-    );
+    return <AppLoadingShell caption="Loading staffing context..." eyebrow="Serving plan" />;
   }
 
   if (!data.event) {

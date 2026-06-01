@@ -27,6 +27,8 @@ This is the contract the NestJS backend should grow toward. The current Nest app
 - `CommentsModule`: contextual comments
 - `NotificationsModule`: notification drafts and executions
 - `ActivityModule`: recent activity and audit-friendly feed
+- `AuditModule`: persistent operational audit log for auth, sensitive access,
+  permission changes, and future plugin actions
 
 ## Initial Endpoints
 
@@ -76,6 +78,25 @@ Dashboard response should include:
 
 - `GET /churches/:churchId`
 - `GET /churches/:churchId/memberships`
+
+### Audit Log
+
+- `GET /churches/:churchId/audit-log`
+
+Audit log reads require an authenticated `owner` or `admin` operator session.
+
+Audit entry shape:
+
+- `id`
+- `churchId`
+- `type`
+- `outcome`
+- `actorEmail`
+- `actorPersonId`
+- `actorRole`
+- `reason`
+- `createdAt`
+- `metadata`
 
 ### Events
 

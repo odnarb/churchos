@@ -55,7 +55,7 @@ export function AssignmentResponsePage({
               </span>
               <div>
                 <p className="eyebrow">churchOS</p>
-                <p className="brand-caption">Loading volunteer response page…</p>
+                <p className="brand-caption">Loading volunteer response page...</p>
               </div>
             </div>
           </section>

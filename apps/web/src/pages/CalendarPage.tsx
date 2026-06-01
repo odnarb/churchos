@@ -14,6 +14,7 @@ import type { Event, EventCreateInput, Team } from "../../../../packages/shared/
 import { AppLink } from "../components/AppLink";
 import { DemoFallbackNotice } from "../components/DemoFallbackNotice";
 import { OperatorHeader } from "../components/OperatorHeader";
+import { AppLoadingShell } from "../components/States";
 import { createEvent, loadDashboardData } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
 import type { OperatorSession } from "../lib/session";
@@ -163,22 +164,7 @@ export function CalendarPage({ navigate, onSignOut, session }: CalendarPageProps
   }, [data, viewMode]);
 
   if (!data) {
-    return (
-      <div className="app-shell">
-        <div className="app-grid" />
-        <header className="app-topbar">
-          <div className="brand-block">
-            <span className="brand-mark">
-              <img alt="" src="/churchOS-logo.png" />
-            </span>
-            <div>
-              <p className="eyebrow">Calendar</p>
-              <p className="brand-caption">Loading event calendar…</p>
-            </div>
-          </div>
-        </header>
-      </div>
-    );
+    return <AppLoadingShell caption="Loading event calendar..." eyebrow="Calendar" />;
   }
 
   const selectedEvent = data.events.find((event) => event.id === selectedEventId) ?? data.events[1] ?? data.events[0] ?? null;

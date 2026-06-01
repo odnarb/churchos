@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { AppLink } from "../components/AppLink";
 import { DemoFallbackNotice } from "../components/DemoFallbackNotice";
 import { OperatorHeader } from "../components/OperatorHeader";
+import { AppLoadingShell } from "../components/States";
 import { VisibilityBadge } from "../components/Visibility";
 import { loadDashboardData } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
@@ -30,7 +31,7 @@ export function FamiliesPage({ navigate, onSignOut, session }: FamiliesPageProps
   }, []);
 
   if (!data) {
-    return <div className="app-shell"><header className="app-topbar">Loading families…</header></div>;
+    return <AppLoadingShell caption="Loading families..." eyebrow="Families" />;
   }
 
   return (

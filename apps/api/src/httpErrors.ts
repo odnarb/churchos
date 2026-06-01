@@ -14,6 +14,13 @@ export function notFound(error: string, message?: string): never {
   );
 }
 
+export function forbidden(error: string, message?: string): never {
+  throw new HttpException(
+    message ? { error, message } : { error },
+    HttpStatus.FORBIDDEN,
+  );
+}
+
 export function unauthorized(error: string, message?: string): never {
   throw new HttpException(
     message ? { error, message } : { error },

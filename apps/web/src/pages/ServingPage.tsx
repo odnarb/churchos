@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { AppLink } from "../components/AppLink";
 import { DemoFallbackNotice } from "../components/DemoFallbackNotice";
 import { OperatorHeader } from "../components/OperatorHeader";
+import { AppLoadingShell } from "../components/States";
 import { loadDashboardData } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
 import { personDisplayLabel } from "../lib/people";
@@ -30,7 +31,7 @@ export function ServingPage({ navigate, onSignOut, session }: ServingPageProps) 
   }, []);
 
   if (!data) {
-    return <div className="app-shell"><header className="app-topbar">Loading serving…</header></div>;
+    return <AppLoadingShell caption="Loading serving board..." eyebrow="Serving" />;
   }
 
   const openRoles = data.assignments.filter((assignment) => assignment.status === "unfilled").length;

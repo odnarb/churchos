@@ -19,6 +19,7 @@ import { MarketplacePage } from "./pages/MarketplacePage";
 import { NotificationsPage } from "./pages/NotificationsPage";
 import { ServingPage } from "./pages/ServingPage";
 import { TeamDetailPage } from "./pages/TeamDetailPage";
+import { AppLoadingShell } from "./components/States";
 import { parseAppRoute } from "./lib/routes";
 import {
   AuthUnavailableError,
@@ -123,22 +124,7 @@ export function App() {
   };
 
   if (isBootstrappingSession && isOperatorRoute(route.kind)) {
-    return (
-      <div className="app-shell">
-        <div className="app-grid" />
-        <header className="app-topbar">
-          <div className="brand-block">
-            <span className="brand-mark">
-              <img alt="" src="/churchOS-logo.png" />
-            </span>
-            <div>
-              <p className="eyebrow">churchOS</p>
-              <p className="brand-caption">Checking operator session…</p>
-            </div>
-          </div>
-        </header>
-      </div>
-    );
+    return <AppLoadingShell caption="Checking operator session..." />;
   }
 
   if (route.kind === "dashboard") {

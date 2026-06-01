@@ -19,6 +19,7 @@ import {
 import { AppLink } from "../components/AppLink";
 import { DemoFallbackNotice } from "../components/DemoFallbackNotice";
 import { OperatorHeader } from "../components/OperatorHeader";
+import { AppLoadingShell } from "../components/States";
 import { loadDashboardData } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
 import type { OperatorSession } from "../lib/session";
@@ -71,22 +72,7 @@ export function DashboardPage({ navigate, onSignOut, session }: DashboardPagePro
   }, []);
 
   if (!data) {
-    return (
-      <div className="app-shell">
-        <div className="app-grid" />
-        <header className="app-topbar">
-          <div className="brand-block">
-            <span className="brand-mark">
-              <img alt="" src="/churchOS-logo.png" />
-            </span>
-            <div>
-              <p className="eyebrow">churchOS</p>
-              <p className="brand-caption">Loading the command center…</p>
-            </div>
-          </div>
-        </header>
-      </div>
-    );
+    return <AppLoadingShell caption="Loading the command center..." />;
   }
 
   const today = new Intl.DateTimeFormat("en-US", {

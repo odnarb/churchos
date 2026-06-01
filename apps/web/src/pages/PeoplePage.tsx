@@ -1,10 +1,20 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { LuPlus } from "react-icons/lu";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import {
+  LuActivity,
+  LuHeartHandshake,
+  LuMail,
+  LuPhone,
+  LuPlus,
+  LuSearch,
+  LuUsersRound,
+} from "react-icons/lu";
 
 import type { Person, PersonCreateInput, PersonUpdateInput } from "../../../../packages/shared/src/domain.js";
 
 import { DemoFallbackNotice } from "../components/DemoFallbackNotice";
 import { OperatorHeader } from "../components/OperatorHeader";
+import { AppLoadingShell, EmptyState } from "../components/States";
+import { VisibilityBadge } from "../components/Visibility";
 import { createPerson, loadDashboardData, updatePerson } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
 import { personTeamSummary } from "../lib/people";
@@ -31,6 +41,8 @@ function toggleTeam(teamIds: string[], teamId: string) {
 
 export function PeoplePage({ navigate, onSignOut, session }: PeoplePageProps) {
   const [data, setData] = useState<DashboardData | null>(null);
+  const [query, setQuery] = useState("");
+  const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [createState, setCreateState] = useState<{
     error: string | null;
@@ -62,22 +74,7 @@ export function PeoplePage({ navigate, onSignOut, session }: PeoplePageProps) {
   }, []);
 
   if (!data) {
-    return (
-      <div className="app-shell">
-        <div className="app-grid" />
-        <header className="app-topbar">
-          <div className="brand-block">
-            <span className="brand-mark">
-              <img alt="" src="/churchOS-logo.png" />
-            </span>
-            <div>
-              <p className="eyebrow">People</p>
-              <p className="brand-caption">Loading people directory…</p>
-            </div>
-          </div>
-        </header>
-      </div>
-    );
+    return <AppLoadingShell caption="Loading people directory..." eyebrow="People" />;
   }
 
   const onCreatePerson = async (event: FormEvent<HTMLFormElement>) => {
@@ -150,6 +147,36 @@ export function PeoplePage({ navigate, onSignOut, session }: PeoplePageProps) {
       });
     }
   };
+
+  const filteredPeople = data.people.filter((person) => {
+    const haystack = [
+      person.name,
+      person.email,
+      person.phone,
+      personTeamSummary(person, data.teams),
+    ].join(" ").toLowerCase();
+
+    return haystack.includes(query.trim().toLowerCase());
+  });
+  const selectedPerson =
+    data.people.find((person) => person.id === selectedPersonId) ??
+    filteredPeople[0] ??
+    data.people[0] ??
+    null;
+  const selectedTeams = selectedPerson
+    ? data.teams.filter((team) => selectedPerson.teamIds.includes(team.id))
+    : [];
+  const selectedTasks = selectedPerson
+    ? data.tasks.filter((task) => task.ownerUserId === selectedPerson.id).slice(0, 4)
+    : [];
+  const selectedAssignments = selectedPerson
+    ? data.assignments.filter((assignment) => assignment.assigneeUserId === selectedPerson.id).slice(0, 4)
+    : [];
+  const selectedActivity = selectedPerson
+    ? data.activity
+        .filter((activity) => activity.message.toLowerCase().includes(selectedPerson.name.toLowerCase()))
+        .slice(0, 4)
+    : [];
 
   return (
     <div className="app-shell">
@@ -274,61 +301,171 @@ export function PeoplePage({ navigate, onSignOut, session }: PeoplePageProps) {
           </article>
           ) : null}
 
-          <article className="detail-panel detail-panel-wide">
-            <div className="panel-head">
-              <div>
-                <h2>Directory</h2>
-              </div>
-            </div>
-
-            <div className="task-list">
-              {data.people.map((person) => (
-                <PersonCard
-                  key={person.id}
-                  person={person}
-                  saving={savingPersonId === person.id}
-                  teams={data.teams}
-                  onSave={async (payload) => {
-                    setSavingPersonId(person.id);
-
-                    const result = await updatePerson(person.id, payload);
-
-                    setData((current) => {
-                      if (!current) {
-                        return current;
-                      }
-
-                      return {
-                        ...current,
-                        people: current.people.map((item) =>
-                          item.id === result.person.id ? result.person : item,
-                        ),
-                        activity: [
-                          {
-                            id: `local-person-update-${result.person.id}-${result.person.updatedAt}`,
-                            churchId: result.person.churchId,
-                            type: "person.updated",
-                            message: `${result.person.name} directory profile updated.`,
-                            createdAt: result.person.updatedAt,
-                          },
-                          ...current.activity,
-                        ],
-                      };
-                    });
-
-                    setSavingPersonId(null);
-                  }}
+          <section className="people-master-grid detail-panel-wide">
+            <article className="people-list-panel">
+              <div className="people-search-row">
+                <LuSearch aria-hidden="true" />
+                <input
+                  aria-label="Search people"
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search people"
+                  type="search"
+                  value={query}
                 />
-              ))}
-            </div>
-          </article>
+              </div>
+
+              <div className="people-list" role="list">
+                {filteredPeople.length > 0 ? (
+                  filteredPeople.map((person) => (
+                    <button
+                      className={`people-list-row ${selectedPerson?.id === person.id ? "active" : ""}`}
+                      key={person.id}
+                      onClick={() => setSelectedPersonId(person.id)}
+                      type="button"
+                    >
+                      <PersonAvatar name={person.name} />
+                      <span>
+                        <strong>{person.name}</strong>
+                        <small>{personTeamSummary(person, data.teams)}</small>
+                      </span>
+                      {data.tasks.some((task) => task.ownerUserId === person.id && task.status !== "done") ? (
+                        <span className="attention-dot attention-rose" aria-label="Open care" />
+                      ) : null}
+                    </button>
+                  ))
+                ) : (
+                  <EmptyState
+                    message="Try another name, email, phone, or team."
+                    title="No people match this search"
+                  />
+                )}
+              </div>
+            </article>
+
+            <article className="people-profile-panel">
+              {selectedPerson ? (
+                <>
+                  <div className="people-profile-head">
+                    <PersonAvatar large name={selectedPerson.name} />
+                    <div>
+                      <h2>{selectedPerson.name}</h2>
+                      <p>{personTeamSummary(selectedPerson, data.teams)}</p>
+                    </div>
+                    <VisibilityBadge level="team" />
+                  </div>
+
+                  <div className="people-contact-row">
+                    <span><LuMail aria-hidden="true" /> {selectedPerson.email}</span>
+                    <span><LuPhone aria-hidden="true" /> {selectedPerson.phone}</span>
+                  </div>
+
+                  <div className="people-profile-sections">
+                    <ProfileSection icon={<LuUsersRound aria-hidden="true" />} title="Teams">
+                      {selectedTeams.length > 0 ? (
+                        <div className="selector-grid">
+                          {selectedTeams.map((team) => (
+                            <span className="ghost-chip" key={team.id}>{team.name}</span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-muted">Not connected to a team yet.</p>
+                      )}
+                    </ProfileSection>
+
+                    <ProfileSection icon={<LuHeartHandshake aria-hidden="true" />} title="Care ownership">
+                      {selectedTasks.length > 0 ? (
+                        <ul className="subpage-row-list">
+                          {selectedTasks.map((task) => (
+                            <li key={task.id}>
+                              <span>{task.title}</span>
+                              <span className={`status-pill ${task.status === "done" ? "green" : task.status === "blocked" ? "warm" : "neutral"}`}>
+                                {task.status}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-muted">No care actions owned right now.</p>
+                      )}
+                    </ProfileSection>
+
+                    <ProfileSection icon={<LuActivity aria-hidden="true" />} title="Serving and activity">
+                      {selectedAssignments.length > 0 || selectedActivity.length > 0 ? (
+                        <ul className="subpage-row-list">
+                          {selectedAssignments.map((assignment) => (
+                            <li key={assignment.id}>
+                              <span>{assignment.roleName}</span>
+                              <span className={`status-pill ${assignment.status === "confirmed" ? "green" : assignment.status === "pending" ? "neutral" : "warm"}`}>
+                                {assignment.status}
+                              </span>
+                            </li>
+                          ))}
+                          {selectedActivity.map((activity) => (
+                            <li key={activity.id}>
+                              <span>{activity.message}</span>
+                              <span className="text-muted">Recent</span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-muted">No recent serving or activity context.</p>
+                      )}
+                    </ProfileSection>
+                  </div>
+
+                  <PersonEditor
+                    person={selectedPerson}
+                    saving={savingPersonId === selectedPerson.id}
+                    teams={data.teams}
+                    onSave={async (payload) => {
+                      setSavingPersonId(selectedPerson.id);
+
+                      try {
+                        const result = await updatePerson(selectedPerson.id, payload);
+
+                        setData((current) => {
+                          if (!current) {
+                            return current;
+                          }
+
+                          return {
+                            ...current,
+                            people: current.people.map((item) =>
+                              item.id === result.person.id ? result.person : item,
+                            ),
+                            activity: [
+                              {
+                                id: `local-person-update-${result.person.id}-${result.person.updatedAt}`,
+                                churchId: result.person.churchId,
+                                type: "person.updated",
+                                message: `${result.person.name} directory profile updated.`,
+                                createdAt: result.person.updatedAt,
+                              },
+                              ...current.activity,
+                            ],
+                          };
+                        });
+                      } finally {
+                        setSavingPersonId(null);
+                      }
+                    }}
+                  />
+                </>
+              ) : (
+                <EmptyState
+                  message="Add a person to start building a pastoral profile."
+                  title="No people yet"
+                />
+              )}
+            </article>
+          </section>
         </section>
       </main>
     </div>
   );
 }
 
-function PersonCard({
+function PersonEditor({
   onSave,
   person,
   saving,
@@ -356,15 +493,13 @@ function PersonCard({
   }, [person]);
 
   return (
-    <article className="task-card">
-      <div className="task-card-head">
+    <section className="people-editor">
+      <div className="panel-head">
         <div>
-          <h3>{person.name}</h3>
-          <p>{person.id}</p>
+          <h3>Profile details</h3>
+          <p className="detail-copy">Keep contact and ministry-team context current.</p>
         </div>
-        <span className="status-pill neutral">{personTeamSummary(person, teams)}</span>
       </div>
-
       <form
         className="detail-form"
         onSubmit={async (event) => {
@@ -459,6 +594,43 @@ function PersonCard({
           <p>{personTeamSummary({ ...person, teamIds: draft.teamIds }, teams)}</p>
         </div>
       </form>
-    </article>
+    </section>
+  );
+}
+
+function PersonAvatar({ large = false, name }: { large?: boolean; name: string }) {
+  const initials = name
+    .replace(/^The\s+/, "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+  return (
+    <span className={`operator-avatar people-avatar ${large ? "large" : ""}`} aria-hidden="true">
+      {initials}
+    </span>
+  );
+}
+
+function ProfileSection({
+  children,
+  icon,
+  title,
+}: {
+  children: ReactNode;
+  icon: ReactNode;
+  title: string;
+}) {
+  return (
+    <section className="profile-section">
+      <div className="profile-section-head">
+        {icon}
+        <h3>{title}</h3>
+      </div>
+      {children}
+    </section>
   );
 }

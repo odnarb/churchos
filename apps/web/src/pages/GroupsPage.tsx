@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { AppLink } from "../components/AppLink";
 import { DemoFallbackNotice } from "../components/DemoFallbackNotice";
 import { OperatorHeader } from "../components/OperatorHeader";
+import { AppLoadingShell } from "../components/States";
 import { loadDashboardData } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
 import type { OperatorSession } from "../lib/session";
@@ -29,7 +30,7 @@ export function GroupsPage({ navigate, onSignOut, session }: GroupsPageProps) {
   }, []);
 
   if (!data) {
-    return <div className="app-shell"><header className="app-topbar">Loading groups…</header></div>;
+    return <AppLoadingShell caption="Loading groups..." eyebrow="Groups" />;
   }
 
   return (

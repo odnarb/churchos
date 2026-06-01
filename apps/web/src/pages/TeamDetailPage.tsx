@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { AppLink } from "../components/AppLink";
 import { DemoFallbackNotice } from "../components/DemoFallbackNotice";
 import { OperatorHeader } from "../components/OperatorHeader";
+import { AppLoadingShell } from "../components/States";
 import { loadDashboardData } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
 import type { OperatorSession } from "../lib/session";
@@ -29,7 +30,7 @@ export function TeamDetailPage({ navigate, onSignOut, session, teamId }: TeamDet
   }, []);
 
   if (!data) {
-    return <div className="app-shell"><header className="app-topbar">Loading team…</header></div>;
+    return <AppLoadingShell caption="Loading team..." eyebrow="Team" />;
   }
 
   const team = data.teams.find((item) => item.id === teamId) ?? data.teams[0] ?? null;

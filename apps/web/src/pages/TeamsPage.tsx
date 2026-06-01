@@ -4,6 +4,7 @@ import type { Team } from "../../../../packages/shared/src/domain.js";
 
 import { DemoFallbackNotice } from "../components/DemoFallbackNotice";
 import { OperatorHeader } from "../components/OperatorHeader";
+import { AppLoadingShell } from "../components/States";
 import { createTeam, loadDashboardData, updateTeam } from "../lib/api";
 import type { DashboardData } from "../lib/demoData";
 import type { OperatorSession } from "../lib/session";
@@ -41,22 +42,7 @@ export function TeamsPage({ navigate, onSignOut, session }: TeamsPageProps) {
   }, []);
 
   if (!data) {
-    return (
-      <div className="app-shell">
-        <div className="app-grid" />
-        <header className="app-topbar">
-          <div className="brand-block">
-            <span className="brand-mark">
-              <img alt="" src="/churchOS-logo.png" />
-            </span>
-            <div>
-              <p className="eyebrow">Teams</p>
-              <p className="brand-caption">Loading team workspace…</p>
-            </div>
-          </div>
-        </header>
-      </div>
-    );
+    return <AppLoadingShell caption="Loading team workspace..." eyebrow="Teams" />;
   }
 
   const onCreateTeam = async (event: FormEvent<HTMLFormElement>) => {

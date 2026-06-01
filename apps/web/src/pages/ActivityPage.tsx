@@ -8,6 +8,7 @@ import type {
 import { AppLink } from "../components/AppLink";
 import { DemoFallbackNotice } from "../components/DemoFallbackNotice";
 import { OperatorHeader } from "../components/OperatorHeader";
+import { AppLoadingShell } from "../components/States";
 import {
   loadDashboardData,
   sendNotificationDraft,
@@ -200,22 +201,7 @@ export function ActivityPage({ navigate, onSignOut, session }: ActivityPageProps
   }, []);
 
   if (!data) {
-    return (
-      <div className="app-shell">
-        <div className="app-grid" />
-        <header className="app-topbar">
-          <div className="brand-block">
-            <span className="brand-mark">
-              <img alt="" src="/churchOS-logo.png" />
-            </span>
-            <div>
-              <p className="eyebrow">Activity</p>
-              <p className="brand-caption">Loading recent updates…</p>
-            </div>
-          </div>
-        </header>
-      </div>
-    );
+    return <AppLoadingShell caption="Loading recent updates..." eyebrow="Activity" />;
   }
 
   const filteredActivity = data.activity.filter((item) =>

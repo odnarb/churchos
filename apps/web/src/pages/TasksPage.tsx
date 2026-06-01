@@ -11,6 +11,7 @@ import type {
 import { AppLink } from "../components/AppLink";
 import { DemoFallbackNotice } from "../components/DemoFallbackNotice";
 import { OperatorHeader } from "../components/OperatorHeader";
+import { AppLoadingShell } from "../components/States";
 import { createNotificationDraft, createTask, loadDashboardData, updateTask } from "../lib/api";
 import {
   notificationChannelGuides,
@@ -87,22 +88,7 @@ export function TasksPage({ navigate, onSignOut, session }: TasksPageProps) {
   }, []);
 
   if (!data) {
-    return (
-      <div className="app-shell">
-        <div className="app-grid" />
-        <header className="app-topbar">
-          <div className="brand-block">
-            <span className="brand-mark">
-              <img alt="" src="/churchOS-logo.png" />
-            </span>
-            <div>
-              <p className="eyebrow">Tasks</p>
-              <p className="brand-caption">Loading follow-up queue…</p>
-            </div>
-          </div>
-        </header>
-      </div>
-    );
+    return <AppLoadingShell caption="Loading follow-up queue..." eyebrow="Care" />;
   }
 
   const activeTasks = data.tasks.filter((task) => task.status !== "done");

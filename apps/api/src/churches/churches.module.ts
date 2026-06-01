@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 
 import { ActivityModule } from "../activity/activity.module.js";
+import { AuditModule } from "../audit/audit.module.js";
 import { CareModule } from "../care/care.module.js";
 import { CommentsModule } from "../comments/comments.module.js";
 import { EventsModule } from "../events/events.module.js";
@@ -15,6 +16,7 @@ import { ChurchContextGuard } from "./church-context.guard.js";
 @Module({
   imports: [
     ActivityModule,
+    AuditModule,
     CareModule,
     CommentsModule,
     EventsModule,
