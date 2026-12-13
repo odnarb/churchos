@@ -1,120 +1,85 @@
+<img src="apps/web/public/churchOS-logo.png" alt="churchOS" width="96">
+
 # churchOS
 
-`churchOS` is a web-first operating portal for churches.
+A shared calendar, volunteer schedule and care follow-up list for churches.
 
-The first wedge is not "all church software."
-It is ministry operations plus care coordination:
+When a volunteer declines a Sunday assignment, who sees the gap? When someone asks for a call, who follows up? churchOS gives the people coordinating that work a place to see what still needs attention.
 
-- shared calendar
-- serving plans
-- people and family visibility
-- care follow-up tracking
+**Local demo · Feedback welcome**  
+Use fictional people and situations. Sign-in and storage are designed for demonstrations, and notification delivery is simulated. Keep real congregation records and pastoral notes out of the demo and public issues.
 
-This repository starts with product docs first so the build is driven by a real wedge instead of platform sprawl.
+[Try the demo](#try-the-demo) · [Give feedback](#help-shape-churchos) · [Build status](docs/STATUS.md) · [Roadmap](docs/product/ROADMAP.md)
 
-## Current State
+## Walk through a week
 
-- marketing landing page in `apps/web`
-- operator portal with dashboard, calendar, events, serving, tasks, activity, people, and teams
-- NestJS API in `apps/api` with mock or local Firestore persistence
-- backend-backed demo auth with HTTP-only cookie sessions
-- shared domain types in `packages/shared`
+| Start here | Try this with the sample church |
+| --- | --- |
+| Dashboard | Find an upcoming event with an unfilled serving role. |
+| Calendar and serving | Open the event, assign a volunteer and check how the plan changes when they decline. |
+| People and families | Look up a household and see how people connect to teams and groups. |
+| Care and tasks | Assign a follow-up and check how the next person can tell it still needs attention. |
 
-## Architecture
+The [demo guide](docs/product/DEMO-SCRIPT.md) includes questions for a conversation with a ministry team.
 
-The backend now runs on NestJS in `apps/api`.
-The current implementation preserves the existing v0 API behavior while the source shape moves into Nest modules for auth, churches, public volunteer responses, early access, and health.
-Next backend work should continue splitting the church workflow surface into people, groups, events, serving, care, comments, notifications, and activity modules.
+## Try the demo
 
-The steering docs are:
+Use Node.js 22.13 or newer and npm 10 in a Bash-compatible shell. The default setup uses sample data on disk. You can leave Firestore unconfigured.
 
-- `docs/product/CHURCHOS-V0.md`
-- `docs/product/ROADMAP.md`
-- `docs/product/CHURCHOS-BACKLOG.md`
-- `docs/product/DECISIONS.md`
-- `docs/architecture/ARCHITECTURE.md`
-- `docs/architecture/API-CONTRACT.md`
+```bash
+git clone https://github.com/odnarb/churchos.git
+cd churchos
+npm ci
+npm run dev:api
+```
 
-## Docs
+Leave the API running on [localhost:4000](http://localhost:4000). Open a second terminal in the same repository and start the web app.
 
-Docs are organized by decision type:
+```bash
+npm run dev:web
+```
 
-- `docs/product/`: product scope, MVP flows, roadmap, backlog, decisions, and validation.
-- `docs/architecture/`: system shape, API contract, auth model, kernel, visibility, safeguarding, plugin SDK, first plugin, and marketplace direction.
-- `docs/research/`: external product and market analysis that informs decisions but does not define current scope by itself.
-- `docs/archive/`: raw or unprocessed historical notes.
-- `docs/STATUS.md`: current build state, recent milestones, known gaps, and the recommended next move.
+1. Open [the staff workspace](http://localhost:4173/app). If Vite selected a different port, append `/app` to the address it printed.
+2. Pick a role under **Demo accounts** on the sign-in screen and sign in.
+3. Check that the dashboard is connected to the mock API before trying changes. If sign-in fails, check the API terminal first.
 
-For product and implementation work, read in this order:
+The mock store writes to `data/runtime/mock-db.json`. Demo sessions persist across API restarts. To test the alternative Firestore backend, use `npm run dev:api:firestore` **instead of** `npm run dev:api` with your own local `k.json` service account file. Keep credentials and runtime data out of Git.
 
-1. `docs/product/CHURCHOS-V0.md`
-2. `docs/product/CHURCHOS-MVP-FLOWS.md`
-3. `docs/product/ROADMAP.md`
-4. `docs/product/CHURCHOS-BACKLOG.md`
-5. `docs/product/DECISIONS.md`
-6. `docs/product/VALIDATION.md`
-7. `docs/product/DEMO-SCRIPT.md`
-8. `docs/architecture/ARCHITECTURE.md`
-9. `docs/architecture/API-CONTRACT.md`
-10. `docs/architecture/AUTH-MODEL.md`
-11. `docs/STATUS.md`
+## Help shape churchOS
 
-For platform-extension work, also read:
+**For church staff and volunteers**  
+[Share a workflow](https://github.com/odnarb/churchos/issues/new) that took too much coordination last week. Describe who needed to act, what information they needed and where the handoff broke down. Replace all identifying details with fictional examples.
 
-1. `docs/architecture/KERNEL.md`
-2. `docs/architecture/VISIBILITY.md`
-3. `docs/architecture/SAFEGUARDING.md`
-4. `docs/architecture/PLUGIN-SDK.md`
-5. `docs/architecture/SERMON-CONTENT-PIPELINE.md`
-6. `docs/architecture/MARKETPLACE.md`
+**For developers**  
+Start with a small reproducible issue. Include the demo role, steps, expected result and what happened. For work involving permissions, explain which roles should see the record and which should never learn it exists.
 
-Canonical hierarchy for overlapping concepts:
+| Area | Responsibility |
+| --- | --- |
+| [Web](apps/web) | React and TypeScript staff workspace and volunteer response pages |
+| [API](apps/api) | NestJS modules for church workflows, sessions, data access and audit history |
+| [Shared](packages/shared) | Types and contracts used by the web app and API |
 
-1. `docs/architecture/KERNEL.md`: permanent platform responsibilities.
-2. `docs/architecture/VISIBILITY.md`: record visibility and sensitive-data exposure rules.
-3. `docs/architecture/AUTH-MODEL.md`: current auth and role posture.
-4. `docs/architecture/PLUGIN-SDK.md`: how plugins consume kernel, auth, permission, visibility, storage, and event primitives.
-5. `docs/architecture/MARKETPLACE.md`: later distribution and governance.
+Run the relevant checks from the repository root.
 
-When docs overlap, the lower-level document should defer to the higher-level source of truth instead of redefining it.
+```bash
+npm run test:api
+npm run test:web
+npm run build:api
+npm run build:web
+```
 
-Documentation rules:
+## Project guide
 
-- Keep canonical product decisions in `docs/product/`.
-- Keep technical contracts and target architecture in `docs/architecture/`.
-- Move outdated exploratory material into `docs/archive/` instead of deleting useful context.
-- Do not let research notes expand the active product scope unless the product and architecture docs are updated deliberately.
-- Update `docs/STATUS.md` when implementation state or the recommended next step changes.
+- **Product** — [Scope](docs/product/CHURCHOS-V0.md), [weekly workflows](docs/product/CHURCHOS-MVP-FLOWS.md), [backlog](docs/product/CHURCHOS-BACKLOG.md), [decisions](docs/product/DECISIONS.md) and [validation questions](docs/product/VALIDATION.md).
+- **Implementation** — [Architecture](docs/architecture/ARCHITECTURE.md), [API contract](docs/architecture/API-CONTRACT.md), [authentication](docs/architecture/AUTH-MODEL.md) and [changelog](CHANGELOG.md).
+- **Design constraints** — Read the [kernel](docs/architecture/KERNEL.md), [visibility rules](docs/architecture/VISIBILITY.md) and [safeguarding model](docs/architecture/SAFEGUARDING.md) before extending access to church records.
+- **Extensions** — [Plugin SDK](docs/architecture/PLUGIN-SDK.md), [sermon pipeline](docs/architecture/SERMON-CONTENT-PIPELINE.md) and [marketplace plans](docs/architecture/MARKETPLACE.md) describe future directions. Check [current status](docs/STATUS.md) for what works today.
 
-The purpose of these docs is to keep `churchOS` narrow, useful, and testable. If the product starts turning into a vague church super-app, the docs need to push back.
+Keep product decisions in [product docs](docs/product), technical contracts in [architecture docs](docs/architecture) and historical ideas in the [archive](docs/archive). Update the status document when implementation changes.
 
-## Next Run Path
+<details>
+<summary>Maintainer tools for supervised demos</summary>
 
-Once dependencies are installed:
+The optional `npm run dev:web:public` and `npm run pm2:web:public:start` scripts depend on a separate host-specific service wrapper. They are unnecessary for local setup. The wrapper records its temporary URL in `.runtime/public/churchos-web.json`.
 
-- `npm run dev:api`
-- `npm run dev:api:firestore`
-- `npm run dev:web`
-- `npm run dev:web:public`
-- `npm run pm2:web:public:start`
-
-The web app will use demo data by default and will switch to the API when `http://localhost:4000` is available.
-
-`npm run dev:web:public` now runs through the house public-service wrapper in `/home/brandon/house-ops/scripts/public-dev-service.js`. That wrapper provisions or reuses the named tunnel `churchos-web-local`, verifies the public URL with a real HTTP request, and writes the result to `.runtime/public/churchos-web.json`.
-
-If you want the public URL to stay supervised, `npm run pm2:web:public:start` runs the same wrapper through PM2 using `ecosystem.config.cjs`.
-
-## Runtime Persistence
-
-Available local modes:
-
-- mock file persistence at `data/runtime/mock-db.json`
-- Firestore-backed local persistence using `./k.json`
-
-Deployment is still intentionally deferred.
-
-## Current Auth
-
-- sign in through the API at `/auth/sign-in`
-- operator routes are protected by a NestJS church-context guard
-- sessions persist in the selected local runtime mode, so restarting the API no longer signs operators out
+</details>
