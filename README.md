@@ -4,6 +4,8 @@
 
 A shared calendar, volunteer schedule and care follow-up list for churches.
 
+[Apache 2.0 for original source code](#license) · Original artwork and branding reserved.
+
 When a volunteer declines a Sunday assignment, who sees the gap? When someone asks for a call, who follows up? churchOS gives the people coordinating that work a place to see what still needs attention.
 
 **Local demo · Feedback welcome**  
@@ -83,3 +85,11 @@ Keep product decisions in [product docs](docs/product), technical contracts in [
 The optional `npm run dev:web:public` and `npm run pm2:web:public:start` scripts depend on a separate host-specific service wrapper. They are unnecessary for local setup. The wrapper records its temporary URL in `.runtime/public/churchos-web.json`.
 
 </details>
+
+## License
+
+churchOS’s original source code, including the web app, API, shared types, tests and build tools, is licensed under the [Apache License, Version 2.0](LICENSE) (`Apache-2.0`).
+
+**Creative assets.** All rights reserved in the project’s original artwork, illustrations, design mockups, logos and branding. These materials are outside the Apache license, including when embedded in source files. If you redistribute a fork, replace them with your own assets or obtain separate permission unless another right or license already permits your use.
+
+**Third-party materials.** Third-party code, fonts, data and other assets retain their respective licenses and attribution requirements.
