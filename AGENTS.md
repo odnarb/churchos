@@ -1,5 +1,3 @@
-# AGENTS.md
-
 # ChurchOS Agent Instructions
 
 ## Purpose
@@ -67,13 +65,12 @@ ChurchOS is NOT:
 - a monolith
 - Firestore-dependent
 - cloud-only
-- church ERP software
 
 ---
 
-# Current Product Wedge
+# Current Product Scope
 
-Current focus:
+Focus on ministry operations and care coordination.
 
 - weekly planning
 - events
@@ -82,7 +79,7 @@ Current focus:
 - pastoral follow-up
 - care actions
 
-Do not introduce:
+Only expand into these areas when explicitly requested.
 
 - giving
 - accounting
@@ -90,8 +87,6 @@ Do not introduce:
 - website builders
 - sermon hosting
 - messaging platforms
-
-unless explicitly requested.
 
 ---
 
